@@ -1,0 +1,118 @@
+import type { ReactNode } from "react";
+import type { ArtKind } from "./art";
+import type { NavLink } from "./navigation";
+
+/* The signed-in person, kept in the browser until real accounts exist */
+export interface Session {
+  name: string;
+  email: string;
+  phone?: string;
+  business?: string;
+  /* delivery area, e.g. "East Legon, Accra" */
+  address?: string;
+  /* text when an order is ready */
+  smsUpdates?: boolean;
+}
+
+export type AccountLinkIcon = "profile" | "orders" | "cart" | "favourites" | "designs";
+
+export interface AccountLink extends NavLink {
+  icon: AccountLinkIcon;
+}
+
+export interface AccountMenuProps {
+  links: AccountLink[];
+}
+
+export interface AccountNavProps {
+  links: AccountLink[];
+}
+
+/* ---------- Orders ---------- */
+
+/* In the order a print job moves through the studio */
+export type OrderStatus = "received" | "proof" | "printing" | "ready" | "completed";
+
+export interface OrderLine {
+  name: string;
+  /* product page, for "Buy again" */
+  href: string;
+  art: ArtKind;
+  color?: string;
+  quantity: number;
+  unitLabel: string;
+  /* short summary of the chosen options */
+  details: string;
+  total: number;
+}
+
+export interface Order {
+  id: string;
+  /* ISO date */
+  placed: string;
+  status: OrderStatus;
+  fulfilment: "pickup" | "delivery";
+  /* pickup point or delivery area */
+  where: string;
+  lines: OrderLine[];
+  delivery: number;
+  /* expected ready / delivery date, ISO */
+  due?: string;
+}
+
+/* ---------- Saved designs ---------- */
+
+export interface SavedDesign {
+  id: string;
+  name: string;
+  /* the product the design is set up for */
+  product: string;
+  href: string;
+  art: ArtKind;
+  color?: string;
+  /* ISO date */
+  updated: string;
+  /* "draft": still being worked on, "approved": proof signed off and ready to print */
+  state: "draft" | "approved";
+}
+
+/* Sample data that belongs to one sample account, so the filled and empty
+   views can both be seen: sign in with this email to see it */
+export interface SampleAccount {
+  email: string;
+  orders: Order[];
+  designs: SavedDesign[];
+}
+
+export interface OrdersViewProps {
+  account: SampleAccount;
+  whatsapp: string;
+}
+
+export interface OrderCardProps {
+  order: Order;
+  whatsapp: string;
+}
+
+export interface DesignsViewProps {
+  account: SampleAccount;
+  whatsapp: string;
+}
+
+export interface DesignCardProps {
+  design: SavedDesign;
+  whatsapp: string;
+  onRemove: (id: string) => void;
+}
+
+export interface OrderProgressProps {
+  status: OrderStatus;
+  fulfilment: Order["fulfilment"];
+}
+
+export interface ProfileFieldProps {
+  label: string;
+  htmlFor: string;
+  hint?: string;
+  children: ReactNode;
+}

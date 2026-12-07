@@ -1,26 +1,48 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* EMFARSIS brand tokens — taken from the logo files in /public/brand */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-ink: #111111;
+  --color-ink-soft: #1c1e22;
+  --color-cyan: #07aaf7;
+  --color-cyan-deep: #0587c5;
+  --color-cyan-ink: #04699a; /* cyan dark enough for small text on white */
+  --color-orange: #ff6600;
+  --color-paper: #f2f4f6;
+  --color-graphite: #5a6070;
+  --color-line: #e2e5e9;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-manrope);
+  --font-display: var(--font-unbounded);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-manrope), system-ui, sans-serif;
+}
+
+/* Hero shirt: the logo goes down like a screen print, top to bottom, when it first shows */
+@keyframes print-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.4;
+  }
+}
+
+.animate-print-in {
+  animation: print-in 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.35s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-print-in {
+    animation: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
