@@ -2,9 +2,10 @@
 
 import { useId, useState } from "react";
 import EmptyAdminVariations from "@/components/empty-state/admin/EmptyAdminVariations";
-import { useAdminPreview } from "@/hooks/useAdmin";
+import { useAdminPreview, useAdminVariations } from "@/hooks/useAdmin";
 import type { AdminVariationsViewProps, VariationCardProps, VariationSet } from "@/types/admin";
 import type { OptionChoice, OptionDisplay } from "@/types/product";
+import { saveAdminVariations } from "@/utils/adminVariations";
 import { isLight } from "@/utils/color";
 import { formatCedi, pluralise, slugify } from "@/utils/format";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
@@ -205,16 +206,13 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
 
 export default function VariationsView({ variations }: AdminVariationsViewProps) {
   const preview = useAdminPreview();
-  // TODO: save variations to the database; changes last for this visit only
-  const [sets, setSets] = useState(variations);
-  const [touched, setTouched] = useState(false);
+  // saved in this browser so the product editor can offer new variations too
+  const sets = useAdminVariations(variations);
+  const touched = sets !== variations;
   const [message, setMessage] = useState<string | null>(null);
   const list = preview === "empty" && !touched ? [] : sets;
 
-  const update = (next: VariationSet[]) => {
-    setSets(next);
-    setTouched(true);
-  };
+  const update = (next: VariationSet[]) => saveAdminVariations(next);
   const add = () => {
     const blank: VariationSet = { id: `new-${Date.now()}`, name: "New variation", display: "pill", choices: [], productCount: 0, categories: [] };
     update([blank, ...list]);

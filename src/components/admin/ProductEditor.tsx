@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { useAdminVariations } from "@/hooks/useAdmin";
 import ProductArt from "@/components/products/ProductArt";
 import type { PublishState, ProductEditorProps } from "@/types/admin";
 import type { QuantityTier } from "@/types/product";
@@ -20,8 +21,10 @@ interface Photo {
   name: string;
 }
 
-export default function ProductEditor({ product, categories, variations }: ProductEditorProps) {
+export default function ProductEditor({ product, categories, variations: sampleVariations }: ProductEditorProps) {
   const id = useId();
+  // includes variations added on the Variations page; skip ones still without choices
+  const variations = useAdminVariations(sampleVariations).filter((v) => v.choices.length > 0);
   const router = useRouter();
   const isNew = !product;
 
