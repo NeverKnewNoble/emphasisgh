@@ -52,6 +52,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "T-shirts & apparel", href: "/shop/apparel" },
       { label: "Mugs & gifts", href: "/shop/mugs-gifts" },
       { label: "Stickers & labels", href: "/shop/stickers" },
+      { label: "Single stickers", href: "/shop/stickers/single" },
     ],
   },
   {
@@ -111,11 +112,8 @@ export const HERO: HeroContent = {
     shirtX: 0.492,
     print: { x: 0.492, y: 0.27, width: 0.135 },
   },
-  // mark and wordmark separately: the lockup's tagline is live text in a font browsers don't have
-  logo: [
-    { src: "/brand/emfarsis-mark.svg", scale: 0.6 },
-    { src: "/brand/emfarsis-wordmark.svg", scale: 1 },
-  ],
+  // the wordmark alone is the logo: the client asked for the icon to be dropped
+  logo: [{ src: "/brand/emfarsis-wordmark.svg", scale: 1 }],
   orderHref: "/shop/apparel/t-shirts",
 };
 
@@ -449,6 +447,7 @@ export const CATEGORIES: Category[] = [
         name: "Stickers",
         allLabel: "Shop all stickers",
         items: [
+          { slug: "single", name: "Single stickers", art: "stickers" },
           { slug: "sheets", name: "Sticker sheets", art: "stickers" },
           { slug: "die-cut", name: "Die-cut stickers", art: "stickers" },
           { slug: "round-stickers", name: "Round stickers", art: "label-roll", color: C.ink },
@@ -946,6 +945,84 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
   "promotional/wristbands": { price: 6 },
   "promotional/umbrellas": { price: 120 },
   "promotional/notebooks": { price: 35 },
+  "stickers/single": {
+    name: "Custom single stickers",
+    price: 1.5,
+    badges: ["From 10 stickers"],
+    summary:
+      "Individual stickers, each cut out on its own and ready to hand over. Choose a shape, size and material, or send us your logo and we will cut it to its outline. Great for giveaways, events, packaging and selling.",
+    tiers: [
+      { qty: 10, discount: 0 },
+      { qty: 25, discount: 0.05 },
+      { qty: 50, discount: 0.1 },
+      { qty: 100, discount: 0.2 },
+      { qty: 250, discount: 0.3 },
+      { qty: 500, discount: 0.4 },
+      { qty: 1000, discount: 0.5 },
+    ],
+    options: [
+      {
+        id: "shape",
+        label: "Shape",
+        display: "pill",
+        choices: [
+          { id: "circle", label: "Circle" },
+          { id: "square", label: "Square" },
+          { id: "rectangle", label: "Rectangle" },
+          { id: "oval", label: "Oval" },
+          { id: "heart", label: "Heart" },
+          { id: "star", label: "Star" },
+          { id: "hexagon", label: "Hexagon" },
+          { id: "bubble", label: "Speech bubble" },
+          { id: "die-cut", label: "Custom (cut to your design)", priceDelta: 0.3 },
+        ],
+      },
+      {
+        id: "size",
+        label: "Size",
+        display: "pill",
+        choices: [
+          { id: "4", label: "4cm" },
+          { id: "5", label: "5cm", priceDelta: 0.2 },
+          { id: "7", label: "7.5cm", priceDelta: 0.5 },
+          { id: "10", label: "10cm", priceDelta: 0.9 },
+          { id: "12", label: "12.5cm", priceDelta: 1.4 },
+        ],
+      },
+      {
+        id: "material",
+        label: "Material",
+        display: "card",
+        choices: [
+          { id: "white-vinyl", label: "White vinyl", detail: "Waterproof and tough. Our most popular choice." },
+          { id: "paper", label: "White paper", detail: "Matte and easy to write on. For dry, indoor use." },
+          { id: "clear", label: "Clear vinyl", detail: "See-through background for glass, bottles and windows.", priceDelta: 0.3 },
+          { id: "gold", label: "Gold foil", detail: "Metallic gold shine for premium packaging.", priceDelta: 0.8 },
+          { id: "silver", label: "Silver foil", detail: "Metallic silver for a sleek, modern look.", priceDelta: 0.8 },
+          { id: "holographic", label: "Holographic", detail: "Rainbow shimmer that changes as it catches the light.", priceDelta: 1 },
+        ],
+      },
+    ],
+    highlights: [
+      "Each sticker cut out individually",
+      "9 shapes, or cut to your logo's outline",
+      "Vinyl, paper, clear, foil and holographic",
+      "Order from just 10 stickers",
+      "Free artwork check and proof before printing",
+    ],
+    storyTitle: "Stickers people actually keep",
+    story: [
+      { title: "Hand them out anywhere", body: "Because every sticker is cut on its own, they are easy to drop into bags, tuck into orders or give away at events and church programmes." },
+      { title: "Cut to your logo", body: "Choose the custom shape and send us your logo. We trace a clean cut line around it and send you a proof before anything is printed." },
+      { title: "Start small", body: "Order 10 to test a design, then come back for hundreds. The more you order, the less each sticker costs." },
+    ],
+    specs: [
+      { label: "Print", value: "Full colour, digital" },
+      { label: "Cut", value: "Individually cut, standard shapes or your design's outline" },
+      { label: "Backing", value: "Easy-peel" },
+      { label: "Minimum order", value: "10 stickers" },
+    ],
+  },
   "stickers/sheets": { price: 12, unitLabel: "sheet" },
 };
 
@@ -1116,7 +1193,7 @@ export const ADMIN_ORDERS: AdminOrder[] = [
     placed: "2026-11-24T12:00:00Z",
     customer: { name: "Efua Asante", email: "efua.asante@example.com", phone: "050 555 0128" },
     lines: [
-      { product: "Sticker sheets", productId: "EMF-7001", art: "stickers", quantity: 200, unitLabel: "sheet", options: [{ label: "Finish", value: "Gloss" }], unitPrice: 6 },
+      { product: "Sticker sheets", productId: "EMF-7002", art: "stickers", quantity: 200, unitLabel: "sheet", options: [{ label: "Finish", value: "Gloss" }], unitPrice: 6 },
     ],
     delivery: 30,
     fulfilment: "delivery",
