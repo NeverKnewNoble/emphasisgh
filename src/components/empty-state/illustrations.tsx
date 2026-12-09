@@ -11,7 +11,7 @@ export function BagArt() {
       <g transform="rotate(-6 100 120)">
         <path d="M48 62 h104 l8 116 h-120 Z" fill="#c9a678" />
         <path d="M48 62 h104 l2 14 h-108 Z" fill="#b8925f" />
-        <image href="/brand/emfarsis-mark.svg" x="64" y="104" width="72" height="34" />
+        <image href="/brand/emfarsis-wordmark.svg" x="64" y="104" width="72" height="34" />
       </g>
     </svg>
   );
@@ -35,7 +35,7 @@ export function BoardArt() {
       </g>
       <rect x="82" y="22" width="76" height="100" rx="7" fill="#fff" stroke="#111" strokeOpacity=".16" />
       <rect x="92" y="32" width="56" height="52" rx="4" fill="#f2f4f6" />
-      <image href="/brand/emfarsis-mark.svg" x="98" y="47" width="44" height="21" />
+      <image href="/brand/emfarsis-wordmark.svg" x="98" y="47" width="44" height="21" />
       <rect x="92" y="94" width="40" height="6" rx="3" fill="#111" opacity=".3" />
       <rect x="92" y="105" width="26" height="6" rx="3" fill="#111" opacity=".14" />
       <circle cx="156" cy="26" r="17" fill="#ff6600" />
@@ -61,7 +61,7 @@ export function BoxArt() {
       <path d="M180 78 L120 98 L120 166 L180 144 Z" fill="#b8925f" />
       <path d="M60 78 L34 98 L94 120 L120 98 Z" fill="#d8b98d" />
       <path d="M180 78 L206 98 L146 120 L120 98 Z" fill="#c9a678" />
-      <image href="/brand/emfarsis-mark.svg" x="132" y="112" width="40" height="19" transform="skewY(-18) translate(0 46)" />
+      <image href="/brand/emfarsis-wordmark.svg" x="132" y="112" width="40" height="19" transform="skewY(-18) translate(0 46)" />
     </svg>
   );
 }
@@ -132,7 +132,7 @@ export function FoldersArt() {
       <path d="M58 46h34l8 10h82a6 6 0 0 1 6 6v74a6 6 0 0 1-6 6H58a6 6 0 0 1-6-6V52a6 6 0 0 1 6-6Z" fill="#07aaf7" opacity=".3" transform="translate(-14 -14)" />
       <path d="M58 46h34l8 10h82a6 6 0 0 1 6 6v74a6 6 0 0 1-6 6H58a6 6 0 0 1-6-6V52a6 6 0 0 1 6-6Z" fill="#ff6600" opacity=".35" transform="translate(-7 -7)" />
       <path d="M58 46h34l8 10h82a6 6 0 0 1 6 6v74a6 6 0 0 1-6 6H58a6 6 0 0 1-6-6V52a6 6 0 0 1 6-6Z" fill="#fff" stroke="#111" strokeOpacity=".15" />
-      <image href="/brand/emfarsis-mark.svg" x="96" y="84" width="56" height="26" />
+      <image href="/brand/emfarsis-wordmark.svg" x="96" y="84" width="56" height="26" />
     </svg>
   );
 }

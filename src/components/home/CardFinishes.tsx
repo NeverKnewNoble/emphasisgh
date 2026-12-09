@@ -41,7 +41,7 @@ function CardRender({ f }: CardRenderProps) {
         className={`absolute left-[26%] top-[18%] aspect-85/55 w-[58%] rotate-[8deg] ${radius} ${shadow} grid place-items-center`}
         style={{ background: f.back }}
       >
-        <img src="/brand/emfarsis-mark.svg" alt="" className="w-[38%]" />
+        <img src="/brand/emfarsis-wordmark.svg" alt="" className="w-[52%]" />
       </div>
 
       {/* front of card */}
@@ -51,9 +51,9 @@ function CardRender({ f }: CardRenderProps) {
       >
         {f.effect && <div aria-hidden className="absolute inset-0" style={EFFECTS[f.effect]} />}
         <img
-          src="/brand/emfarsis-mark.svg"
+          src="/brand/emfarsis-wordmark.svg"
           alt=""
-          className="relative w-[24%]"
+          className="relative w-[40%]"
           style={
             f.effect === "spot"
               ? { filter: "drop-shadow(0 0 0.5px rgba(255,255,255,0.9)) drop-shadow(0 1px 1.5px rgba(255,255,255,0.35))" }

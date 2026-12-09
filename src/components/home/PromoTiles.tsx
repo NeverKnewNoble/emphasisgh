@@ -34,7 +34,7 @@ function MugsArt() {
         </text>
       </Mug>
       <Mug x={292} y={108} body="#ffffff" scale={0.95}>
-        <image href="/brand/emfarsis-mark.svg" x="22" y="70" width="96" height="45" />
+        <image href="/brand/emfarsis-wordmark.svg" x="22" y="70" width="96" height="45" />
       </Mug>
     </svg>
   );

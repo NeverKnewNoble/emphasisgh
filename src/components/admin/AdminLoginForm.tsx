@@ -20,8 +20,7 @@ export default function AdminLoginForm() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-ink px-5 py-16">
       <Link href="/" className="mb-8 flex items-center gap-2.5 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan">
-        <Image src="/brand/emfarsis-mark.svg" alt="" width={64} height={30} className="h-8 w-auto" priority />
-        <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-5 w-auto brightness-0 invert" priority />
+        <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-6 w-auto brightness-0 invert" priority />
       </Link>
 
       <div className="w-full max-w-md rounded-md bg-white p-7 sm:p-9">

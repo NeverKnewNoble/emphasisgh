@@ -13,8 +13,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
             aria-label="EMFARSIS home"
             className="flex items-center gap-2.5 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
           >
-            <Image src="/brand/emfarsis-mark.svg" alt="" width={64} height={30} className="h-7 w-auto" priority />
-            <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-4.5 w-auto" priority />
+            <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-5 w-auto" priority />
           </Link>
           <Link
             href="/"

@@ -59,19 +59,11 @@ export default function Navbar() {
           className={`flex shrink-0 items-center gap-2.5 rounded-sm ${focusRing}`}
         >
           <Image
-            src="/brand/emfarsis-mark.svg"
-            alt=""
-            width={64}
-            height={30}
-            className="h-7 w-auto sm:h-8"
-            priority
-          />
-          <Image
             src="/brand/emfarsis-wordmark.svg"
             alt="EMFARSIS"
             width={132}
             height={28}
-            className="h-4.5 w-auto sm:h-5"
+            className="h-5 w-auto sm:h-6"
             priority
           />
         </Link>

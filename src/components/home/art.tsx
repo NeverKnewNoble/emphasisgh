@@ -21,7 +21,7 @@ export function Tee({ fill, print, x, rotate = 0, scale = 1 }: TeeProps) {
       <path d="M86 24 Q100 44 114 24" fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth="3" />
       <path d="M52 86 L52 226 M148 86 L148 226" stroke="rgba(0,0,0,0.06)" strokeWidth="6" />
       {print === "mark" && (
-        <image href="/brand/emfarsis-mark.svg" x="66" y="80" width="68" height="32" />
+        <image href="/brand/emfarsis-wordmark.svg" x="66" y="80" width="68" height="32" />
       )}
       {print === "type" && (
         <text
@@ -60,7 +60,7 @@ export function Mug({ x, y, body, scale = 1, children }: MugProps) {
 
 /* ---------- Square product scenes (viewBox 0 0 200 200) ---------- */
 
-const MARK = "/brand/emfarsis-mark.svg";
+const LOGO = "/brand/emfarsis-wordmark.svg";
 const DISPLAY = "var(--font-unbounded)";
 const SHADOW = "rgba(0,0,0,0.28)";
 
@@ -90,12 +90,12 @@ export function BusinessCardsArt() {
       <g transform="rotate(10 120 96)">
         <rect x="72" y="62" width="104" height="66" rx="2" fill={SHADOW} transform="translate(3 6)" />
         <rect x="72" y="62" width="104" height="66" rx="2" fill="#07aaf7" />
-        <image href={MARK} x="104" y="80" width="40" height="19" style={{ filter: "brightness(0) invert(1)" }} />
+        <image href={LOGO} x="104" y="80" width="40" height="19" style={{ filter: "brightness(0) invert(1)" }} />
       </g>
       <g transform="rotate(-8 80 120)">
         <rect x="26" y="88" width="104" height="66" rx="2" fill={SHADOW} transform="translate(3 6)" />
         <rect x="26" y="88" width="104" height="66" rx="2" fill="#ffffff" />
-        <image href={MARK} x="34" y="96" width="26" height="12" />
+        <image href={LOGO} x="34" y="96" width="26" height="12" />
         <text x="34" y="136" fontFamily={DISPLAY} fontWeight="600" fontSize="8" fill="#111">Kofi Asante</text>
         <text x="34" y="146" fontSize="5.5" fill="#5a6070">Director · Osu, Accra</text>
       </g>
@@ -125,7 +125,7 @@ export function BannerArt() {
       {/* roll-up banner stand */}
       <rect x="66" y="22" width="68" height="146" fill="#ff6600" />
       <rect x="66" y="22" width="68" height="4" fill="#3a3f47" />
-      <image href={MARK} x="78" y="40" width="44" height="21" style={{ filter: "brightness(0) invert(1)" }} />
+      <image href={LOGO} x="78" y="40" width="44" height="21" style={{ filter: "brightness(0) invert(1)" }} />
       <text x="100" y="92" textAnchor="middle" fontFamily={DISPLAY} fontWeight="700" fontSize="11" fill="#fff">GRAND</text>
       <text x="100" y="106" textAnchor="middle" fontFamily={DISPLAY} fontWeight="700" fontSize="11" fill="#fff">OPENING</text>
       <rect x="76" y="118" width="48" height="34" fill="#111" />
@@ -149,7 +149,7 @@ export function MugArt({ body = "#ffffff" }: MugArtProps) {
   return (
     <Scene>
       <Mug x={36} y={22} body={body} scale={0.86}>
-        <image href={MARK} x="22" y="70" width="96" height="45" />
+        <image href={LOGO} x="22" y="70" width="96" height="45" />
       </Mug>
     </Scene>
   );
@@ -170,7 +170,7 @@ export function StickersArt() {
               <g key={`${col}-${row}`}>
                 <circle cx={cx} cy={cy} r="20" fill={(col + row) % 2 ? "#111111" : "#07aaf7"} />
                 <circle cx={cx} cy={cy} r="20" fill="none" stroke="#e2e5e9" strokeWidth="1" strokeDasharray="2 2" />
-                <image href={MARK} x={cx - 13} y={cy - 6} width="26" height="12" />
+                <image href={LOGO} x={cx - 13} y={cy - 6} width="26" height="12" />
               </g>
             );
           }),
@@ -186,7 +186,7 @@ export function PromoItemsArt() {
       {/* tote bag + pen */}
       <path d="M78 64 q0 -30 22 -30 q22 0 22 30" fill="none" stroke="#d9cdb4" strokeWidth="6" />
       <path d="M48 62 h104 l-6 112 h-92 Z" fill="#efe6d2" />
-      <image href={MARK} x="66" y="100" width="68" height="32" />
+      <image href={LOGO} x="66" y="100" width="68" height="32" />
       <g transform="rotate(-38 150 150)">
         <rect x="120" y="146" width="70" height="9" rx="4.5" fill="#07aaf7" />
         <path d="M190 146 l10 4.5 -10 4.5 Z" fill="#111" />
@@ -204,7 +204,7 @@ export function LogoArt() {
         <circle cx="100" cy="100" r="40" />
         <path d="M20 100 h160 M100 20 v160 M38 38 l124 124 M162 38 l-124 124" />
       </g>
-      <image href={MARK} x="42" y="72" width="116" height="55" />
+      <image href={LOGO} x="42" y="72" width="116" height="55" />
       <g fill="#07aaf7">
         <rect x="38" y="70" width="5" height="5" />
         <rect x="157" y="70" width="5" height="5" />
@@ -271,7 +271,7 @@ export function FlyerStackArt() {
         <text x="66" y="104" fontFamily={DISPLAY} fontWeight="700" fontSize="10" fill="#111">Easter</text>
         <text x="66" y="116" fontFamily={DISPLAY} fontWeight="700" fontSize="10" fill="#111">Convention</text>
         <path d="M66 128 h50 M66 135 h40" stroke="#c7ccd3" strokeWidth="3" />
-        <image href={MARK} x="112" y="138" width="20" height="9" />
+        <image href={LOGO} x="112" y="138" width="20" height="9" />
       </g>
     </Scene>
   );

@@ -32,7 +32,7 @@ export default function AdminShell({ links, children }: AdminShellProps) {
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between bg-ink px-5 py-3 text-white lg:hidden">
         <Link href="/admin" className={`flex items-center gap-2 rounded-sm ${focusDark}`}>
-          <Image src="/brand/emfarsis-mark.svg" alt="" width={48} height={22} className="h-6 w-auto" />
+          <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={110} height={24} className="h-3.5 w-auto brightness-0 invert" />
           <span className="text-[15px] font-bold">Admin</span>
         </Link>
         <button
@@ -54,8 +54,7 @@ export default function AdminShell({ links, children }: AdminShellProps) {
         className={`${menuOpen ? "flex" : "hidden"} fixed inset-x-0 top-16 bottom-0 z-30 flex-col bg-ink text-white lg:sticky lg:top-0 lg:flex lg:h-screen`}
       >
         <Link href="/admin" className={`m-5 hidden items-center gap-2.5 rounded-sm lg:flex ${focusDark}`}>
-          <Image src="/brand/emfarsis-mark.svg" alt="" width={56} height={26} className="h-7 w-auto" />
-          <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={110} height={24} className="h-4 w-auto brightness-0 invert" />
+          <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={110} height={24} className="h-5 w-auto brightness-0 invert" />
         </Link>
         <p className="mx-5 mb-2 hidden text-[12px] font-semibold text-white/45 lg:block">Admin</p>
 

@@ -19,8 +19,7 @@ export default function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.3fr_repeat(3,1fr)] lg:gap-10">
           <div>
             <Link href="/" aria-label="EMFARSIS home" className="inline-flex items-center gap-2.5 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan">
-              <Image src="/brand/emfarsis-mark.svg" alt="" width={64} height={30} className="h-8 w-auto" />
-              <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-5 w-auto" />
+              <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-6 w-auto" />
             </Link>
             <p className="mt-5 max-w-[30ch] text-[15px] leading-relaxed text-white/70">
               Design, printing and branding for businesses, churches and events across Ghana.

@@ -18,7 +18,7 @@ import {
 import type { CapProps, ColorProps, HoodieProps, MarkProps, PrintProps, ProductArtProps, SceneProps } from "@/types/art";
 import { isLight } from "@/utils/color";
 
-const MARK = "/brand/emfarsis-mark.svg";
+const LOGO = "/brand/emfarsis-wordmark.svg";
 const DISPLAY = "var(--font-unbounded)";
 const SHADE = "rgba(0,0,0,0.12)";
 const FLOOR = "rgba(17,17,17,0.12)";
@@ -32,14 +32,14 @@ function Scene({ children }: SceneProps) {
 }
 
 function Mark({ x, y, w }: MarkProps) {
-  return <image href={MARK} x={x} y={y} width={w} height={w * 0.47} />;
+  return <image href={LOGO} x={x} y={y} width={w} height={w * 0.47} />;
 }
 
 function Print({ x, y, w, color }: PrintProps) {
   return isLight(color) || color === "#07aaf7" ? (
     <Mark x={x} y={y} w={w} />
   ) : (
-    <image href={MARK} x={x} y={y} width={w} height={w * 0.47} style={{ filter: "brightness(0) invert(1)" }} />
+    <image href={LOGO} x={x} y={y} width={w} height={w * 0.47} style={{ filter: "brightness(0) invert(1)" }} />
   );
 }
 
