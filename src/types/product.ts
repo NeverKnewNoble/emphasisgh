@@ -37,10 +37,16 @@ export interface Spec {
   value: string;
 }
 
+export type DeliveryMethod = "pickup" | "accra" | "outside";
+
 export interface DeliveryOption {
+  id: DeliveryMethod;
   label: string;
   timing: string;
+  /* shown to customers, e.g. "Free" or "GH₵ 30" */
   price: string;
+  /* delivery charge in cedis, added at checkout */
+  fee: number;
 }
 
 /* Everything the product details page needs for one item */
@@ -110,4 +116,18 @@ export interface OptionFieldProps {
   group: OptionGroup;
   value: string;
   onChange: (choiceId: string) => void;
+}
+
+/* A design file picked on the product page, with a preview address for pictures and videos */
+export interface PickedFile {
+  id: string;
+  file: File;
+  url: string;
+}
+
+export interface DesignUploadProps {
+  files: PickedFile[];
+  onChange: (files: PickedFile[]) => void;
+  title: string;
+  hint: string;
 }

@@ -1,6 +1,6 @@
 import { HERO } from "@/utils/sampleData";
-import HeroShowcase from "./HeroShowcase";
+import HeroSlider from "./HeroSlider";
 
 export default function Hero() {
-  return <HeroShowcase content={HERO} />;
+  return <HeroSlider showcase={HERO} />;
 }

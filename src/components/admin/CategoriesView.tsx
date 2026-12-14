@@ -56,8 +56,13 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
           </button>
         </div>
 
-        <div aria-hidden className={`size-18 shrink-0 overflow-hidden rounded-md p-2 ${c.tone}`}>
-          <ProductArt kind={c.art} color={c.color} />
+        <div aria-hidden className={`size-18 shrink-0 overflow-hidden rounded-md ${c.image ? "" : `p-2 ${c.tone}`}`}>
+          {c.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- uploaded picture, not stored yet
+            <img src={c.image} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <ProductArt kind={c.art} color={c.color} />
+          )}
         </div>
 
         <div className="min-w-0 flex-1 basis-60">

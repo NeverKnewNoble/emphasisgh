@@ -2,7 +2,7 @@ import Link from "next/link";
 import Carousel from "./Carousel";
 import type { CardRenderProps, FinishEffect } from "@/types/home";
 import { discounted, formatCedi } from "@/utils/format";
-import { FINISH_DISCOUNT, FINISHES } from "@/utils/sampleData";
+import { businessCardHref, FINISH_DISCOUNT, FINISHES } from "@/utils/sampleData";
 
 const EFFECTS: Record<FinishEffect, React.CSSProperties> = {
   gloss: {
@@ -81,12 +81,12 @@ function CardRender({ f }: CardRenderProps) {
 export default function CardFinishes() {
   return (
     <section aria-labelledby="finishes-title" className="bg-white py-16 sm:py-20">
-      <div className="mx-auto max-w-360">
+      <div className="reveal mx-auto max-w-360">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 lg:px-10">
           <div>
             <h2
               id="finishes-title"
-              className="font-display text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-[1.1] tracking-[-0.03em]"
+              className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]"
             >
               Business cards by finish
             </h2>
@@ -111,7 +111,7 @@ export default function CardFinishes() {
                 className="w-[72%] shrink-0 snap-start sm:w-[42%] md:w-[31%] lg:w-[calc((100%-5*1.25rem)/5.4)]"
               >
                 <Link
-                  href={`/shop/business-cards/${f.slug}`}
+                  href={businessCardHref(f.slug)}
                   className="group block rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
                 >
                   <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper transition-colors group-hover:border-ink/30">

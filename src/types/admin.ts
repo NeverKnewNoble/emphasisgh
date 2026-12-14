@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ArtKind } from "./art";
 import type { OptionChoice, OptionDisplay, QuantityTier } from "./product";
+import type { PhotoFit } from "./site";
 
 /* ---------- Staff session and shell ---------- */
 
@@ -10,7 +11,7 @@ export interface AdminSession {
   role: "Owner" | "Staff";
 }
 
-export type AdminIcon = "dashboard" | "orders" | "products" | "categories" | "variations";
+export type AdminIcon = "dashboard" | "orders" | "products" | "categories" | "variations" | "promotions" | "home" | "training" | "settings";
 
 export interface AdminNavLink {
   label: string;
@@ -157,6 +158,8 @@ export interface AdminCategory {
   tone: string;
   visible: boolean;
   groups: AdminCategoryGroup[];
+  /* uploaded category picture, fitted to the category tile size; the drawing is shown when empty */
+  image?: string;
 }
 
 /* category plus its groups, for the product editor's selects */
@@ -234,4 +237,35 @@ export interface AdminSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
+}
+
+/* ---------- Pictures ---------- */
+
+export interface ImagePickerProps {
+  value?: string;
+  onChange: (value: string | undefined) => void;
+  /* size the picture is fitted to */
+  width: number;
+  height: number;
+  label: string;
+  /* first half of the line under the buttons; "fitted to W × H automatically" is added */
+  hint?: string;
+  defaultFit?: PhotoFit;
+  /* shown in the frame before a picture is chosen */
+  placeholder?: ReactNode;
+}
+
+/* ---------- Storefront content editors ---------- */
+
+export interface SaveBarProps {
+  /* unsaved edits exist */
+  dirty: boolean;
+  message: string | null;
+  onDiscard: () => void;
+  /* go back to the content the site launched with */
+  onReset?: () => void;
+}
+
+export interface EditorProps<T> {
+  initial: T;
 }

@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { CONTACT, FOOTER_COLUMNS } from "@/utils/sampleData";
+import { FOOTER_COLUMNS } from "@/utils/sampleData";
+import FooterContact from "./FooterContact";
 
 async function CopyrightYear() {
   "use cache";
@@ -19,26 +20,18 @@ export default function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.3fr_repeat(3,1fr)] lg:gap-10">
           <div>
             <Link href="/" aria-label="EMFARSIS home" className="inline-flex items-center gap-2.5 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan">
-              <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-6 w-auto" />
+              <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-8 w-auto" />
             </Link>
             <p className="mt-5 max-w-[30ch] text-[15px] leading-relaxed text-white/70">
               Design, printing and branding for businesses, churches and events across Ghana.
             </p>
 
-            <address className="mt-8 flex flex-col gap-3 text-[15px] not-italic">
-              <a href={CONTACT.phoneHref} className={link}>
-                <span className="block text-[13px] text-white/45">Call or WhatsApp</span>
-                <span className="font-semibold text-white">{CONTACT.phone}</span>
-                <span className="text-white/45">, </span>
-                <span className="font-semibold text-white">{CONTACT.altPhone}</span>
-              </a>
-              <span className="text-white/70">{CONTACT.location}</span>
-            </address>
+            <FooterContact />
           </div>
 
           {FOOTER_COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h2 className="font-display text-[14px] font-semibold tracking-[-0.01em] text-white">{col.title}</h2>
+              <h2 className="font-display text-[16px] font-bold tracking-[-0.01em] text-white">{col.title}</h2>
               <ul className="mt-5 flex flex-col gap-3 text-[15px]">
                 {col.links.map((l) => (
                   <li key={l.href}>

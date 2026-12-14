@@ -22,6 +22,14 @@ export interface CartLine {
   unitLabel: string;
   /* smallest quantity that can be ordered */
   minQuantity: number;
+  /* design files picked on the product page. Only their details are kept: the files stay on the device until upload is connected */
+  files?: DesignFileInfo[];
+}
+
+export interface DesignFileInfo {
+  name: string;
+  type: string;
+  size: number;
 }
 
 export interface CartViewProps {

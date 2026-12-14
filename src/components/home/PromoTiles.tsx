@@ -54,7 +54,7 @@ export default function PromoTiles() {
           <article
             key={id}
             aria-labelledby={id}
-            className={`relative isolate flex min-h-105 flex-col overflow-hidden rounded-md ${p.tone} sm:min-h-115 lg:block`}
+            className={`reveal lift relative isolate flex min-h-105 flex-col overflow-hidden rounded-md ${p.tone} sm:min-h-115 lg:block`}
           >
             {/* illustration sits to the right on wide screens, on top on small ones */}
             <div className="relative h-60 sm:h-72 lg:absolute lg:inset-0 lg:h-auto">
@@ -65,7 +65,7 @@ export default function PromoTiles() {
               <p className="text-[14px] font-medium text-orange">{p.kicker}</p>
               <h2
                 id={id}
-                className="mt-3 font-display text-[clamp(1.45rem,2.3vw,1.95rem)] font-semibold leading-[1.12] tracking-tight text-balance"
+                className="mt-3 font-display text-[clamp(1.65rem,2.6vw,2.25rem)] font-bold leading-[1.12] tracking-tight text-balance"
               >
                 {p.title}
               </h2>

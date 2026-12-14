@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useId, useState } from "react";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
 import ProductArt from "@/components/products/ProductArt";
+import DesignUpload from "./DesignUpload";
 import type { CartLine } from "@/types/cart";
-import type { OptionFieldProps, ProductConfiguratorProps, Selection } from "@/types/product";
+import type { OptionFieldProps, PickedFile, ProductConfiguratorProps, Selection } from "@/types/product";
+import { setBuyNow } from "@/utils/buyNow";
 import { addToCart } from "@/utils/cart";
 import { formatCedi, pluralise } from "@/utils/format";
 import { basePrice, defaultSelection, priceEach, selectedColour, tierFor } from "@/utils/pricing";
@@ -83,6 +86,22 @@ function OptionField({ group, value, onChange }: OptionFieldProps) {
   );
 }
 
+/* Applies choices named in the URL once, e.g. ?type=foil opens business cards with Gold foil selected.
+   It reads the URL in its own Suspense boundary so the rest of the page still prerenders. */
+function PresetFromUrl({ product, onPreset }: { product: ProductConfiguratorProps["product"]; onPreset: (s: Selection) => void }) {
+  const params = useSearchParams();
+  useEffect(() => {
+    const preset: Selection = {};
+    for (const g of product.options) {
+      const wanted = params.get(g.id);
+      if (wanted && g.choices.some((c) => c.id === wanted)) preset[g.id] = wanted;
+    }
+    if (Object.keys(preset).length > 0) onPreset(preset);
+    // only on arrival: later changes are the shopper's own choices
+  }, [params]);
+  return null;
+}
+
 export default function ProductConfigurator({ product, delivery }: ProductConfiguratorProps) {
   const id = useId();
   const minQty = product.tiers[0].qty;
@@ -90,6 +109,9 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const [selection, setSelection] = useState<Selection>(() => defaultSelection(product));
   const [quantity, setQuantity] = useState(minQty);
   const [added, setAdded] = useState<string | null>(null);
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const router = useRouter();
+  const isSticker = product.categorySlug === "stickers";
 
   const qty = Math.max(minQty, Number.isFinite(quantity) ? Math.floor(quantity) : minQty);
   const each = priceEach(product, selection, qty);
@@ -97,15 +119,18 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const tier = tierFor(product.tiers, qty);
   const nextTier = product.tiers.find((t) => t.qty > qty);
   const colour = selectedColour(product, selection);
-  const lowest = priceEach(product, defaultSelection(product), product.tiers[product.tiers.length - 1].qty);
+  const lowest = priceEach(product, selection, product.tiers[product.tiers.length - 1].qty);
 
   const choose = (groupId: string, choiceId: string) => {
     setSelection((s) => ({ ...s, [groupId]: choiceId }));
     setAdded(null);
   };
 
-  const onAdd = (e: React.FormEvent) => {
+  /* both buttons submit the form: "Buy now" goes straight to checkout with this item alone,
+     "Add to cart" keeps the shopper on the page to add more */
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const buyNow = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "buy";
     const options = product.options.map((g) => ({
       label: g.label,
       value: g.choices.find((c) => c.id === selection[g.id])?.label ?? "",
@@ -123,7 +148,13 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
       tiers: product.tiers,
       unitLabel: product.unitLabel,
       minQuantity: minQty,
+      files: files.map(({ file }) => ({ name: file.name, type: file.type, size: file.size })),
     };
+    if (buyNow) {
+      setBuyNow(line);
+      router.push("/checkout?buy=now");
+      return;
+    }
     addToCart(line);
     setAdded(`Added ${pluralise(qty, product.unitLabel)} to your cart.`);
   };
@@ -179,7 +210,10 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
       </div>
 
       {/* Details and options */}
-      <form onSubmit={onAdd} aria-labelledby={`${id}-title`}>
+      <form onSubmit={onSubmit} aria-labelledby={`${id}-title`}>
+        <Suspense fallback={null}>
+          <PresetFromUrl product={product} onPreset={(preset) => setSelection((s) => ({ ...s, ...preset }))} />
+        </Suspense>
         <h1 id={`${id}-title`} className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-balance">
           {product.name}
         </h1>
@@ -218,7 +252,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
 
         <div className="mt-8 border-t border-line pt-8">
           <p className="text-[clamp(1.3rem,2vw,1.6rem)] font-semibold tracking-[-0.01em]">
-            {formatCedi(product.unitPrice)} <span className="text-[16px] font-normal text-graphite">per {product.unitLabel}</span>
+            {formatCedi(basePrice(product, selection))} <span className="text-[16px] font-normal text-graphite">per {product.unitLabel}</span>
           </p>
           {product.tiers.length > 1 && (
             <p className="mt-1.5 text-[15px] font-semibold text-cyan-ink">
@@ -245,6 +279,20 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
           {product.options.map((g) => (
             <OptionField key={g.id} group={g} value={selection[g.id]} onChange={(c) => choose(g.id, c)} />
           ))}
+
+          <DesignUpload
+            files={files}
+            onChange={(f) => {
+              setFiles(f);
+              setAdded(null);
+            }}
+            title={isSticker ? "Upload what goes on your stickers" : "Upload your design (optional)"}
+            hint={
+              isSticker
+                ? "Send a logo, photo, drawing or short video of what you want. Add as many as you like and we will set up each sticker and send you a proof."
+                : "Already have artwork, a logo or photos? Add them here. Videos are welcome too if they explain what you want. We check every file before printing."
+            }
+          />
 
           <fieldset>
             <legend className="mb-3 text-[16px] font-semibold">Quantity</legend>
@@ -302,12 +350,30 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
               </p>
             )}
           </div>
-          <button
-            type="submit"
-            className="mt-5 h-13 w-full rounded-full bg-orange text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink"
-          >
-            Add to cart
-          </button>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <button
+              type="submit"
+              value="buy"
+              className="flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+            >
+              Buy now
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+            <button
+              type="submit"
+              value="cart"
+              className="flex h-13 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white text-[16px] font-semibold text-ink transition-[background-color,color,translate] hover:-translate-y-0.5 hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
+            >
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 8h12l-1 12H7L6 8Z" />
+                <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+              </svg>
+              Add to cart
+            </button>
+          </div>
+          <p className="mt-3 text-center text-[14px] text-graphite">Buy just this item now, or add it to your cart and keep shopping.</p>
           <p role="status" className="text-[14px] empty:hidden">
             {added && (
               <span className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-cyan/10 px-4 py-3">

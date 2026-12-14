@@ -46,3 +46,113 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ---------- Motion ---------- */
+
+/* Hero slider: the dot's progress bar is the slide timer */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.hero-progress {
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+/* the current slide's words rise in, its picture settles from a slight zoom */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+@keyframes settle-in {
+  from {
+    transform: scale(1.06);
+  }
+}
+.hero-slide[data-active="true"] .hero-copy > * {
+  animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-slide[data-active="true"] .hero-copy > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.hero-slide[data-active="true"] .hero-copy > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.hero-slide[data-active="true"] .hero-copy > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.hero-slide[data-active="true"] .hero-art {
+  animation: settle-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Sections and cards fade up as they scroll into view. Pure CSS, so nothing is hidden if a
+   browser can't run it: browsers without scroll-driven animations just show everything. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* a gentle lift for cards and tiles on hover */
+.lift {
+  transition:
+    translate 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.lift:hover {
+  translate: 0 -4px;
+  box-shadow: 0 18px 40px -24px rgba(17, 17, 17, 0.45);
+}
+
+/* the floating WhatsApp button pulses twice to get noticed, then stays still */
+@keyframes nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(37, 211, 102, 0);
+  }
+}
+.animate-nudge {
+  animation: nudge 1.6s ease-out 2s 2;
+}
+
+/* drop-downs and dialogs */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.animate-pop-in {
+  animation: pop-in 0.18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-progress {
+    animation: none;
+    transform: scaleX(0);
+  }
+  .hero-slide[data-active="true"] .hero-copy > *,
+  .hero-slide[data-active="true"] .hero-art,
+  .reveal,
+  .animate-nudge,
+  .animate-pop-in {
+    animation: none;
+  }
+  .lift,
+  .lift:hover {
+    transition: none;
+    translate: none;
+  }
+}

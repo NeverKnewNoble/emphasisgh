@@ -34,6 +34,32 @@ export default function AdminIcon({ icon }: { icon: AdminIconName }) {
           <circle cx="17" cy="17" r="3" />
         </>
       )}
+      {icon === "promotions" && (
+        <>
+          <path d="M20 12 12 20l-9-9V4h7l10 8Z" />
+          <path d="m9 15 6-6" />
+          <circle cx="9.5" cy="9.5" r="0.8" />
+          <circle cx="14.5" cy="14.5" r="0.8" />
+        </>
+      )}
+      {icon === "home" && (
+        <>
+          <rect x="3" y="4" width="18" height="12" rx="1.5" />
+          <path d="m3 13 5-4 4 3 3-2 6 4M8 20h8" />
+        </>
+      )}
+      {icon === "training" && (
+        <>
+          <path d="m2 9 10-5 10 5-10 5L2 9Z" />
+          <path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />
+        </>
+      )}
+      {icon === "settings" && (
+        <>
+          <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" />
+          <circle cx="12" cy="9.5" r="2.5" />
+        </>
+      )}
     </svg>
   );
 }

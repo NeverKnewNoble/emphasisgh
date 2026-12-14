@@ -34,6 +34,14 @@ function CartLineRow({ line }: CartLineProps) {
             </div>
           ))}
         </dl>
+        {line.files && line.files.length > 0 && (
+          <p className="mt-2 flex items-center gap-1.5 text-[14px] text-graphite">
+            <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />
+            </svg>
+            {line.files.length === 1 ? line.files[0].name : `${line.files.length} design files`}
+          </p>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <div className="flex items-center rounded-full border border-line">
@@ -135,7 +143,7 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
             </div>
             <div className="flex justify-between gap-6">
               <dt>Delivery</dt>
-              <dd className="text-right text-graphite">Free pickup, or from {delivery[1]?.price}</dd>
+              <dd className="text-right text-graphite">Free pickup, or from {delivery.find((d) => d.fee > 0)?.price}</dd>
             </div>
           </dl>
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
@@ -143,16 +151,22 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
             <span className="font-display text-[1.6rem] font-semibold tracking-[-0.03em]">{formatCedi(subtotal)}</span>
           </div>
 
+          <Link
+            href="/checkout"
+            className={`mt-6 flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] motion-reduce:hover:translate-y-0 ${focus}`}
+          >
+            Go to checkout
+          </Link>
           <a
             href={whatsappOrderUrl(lines, whatsapp)}
             target="_blank"
             rel="noopener noreferrer"
-            className={`mt-6 flex h-13 items-center justify-center rounded-full bg-orange text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
+            className={`mt-3 flex h-12 items-center justify-center rounded-full border border-ink/20 text-[15px] font-semibold transition-colors hover:border-ink ${focus}`}
           >
-            Send order on WhatsApp
+            Or send the order on WhatsApp
           </a>
-          <p className="mt-3 text-[13px] leading-relaxed text-graphite">
-            Online checkout is coming soon. For now we confirm your artwork, delivery and payment (MoMo or card) on WhatsApp.
+          <p className="mt-3 text-[14px] leading-relaxed text-graphite">
+            Choose pickup or delivery, and rush printing if you need it fast, at checkout.
           </p>
 
           <div className="mt-6 border-t border-line pt-5">

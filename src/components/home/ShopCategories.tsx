@@ -6,10 +6,10 @@ import { CATEGORY_TILES } from "@/utils/sampleData";
 export default function ShopCategories() {
   return (
     <section aria-labelledby="categories-title" className="bg-white pt-4 pb-16 sm:pb-20">
-      <div className="mx-auto max-w-360">
+      <div className="reveal mx-auto max-w-360">
         <h2
           id="categories-title"
-          className="mb-8 px-5 font-display text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-[1.1] tracking-[-0.03em] lg:px-10"
+          className="mb-8 px-5 font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em] lg:px-10"
         >
           Shop by category
         </h2>
@@ -22,7 +22,7 @@ export default function ShopCategories() {
             >
               <Link
                 href={href}
-                className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-white transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan outline-none"
+                className="lift group flex h-full flex-col overflow-hidden rounded-md border border-line bg-white transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan outline-none"
               >
                 <div
                   className={`aspect-square ${tone ?? "bg-ink bg-[radial-gradient(circle_at_50%_40%,#2a2e35,#111111_70%)]"}`}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import ProductArt from "@/components/products/ProductArt";
 import type { CategoryFormProps, SectionDraft } from "@/types/admin";
+import ImagePicker from "./ImagePicker";
 import { pluralise, slugify } from "@/utils/format";
 import { focus, ghostButton, primaryButton } from "@/utils/ui";
 
@@ -17,6 +19,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
   const isNew = !category;
   const [name, setName] = useState(category?.name ?? "");
   const [intro, setIntro] = useState(category?.intro ?? "");
+  const [image, setImage] = useState(category?.image);
   const [sections, setSections] = useState<SectionDraft[]>(() =>
     category?.groups.length ? category.groups.map((g) => ({ ...g, key: g.slug })) : [newSection()],
   );
@@ -59,6 +62,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
       color: category?.color,
       tone: category?.tone ?? "bg-paper",
       visible: category?.visible ?? false,
+      image,
       groups: kept.map((s) => ({ slug: s.slug || slugify(s.name), name: s.name, productCount: s.productCount })),
     });
   };
@@ -104,6 +108,20 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
           />
         </div>
       </div>
+
+      <ImagePicker
+        label="Category picture"
+        hint="Shown on the category tile and page header. Any size works:"
+        value={image}
+        onChange={setImage}
+        width={800}
+        height={800}
+        placeholder={
+          <div className={`h-full w-full p-3 ${category?.tone ?? "bg-paper"}`}>
+            <ProductArt kind={category?.art ?? "promo-items"} color={category?.color} />
+          </div>
+        }
+      />
 
       <fieldset className="min-w-0" aria-describedby={`${id}-sections-hint`}>
         <legend className="text-[14px] font-semibold">Sections</legend>

@@ -2,8 +2,21 @@ import Image from "next/image";
 import Link from "next/link";
 import AccountMenu from "@/components/account/AccountMenu";
 import CartButton from "@/components/cart/CartButton";
-import type { SearchFormProps } from "@/types/navigation";
-import { ACCOUNT_LINKS, CONTACT, NAV_CATEGORIES } from "@/utils/sampleData";
+import type { CategoryMenuItem, SearchFormProps } from "@/types/navigation";
+import { ACCOUNT_LINKS, CATEGORIES, NAV_CATEGORIES } from "@/utils/sampleData";
+import CategoryMenu from "./CategoryMenu";
+
+/* Category bar entries with each category's groups and items, for the drop-down panels */
+const MENU: CategoryMenuItem[] = NAV_CATEGORIES.map((link) => {
+  const cat = CATEGORIES.find((c) => `/shop/${c.slug}` === link.href);
+  return cat
+    ? {
+        ...link,
+        slug: cat.slug,
+        groups: cat.groups.map((g) => ({ slug: g.slug, name: g.name, items: g.items.map(({ slug, name }) => ({ slug, name })) })),
+      }
+    : link;
+});
 
 const iconProps = {
   width: 22,
@@ -61,9 +74,9 @@ export default function Navbar() {
           <Image
             src="/brand/emfarsis-wordmark.svg"
             alt="EMFARSIS"
-            width={132}
-            height={28}
-            className="h-5 w-auto sm:h-6"
+            width={170}
+            height={36}
+            className="h-7 w-auto sm:h-8"
             priority
           />
         </Link>
@@ -71,18 +84,17 @@ export default function Navbar() {
         <SearchForm className="hidden flex-1 md:block" />
 
         <nav aria-label="Account" className="ml-auto flex items-center gap-1 sm:gap-2 md:ml-0">
-          <a
-            href={CONTACT.phoneHref}
-            className={`hidden items-center gap-3 rounded-lg px-3 py-2 xl:flex ${focusRing}`}
+          <Link
+            href="/contact"
+            aria-label="Contact us"
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:text-cyan-deep lg:flex ${focusRing}`}
           >
             <svg {...iconProps}>
-              <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+              <path d="M4 5h16v11H8l-4 4V5Z" />
+              <path d="M8 10h8M8 13h5" />
             </svg>
-            <span className="flex flex-col leading-tight">
-              <span className="text-[13px] text-graphite">Call or WhatsApp</span>
-              <span className="text-[14px] font-semibold">{CONTACT.phone}</span>
-            </span>
-          </a>
+            <span className="hidden sm:inline">Contact</span>
+          </Link>
 
           <AccountMenu links={ACCOUNT_LINKS} />
 
@@ -94,24 +106,7 @@ export default function Navbar() {
         <SearchForm />
       </div>
 
-      <nav aria-label="Product categories" className="border-t border-line">
-        <ul className="no-scrollbar mx-auto flex max-w-360 gap-1 overflow-x-auto px-3 lg:justify-between lg:px-8">
-          {NAV_CATEGORIES.map((cat) => (
-            <li key={cat.href} className="shrink-0">
-              <Link
-                href={cat.href}
-                className={`relative block px-3 py-3.5 text-[14px] xl:px-2.5 xl:text-[13.5px] whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:transition-transform hover:after:scale-x-100 focus-visible:after:scale-x-100 outline-none ${
-                  cat.href === "/shop"
-                    ? "font-semibold text-orange after:bg-orange"
-                    : "text-ink/80 hover:text-ink after:bg-cyan"
-                }`}
-              >
-                {cat.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <CategoryMenu items={MENU} />
     </header>
   );
 }
