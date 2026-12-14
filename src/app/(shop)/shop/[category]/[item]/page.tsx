@@ -126,7 +126,7 @@ async function ProductContent({ params }: ProductContentProps) {
           <div className="mx-auto max-w-360">
             <h2
               id="related-title"
-              className="mb-8 px-5 font-display text-[clamp(1.6rem,3vw,2.4rem)] font-semibold tracking-[-0.03em] lg:px-10"
+              className="mb-8 px-5 font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold tracking-[-0.03em] lg:px-10"
             >
               More {product.groupName.toLowerCase()}
             </h2>

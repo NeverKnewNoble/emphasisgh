@@ -1,4 +1,5 @@
 import type { ArtKind } from "./art";
+import type { ContactSettings, PhotoDefaults, PromoDeal, PromoPage, TrainingSession } from "./site";
 
 /* Where the chest print sits on the hero photo, as fractions of the photo's width and height */
 export interface HeroPrintArea {
@@ -34,6 +35,7 @@ export interface HeroContent {
 
 export interface HeroShowcaseProps {
   content: HeroContent;
+  titleId: string;
 }
 
 export type FinishEffect = "gloss" | "foil" | "spot" | "kraft" | "linen";
@@ -96,4 +98,66 @@ export interface Proof {
   color?: string;
   tone: string;
   className: string;
+}
+
+/* One slide in the home page hero. The first slide is normally the shirt showcase;
+   the others are banners the admin can add, edit, reorder and hide. */
+export interface HeroBannerSlide {
+  id: string;
+  kind: "banner";
+  /* small line above the title, e.g. "Cyber Week" */
+  kicker?: string;
+  title: string;
+  body: string;
+  cta: string;
+  href: string;
+  /* uploaded photo; when empty the product drawing below is shown */
+  image?: string;
+  art?: ArtKind;
+  color?: string;
+  /* accent colour behind the picture */
+  accent: "cyan" | "orange" | "ink";
+  hidden?: boolean;
+}
+
+export interface HeroShowcaseSlide {
+  id: string;
+  kind: "showcase";
+  hidden?: boolean;
+}
+
+export type HeroSlide = HeroShowcaseSlide | HeroBannerSlide;
+
+export interface HeroSliderProps {
+  showcase: HeroContent;
+}
+
+export interface HeroBannerProps {
+  slide: HeroBannerSlide;
+  titleId: string;
+}
+
+export type SocialNetwork = "facebook" | "instagram" | "tiktok" | "x" | "youtube" | "linkedin" | "whatsapp";
+
+export interface SocialLink {
+  network: SocialNetwork;
+  /* full address of the page; leave empty to hide the icon */
+  url: string;
+}
+
+/* Home page and footer content the admin can change without a developer */
+export interface SiteContent {
+  heroSlides: HeroSlide[];
+  socials: SocialLink[];
+  contact: ContactSettings;
+  promos: PromoDeal[];
+  promoPage: PromoPage;
+  training: TrainingSession[];
+  photoDefaults: PhotoDefaults;
+}
+
+export interface SocialIconsProps {
+  /* "dark" for the footer, "light" for white pages */
+  tone?: "dark" | "light";
+  className?: string;
 }

@@ -4,8 +4,9 @@
 import type { AccountLink, SampleAccount } from "@/types/account";
 import type { AdminNavLink, AdminOrder } from "@/types/admin";
 import type { Category } from "@/types/catalog";
-import type { Bestseller, CategoryTile, Finish, HeroContent, Promo, Proof } from "@/types/home";
+import type { Bestseller, CategoryTile, Finish, HeroContent, HeroSlide, Promo, Proof, SocialLink } from "@/types/home";
 import type { FooterColumn, NavLink } from "@/types/navigation";
+import type { PhotoDefaults, PromoDeal, PromoPage, TrainingSession } from "@/types/site";
 import type { DeliveryOption, OptionGroup, ProductOverride, ProductTemplate } from "@/types/product";
 
 /* ---------- Business details ---------- */
@@ -16,8 +17,24 @@ export const CONTACT = {
   /* international format, digits only, for wa.me links */
   whatsapp: "233206800707",
   altPhone: "059 968 8187",
+  altPhoneHref: "tel:+233599688187",
+  email: "hello@emfarsis.com",
   location: "Accra, Ghana",
+  /* opening hours, one line per row on the contact page */
+  hours: ["Mon to Fri, 8:30am to 5:30pm", "Saturday, 9:00am to 2:00pm"],
+  /* what Google Maps searches for on the contact page map: replace with the studio's street address or plus code */
+  mapQuery: "Accra, Ghana",
 };
+
+/* Social media pages, shown as icons in the footer and on the contact page.
+   Placeholder addresses: replace with the real pages (an empty url hides the icon). */
+export const SOCIAL_LINKS: SocialLink[] = [
+  { network: "facebook", url: "https://facebook.com/emfarsis" },
+  { network: "instagram", url: "https://instagram.com/emfarsis" },
+  { network: "tiktok", url: "https://tiktok.com/@emfarsis" },
+  { network: "x", url: "https://x.com/emfarsis" },
+  { network: "whatsapp", url: `https://wa.me/${CONTACT.whatsapp}` },
+];
 
 export const SALE_ENDS = "8 December";
 
@@ -31,6 +48,7 @@ export const NAV_CATEGORIES: NavLink[] = [
   { label: "T-shirts & Apparel", href: "/shop/apparel" },
   { label: "Mugs & Gifts", href: "/shop/mugs-gifts" },
   { label: "Branding & Promo Items", href: "/shop/promotional" },
+  { label: "Training", href: "/training" },
 ];
 
 /* Account dropdown in the navbar, shown when signed in */
@@ -62,6 +80,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Social media design", href: "/services/social-media" },
       { label: "Web design", href: "/services/web-design" },
       { label: "Get a custom quote", href: "/quote" },
+      { label: "Training sessions", href: "/training" },
     ],
   },
   {
@@ -72,6 +91,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Preparing your artwork", href: "/help/artwork" },
       { label: "Reprints & refunds", href: "/help/refunds" },
       { label: "FAQs", href: "/help" },
+      { label: "Contact us", href: "/contact" },
     ],
   },
 ];
@@ -117,6 +137,88 @@ export const HERO: HeroContent = {
   orderHref: "/shop/apparel/t-shirts",
 };
 
+export const PROMO_PAGE: PromoPage = {
+  title: "Cyber Week deals",
+  intro: "Our best prices of the year on cards, flyers, banners, mugs and stickers. Order before the sale ends; printing can follow later.",
+  endsOn: "2026-12-08",
+};
+
+/* Courses on the /training page. Sample courses: replace with the real ones on the admin Training page. */
+export const TRAINING_SESSIONS: TrainingSession[] = [
+  {
+    id: "graphic-design",
+    title: "Graphic design for beginners",
+    description: "Learn CorelDRAW and Photoshop from scratch: flyers, logos, business cards and social media posts, with real print jobs from our studio.",
+    price: 1500,
+    duration: "6 weeks",
+    period: "Saturdays, 9am to 1pm, from 10 January 2027",
+    seats: 12,
+    open: true,
+  },
+  {
+    id: "screen-printing",
+    title: "T-shirt and screen printing",
+    description: "Hands-on training in screen printing, heat transfer and vinyl cutting on T-shirts, caps and bags. Materials are included.",
+    price: 1200,
+    duration: "2 weeks",
+    period: "Weekdays, 10am to 3pm, from 3 February 2027",
+    seats: 8,
+    open: true,
+  },
+  {
+    id: "print-business",
+    title: "Starting a printing business",
+    description: "Pricing jobs, choosing machines, finding customers and running a small print shop. For new and growing businesses.",
+    price: 800,
+    duration: "1 day",
+    period: "Saturday 6 March 2027, 9am to 4pm",
+    open: true,
+  },
+];
+
+/* Size product photos are fitted to when they are uploaded */
+export const PHOTO_DEFAULTS: PhotoDefaults = { shape: "square", fit: "contain" };
+
+/* Slides in the home page hero, in order. "showcase" is the shirt above; the rest are banners.
+   The admin can edit these; this list is what a new site starts with. */
+export const HERO_SLIDES: HeroSlide[] = [
+  { id: "showcase", kind: "showcase" },
+  {
+    id: "cyber-week",
+    kind: "banner",
+    kicker: "Cyber Week",
+    title: "30% off business cards",
+    body: "Matte, gloss, spot UV and gold foil cards on thick 350gsm board. Sale ends 8 December.",
+    cta: "Shop business cards",
+    href: "/shop/business-cards",
+    art: "cards",
+    accent: "cyan",
+  },
+  {
+    id: "stickers",
+    kind: "banner",
+    kicker: "New",
+    title: "Stickers from just 10",
+    body: "Send us your logo, photo or design and we cut every sticker to shape. Waterproof vinyl, foil and holographic.",
+    cta: "Make stickers",
+    href: "/shop/stickers/single",
+    art: "stickers",
+    accent: "orange",
+  },
+  {
+    id: "banners",
+    kind: "banner",
+    kicker: "Events and churches",
+    title: "Banners ready this week",
+    body: "Roll-ups, flex banners and backdrops for launches, programmes and services. Rush printing available.",
+    cta: "Shop banners",
+    href: "/shop/large-format",
+    art: "rollup",
+    color: "#07aaf7",
+    accent: "ink",
+  },
+];
+
 export const FINISH_DISCOUNT = 0.3;
 
 export const FINISHES: Finish[] = [
@@ -128,6 +230,22 @@ export const FINISHES: Finish[] = [
   { slug: "rounded", name: "Rounded corners", detail: "Matte card, soft corners", was: 170, front: "#ffffff", back: "#ff6600", text: "#111111", rounded: true },
   { slug: "linen", name: "Linen texture", detail: "Woven feel, heavy stock", was: 200, front: "#fbfaf7", back: "#07aaf7", text: "#111111", effect: "linen" },
 ];
+
+/* Business cards are one product: each finish is a choice in its "Type" option, priced from the finish's
+   100-card price. Links can preselect one with ?type=<finish slug>, e.g. /shop/business-cards/cards?type=foil */
+export const BUSINESS_CARD_BASE = FINISHES[0].was / 100;
+export const BUSINESS_CARD_TYPES: OptionGroup = {
+  id: "type",
+  label: "Type",
+  display: "card",
+  choices: FINISHES.map((f) => ({
+    id: f.slug,
+    label: f.name,
+    detail: f.detail,
+    priceDelta: Math.round(f.was - FINISHES[0].was) / 100 || undefined,
+  })),
+};
+export const businessCardHref = (type: string) => `/shop/business-cards/cards?type=${type}`;
 
 export const CATEGORY_TILES: CategoryTile[] = [
   { label: "Cyber Week deals", href: "/sale", art: "deals", tone: "bg-orange" },
@@ -174,6 +292,21 @@ export const BESTSELLERS: Bestseller[] = [
   { name: "Sticker sheets", href: "/shop/stickers/sheets", art: "stickers", was: 120, now: 78, unit: "10 A4 sheets", offer: "35% off" },
   { name: "Business cards", href: "/shop/business-cards", art: "cards", was: 150, now: 105, unit: "100 cards, classic matte", offer: "30% off" },
 ];
+
+/* Deals on the /sale page and the home page "on sale" row. The admin edits these on the Promotions page. */
+export const PROMO_DEALS: PromoDeal[] = BESTSELLERS.map((b) => ({
+  id: b.href.split("/").pop() ?? b.name,
+  name: b.name,
+  href: b.href,
+  art: b.art,
+  color: b.color,
+  was: b.was,
+  now: b.now,
+  unit: b.unit,
+  // the percentage is worked out from the prices; keep only offers that aren't a price cut
+  offer: b.was === undefined ? b.offer : undefined,
+  active: true,
+}));
 
 /* ---------- Auth pages ---------- */
 
@@ -264,13 +397,8 @@ export const CATEGORIES: Category[] = [
         name: "Business cards",
         allLabel: "Shop all business cards",
         items: [
-          { slug: "matte", name: "Classic matte", art: "cards" },
-          { slug: "gloss", name: "High gloss", art: "cards" },
-          { slug: "spot-uv", name: "Spot UV", art: "cards" },
-          { slug: "foil", name: "Gold foil", art: "cards" },
-          { slug: "kraft", name: "Kraft", art: "cards" },
-          { slug: "rounded", name: "Rounded corners", art: "cards" },
-          { slug: "linen", name: "Linen texture", art: "cards" },
+          /* one product; the finishes are its "Type" option (see PRODUCT_OVERRIDES) */
+          { slug: "cards", name: "Business cards", art: "cards" },
         ],
       },
       {
@@ -470,10 +598,13 @@ export const CATEGORIES: Category[] = [
 /* ---------- Product details ---------- */
 
 export const DELIVERY_OPTIONS: DeliveryOption[] = [
-  { label: "Pickup", timing: "From our Accra studio when ready", price: "Free" },
-  { label: "Delivery in Accra", timing: "1 working day after printing", price: "GH₵ 30" },
-  { label: "Delivery outside Accra", timing: "2 to 3 working days after printing", price: "GH₵ 60" },
+  { id: "pickup", label: "Pickup", timing: "From our Accra studio when ready", price: "Free", fee: 0 },
+  { id: "accra", label: "Delivery in Accra", timing: "1 working day after printing", price: "GH₵ 30", fee: 30 },
+  { id: "outside", label: "Delivery outside Accra", timing: "2 to 3 working days after printing", price: "GH₵ 60", fee: 60 },
 ];
+
+/* Rush order: printed ahead of the queue for this share of the order subtotal */
+export const RUSH_ORDER = { rate: 0.2, timing: "Ready in 1 working day, or same day when ordered before 10am" };
 
 const GARMENT_COLOURS: OptionGroup = {
   id: "colour",
@@ -906,13 +1037,12 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
   "apparel/laptop-bags": { price: 240 },
   "apparel/travel-gym-bags": { price: 280 },
   "apparel/cooler-bags": { price: 150 },
-  "business-cards/matte": { name: "Classic matte business cards", badges: ["30% off this week"] },
-  "business-cards/gloss": { name: "High gloss business cards", price: 1.6 },
-  "business-cards/spot-uv": { name: "Spot UV business cards", price: 2.6, badges: ["Premium"] },
-  "business-cards/foil": { name: "Gold foil business cards", price: 3.2, badges: ["Premium"] },
-  "business-cards/kraft": { name: "Kraft business cards", price: 1.8 },
-  "business-cards/rounded": { name: "Rounded corner business cards", price: 1.7 },
-  "business-cards/linen": { name: "Linen texture business cards", price: 2 },
+  "business-cards/cards": {
+    name: "Business cards",
+    price: BUSINESS_CARD_BASE,
+    badges: ["30% off this week"],
+    options: [BUSINESS_CARD_TYPES, ...PRODUCT_TEMPLATES["business-cards"].options],
+  },
   "business-cards/letterheads": { price: 3, unitLabel: "sheet" },
   "business-cards/envelopes": { price: 2.5, unitLabel: "envelope" },
   "business-cards/notepads": { price: 25, unitLabel: "pad", tiers: [{ qty: 1, discount: 0 }, { qty: 10, discount: 0.05 }, { qty: 25, discount: 0.1 }, { qty: 50, discount: 0.15 }] },
@@ -1064,14 +1194,14 @@ export const SAMPLE_ACCOUNT: SampleAccount = {
       where: "East Legon, Accra",
       delivery: 30,
       lines: [
-        { name: "Gold foil business cards", href: "/shop/business-cards/foil", art: "cards", quantity: 200, unitLabel: "card", details: "Front only, standard 85 × 55mm", total: 640 },
+        { name: "Gold foil business cards", href: "/shop/business-cards/cards?type=foil", art: "cards", quantity: 200, unitLabel: "card", details: "Front only, standard 85 × 55mm", total: 640 },
         { name: "A5 flyers", href: "/shop/digital-printing/a5-flyers", art: "flyers", quantity: 500, unitLabel: "flyer", details: "Double sided, 150gsm gloss", total: 750 },
       ],
     },
   ],
   designs: [
     { id: "d1", name: "Team Mensah tee, 2026", product: "Custom cotton T-shirt", href: "/shop/apparel/t-shirts", art: "tee", color: "#111111", updated: "2026-12-02", state: "approved" },
-    { id: "d2", name: "Kofi Mensah business card", product: "Gold foil business cards", href: "/shop/business-cards/foil", art: "cards", updated: "2026-10-12", state: "approved" },
+    { id: "d2", name: "Kofi Mensah business card", product: "Gold foil business cards", href: "/shop/business-cards/cards?type=foil", art: "cards", updated: "2026-10-12", state: "approved" },
     { id: "d3", name: "Grand opening roll-up", product: "Roll-up banners", href: "/shop/large-format/roll-up", art: "rollup", updated: "2026-11-26", state: "approved" },
     { id: "d4", name: "Christmas promo flyer", product: "A5 flyers", href: "/shop/digital-printing/a5-flyers", art: "flyers", updated: "2026-12-05", state: "draft" },
   ],
@@ -1085,6 +1215,10 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { label: "Products", href: "/admin/products", icon: "products" },
   { label: "Categories", href: "/admin/categories", icon: "categories" },
   { label: "Variations", href: "/admin/variations", icon: "variations" },
+  { label: "Promotions", href: "/admin/promotions", icon: "promotions" },
+  { label: "Home page", href: "/admin/home-page", icon: "home" },
+  { label: "Training", href: "/admin/training", icon: "training" },
+  { label: "Contact & social", href: "/admin/settings", icon: "settings" },
 ];
 
 /* Products shown as unpublished drafts in the admin sample */

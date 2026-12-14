@@ -11,7 +11,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 /* Photo of the shirt with a logo printed on its chest.
    The photo keeps its own proportions inside a box that is placed by the shirt's centre,
    so the print stays on the chest at every screen size. */
-export default function HeroShowcase({ content }: HeroShowcaseProps) {
+export default function HeroShowcase({ content, titleId }: HeroShowcaseProps) {
   const id = useId();
   const { photo } = content;
   const [upload, setUpload] = useState<{ url: string; name: string } | null>(null);
@@ -35,7 +35,7 @@ export default function HeroShowcase({ content }: HeroShowcaseProps) {
   const { print } = photo;
 
   return (
-    <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[#171719] text-white lg:h-[clamp(36rem,calc(100svh-8.25rem),52rem)]">
+    <div className="relative isolate overflow-hidden bg-[#171719] text-white lg:h-full">
       {/* Stage: the photo, sized off the stage height and placed by the shirt's centre */}
       <div
         className="relative aspect-[4/5] w-full [container-type:size] [--fx:0.5] [--w:150cqh] sm:aspect-[16/11] lg:absolute lg:inset-0 lg:aspect-auto lg:[--fx:0.7] lg:[--w:152cqh]"
@@ -75,12 +75,12 @@ export default function HeroShowcase({ content }: HeroShowcaseProps) {
       <div className="relative z-10 lg:flex lg:h-full lg:items-center">
         <div className="mx-auto w-full max-w-360 px-5 pb-14 lg:px-10 lg:pb-0">
           <div className="max-w-[34rem]">
-            <h1
-              id="hero-title"
-              className="font-display text-[clamp(2.6rem,6.4vw,5.2rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-balance"
+            <h2
+              id={titleId}
+              className="font-display text-[clamp(2.8rem,6.8vw,5.6rem)] font-bold leading-[0.98] tracking-[-0.045em] text-balance"
             >
               {content.title}
-            </h1>
+            </h2>
             <p className="mt-6 max-w-[42ch] text-[clamp(1.05rem,1.35vw,1.2rem)] leading-relaxed text-white/75">{content.body}</p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -149,6 +149,6 @@ export default function HeroShowcase({ content }: HeroShowcaseProps) {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

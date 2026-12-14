@@ -55,13 +55,19 @@ export function addToCart(line: CartLine) {
   const existing = lines.find((l) => l.id === line.id);
   write(
     existing
-      ? lines.map((l) => (l.id === line.id ? { ...l, quantity: l.quantity + line.quantity } : l))
+      ? lines.map((l) =>
+            l.id === line.id ? { ...l, quantity: l.quantity + line.quantity, files: [...(l.files ?? []), ...(line.files ?? [])] } : l,
+          )
       : [...lines, line],
   );
 }
 
 export function setLineQuantity(id: string, quantity: number) {
   write(read().map((l) => (l.id === id ? { ...l, quantity: Math.max(l.minQuantity, quantity) } : l)));
+}
+
+export function clearCart() {
+  write([]);
 }
 
 export function removeFromCart(id: string) {
@@ -83,7 +89,9 @@ export const cartSubtotal = (lines: CartLine[]) =>
 export function whatsappOrderUrl(lines: CartLine[], phone: string) {
   const items = lines.map(
     (l, i) =>
-      `${i + 1}. ${l.name}, ${pluralise(l.quantity, l.unitLabel)} (${l.options.map((o) => `${o.label}: ${o.value}`).join(", ")}): ${formatCedi(lineTotal(l))}`,
+      `${i + 1}. ${l.name}, ${pluralise(l.quantity, l.unitLabel)} (${l.options.map((o) => `${o.label}: ${o.value}`).join(", ")}): ${formatCedi(lineTotal(l))}${
+        l.files?.length ? `\n   Design files to send: ${l.files.map((f) => f.name).join(", ")}` : ""
+      }`,
   );
   const text = ["Hello EMFARSIS, I'd like to place this order:", "", ...items, "", `Subtotal: ${formatCedi(cartSubtotal(lines))}`].join("\n");
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

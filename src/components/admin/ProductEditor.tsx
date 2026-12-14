@@ -4,9 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { useAdminVariations } from "@/hooks/useAdmin";
+import { useSiteContent } from "@/hooks/useSiteContent";
 import ProductArt from "@/components/products/ProductArt";
 import type { PublishState, ProductEditorProps } from "@/types/admin";
 import type { QuantityTier } from "@/types/product";
+import type { PhotoDefaults, PhotoFit, PhotoShape } from "@/types/site";
+import { FIT_LABELS, PHOTO_SIZES, fitImage, isPicture } from "@/utils/imageFit";
+import { saveSiteContent } from "@/utils/siteContent";
 import { formatCedi, slugify } from "@/utils/format";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
 import PageHeader from "./PageHeader";
@@ -16,10 +20,15 @@ const input =
 const panel = "rounded-md bg-white ring-1 ring-line";
 const legend = "text-[16px] font-bold";
 
+/* a photo as chosen (kept so it can be refitted) and fitted to the standard size */
 interface Photo {
+  id: string;
+  file: File;
   url: string;
   name: string;
 }
+
+let photoKey = 0;
 
 export default function ProductEditor({ product, categories, variations: sampleVariations }: ProductEditorProps) {
   const id = useId();
@@ -41,6 +50,35 @@ export default function ProductEditor({ product, categories, variations: sampleV
   const [chosen, setChosen] = useState<string[]>(product?.variationIds ?? []);
   const [status, setStatus] = useState<PublishState>(product?.status ?? "draft");
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [fitting, setFitting] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoDefaults = useSiteContent().photoDefaults;
+  const size = PHOTO_SIZES[photoDefaults.shape];
+
+  /* fit new files, or refit every photo after the size setting changes */
+  const fitPhotos = async (list: { id: string; file: File; name: string }[], settings: PhotoDefaults) => {
+    const { width, height } = PHOTO_SIZES[settings.shape];
+    setFitting(true);
+    try {
+      return await Promise.all(list.map(async (p) => ({ ...p, url: await fitImage(p.file, { width, height, fit: settings.fit }) })));
+    } finally {
+      setFitting(false);
+    }
+  };
+
+  const addPhotos = async (files: File[]) => {
+    const pictures = files.filter(isPicture);
+    setPhotoError(pictures.length < files.length ? "Some files were skipped: choose JPG, PNG or WebP pictures." : null);
+    const fitted = await fitPhotos(pictures.map((file) => ({ id: `p${photoKey++}`, file, name: file.name })), photoDefaults);
+    setPhotos((ps) => [...ps, ...fitted]);
+  };
+
+  /* the size is a shop-wide setting: changing it here changes it for every product */
+  const changeSize = async (patch: Partial<PhotoDefaults>) => {
+    const next = { ...photoDefaults, ...patch };
+    saveSiteContent({ photoDefaults: next });
+    if (photos.length) setPhotos(await fitPhotos(photos, next));
+  };
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -188,25 +226,68 @@ export default function ProductEditor({ product, categories, variations: sampleV
           {/* Photos */}
           <fieldset className={`${panel} min-w-0 px-5 pt-4 pb-5`}>
             <legend className={`${legend} float-left mb-1 w-full`}>Photos</legend>
-            <p className="clear-both mb-4 text-[14px] text-graphite">The first photo is the main one in the shop. JPG or PNG, at least 1200px wide.</p>
-            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+            <p className="clear-both mb-4 text-[14px] text-graphite">
+              The first photo is the main one in the shop. Upload any size: every photo is fitted to the size below, so they all line up.
+            </p>
+
+            <div className="mb-5 grid gap-4 rounded-md bg-paper p-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor={`${id}-shape`} className="mb-1.5 block text-[14px] font-semibold">
+                  Photo size
+                </label>
+                <select
+                  id={`${id}-shape`}
+                  value={photoDefaults.shape}
+                  onChange={(e) => changeSize({ shape: e.target.value as PhotoShape })}
+                  className={input}
+                >
+                  {(Object.keys(PHOTO_SIZES) as PhotoShape[]).map((s) => (
+                    <option key={s} value={s}>
+                      {PHOTO_SIZES[s].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <fieldset>
+                <legend className="mb-1.5 text-[14px] font-semibold">How photos fit</legend>
+                <div className="flex flex-col gap-1.5">
+                  {(Object.keys(FIT_LABELS) as PhotoFit[]).map((f) => (
+                    <label key={f} className="flex cursor-pointer items-start gap-2 text-[14px]">
+                      <input
+                        type="radio"
+                        name={`${id}-fit`}
+                        checked={photoDefaults.fit === f}
+                        onChange={() => changeSize({ fit: f })}
+                        className="mt-1 accent-ink"
+                      />
+                      <span>
+                        <span className="font-semibold">{FIT_LABELS[f].label}</span>
+                        <span className="block text-[13px] text-graphite">{FIT_LABELS[f].detail}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="text-[13px] text-graphite sm:col-span-2">This is the default for every product. Photos already added here are refitted when you change it.</p>
+            </div>
+
+            {photoError && <p role="alert" className="mb-3 text-[13px] font-semibold text-[#c8102e]">{photoError}</p>}
+            <p role="status" className="sr-only">{fitting ? "Fitting photos" : ""}</p>
+            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5" style={{ ["--photo-ratio" as string]: `${size.width} / ${size.height}` }}>
               {!isNew && photos.length === 0 && (
-                <li className="relative aspect-square rounded-md bg-paper p-2 ring-1 ring-line">
+                <li className="relative aspect-(--photo-ratio) rounded-md bg-paper p-2 ring-1 ring-line">
                   <ProductArt kind={product.art} color={product.color} />
                   <span className="absolute bottom-1.5 left-1.5 rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold">Current</span>
                 </li>
               )}
               {photos.map((p, i) => (
-                <li key={p.url} className="relative aspect-square overflow-hidden rounded-md bg-paper ring-1 ring-line">
+                <li key={p.id} className="relative aspect-(--photo-ratio) overflow-hidden rounded-md bg-paper ring-1 ring-line">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local previews of files not uploaded yet */}
                   <img src={p.url} alt={p.name} className="h-full w-full object-cover" />
                   {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold">Main</span>}
                   <button
                     type="button"
-                    onClick={() => {
-                      URL.revokeObjectURL(p.url);
-                      setPhotos((ps) => ps.filter((x) => x.url !== p.url));
-                    }}
+                    onClick={() => setPhotos((ps) => ps.filter((x) => x.id !== p.id))}
                     className={`absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-white text-[15px] shadow ${focus}`}
                   >
                     <span aria-hidden>×</span>
@@ -217,10 +298,10 @@ export default function ProductEditor({ product, categories, variations: sampleV
               <li>
                 <label
                   htmlFor={`${id}-photos`}
-                  className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line text-center text-[13px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink has-focus-visible:border-cyan"
+                  className="flex aspect-(--photo-ratio) cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line text-center text-[13px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink has-focus-visible:border-cyan"
                 >
                   <span aria-hidden className="text-[24px] leading-none">+</span>
-                  Add photos
+                  {fitting ? "Fitting…" : "Add photos"}
                   <input
                     id={`${id}-photos`}
                     type="file"
@@ -229,8 +310,8 @@ export default function ProductEditor({ product, categories, variations: sampleV
                     className="sr-only"
                     onChange={(e) => {
                       const files = Array.from(e.target.files ?? []);
-                      setPhotos((ps) => [...ps, ...files.map((f) => ({ url: URL.createObjectURL(f), name: f.name }))]);
                       e.target.value = "";
+                      addPhotos(files);
                     }}
                   />
                 </label>
@@ -393,10 +474,10 @@ export default function ProductEditor({ product, categories, variations: sampleV
 
           <section aria-label="Shop preview" className={`${panel} p-5`}>
             <p className="text-[13px] font-semibold text-graphite">How it looks in the shop</p>
-            <div className="mt-3 aspect-square rounded-md bg-paper p-[12%]">
+            <div className={`mt-3 overflow-hidden rounded-md bg-paper ${photos[0] ? "" : "p-[12%]"}`} style={{ aspectRatio: `${size.width} / ${size.height}` }}>
               {photos[0] ? (
                 // eslint-disable-next-line @next/next/no-img-element -- local preview
-                <img src={photos[0].url} alt="" className="h-full w-full rounded object-cover" />
+                <img src={photos[0].url} alt="" className="h-full w-full object-cover" />
               ) : (
                 <ProductArt kind={product?.art ?? "promo-items"} color={product?.color} />
               )}
