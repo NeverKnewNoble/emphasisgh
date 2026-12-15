@@ -57,7 +57,7 @@ async function ProductContent({ params }: ProductContentProps) {
   return (
     <div className="bg-white">
       <nav aria-label="Breadcrumb" className="mx-auto max-w-360 px-5 py-3.5 lg:px-10">
-        <ol className="flex flex-wrap items-center gap-2 text-[14px]">
+        <ol className="flex flex-wrap items-center gap-2 text-[15px]">
           {[
             { label: "Home", href: "/" },
             { label: product.categoryName, href: `/shop/${product.categorySlug}` },
@@ -88,7 +88,7 @@ async function ProductContent({ params }: ProductContentProps) {
             <h2 id="details-title" className="max-w-[24ch] font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-[1.15] tracking-[-0.03em]">
               {product.storyTitle}
             </h2>
-            <ul className="mt-6 flex flex-col gap-2.5 text-[16px]">
+            <ul className="mt-6 flex flex-col gap-2.5 text-[17px]">
               {product.highlights.map((h) => (
                 <li key={h} className="flex gap-3">
                   <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-orange" />
@@ -99,8 +99,8 @@ async function ProductContent({ params }: ProductContentProps) {
             <div className="mt-10 flex flex-col gap-7">
               {product.story.map((s) => (
                 <div key={s.title}>
-                  <h3 className="text-[17px] font-bold">{s.title}</h3>
-                  <p className="mt-1.5 max-w-[62ch] text-[16px] leading-relaxed text-ink/80">{s.body}</p>
+                  <h3 className="text-[18px] font-bold">{s.title}</h3>
+                  <p className="mt-1.5 max-w-[62ch] text-[17px] leading-relaxed text-ink/80">{s.body}</p>
                 </div>
               ))}
             </div>
@@ -108,7 +108,7 @@ async function ProductContent({ params }: ProductContentProps) {
 
           <div>
             <h2 className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold tracking-[-0.03em]">Product details</h2>
-            <dl className="mt-6 divide-y divide-line border-y border-line text-[15px]">
+            <dl className="mt-6 divide-y divide-line border-y border-line text-[16px]">
               {product.specs.map((s) => (
                 <div key={s.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 py-3.5">
                   <dt className="font-semibold">{s.label}</dt>
@@ -141,8 +141,8 @@ async function ProductContent({ params }: ProductContentProps) {
                       <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper p-[10%] transition-colors group-hover:border-ink/30">
                         <ProductArt kind={r.art} color={r.color} />
                       </div>
-                      <h3 className="mt-4 text-[16px] font-semibold group-hover:underline group-hover:underline-offset-4">{r.name}</h3>
-                      <p className="mt-1 text-[15px] text-graphite">From {formatCedi(r.price)} each</p>
+                      <h3 className="mt-4 text-[17px] font-semibold group-hover:underline group-hover:underline-offset-4">{r.name}</h3>
+                      <p className="mt-1 text-[16px] text-graphite">From {formatCedi(r.price)} each</p>
                     </Link>
                     {cat && <FavouriteButton className="absolute top-3 right-3" item={toFavourite(cat, r)} />}
                   </li>

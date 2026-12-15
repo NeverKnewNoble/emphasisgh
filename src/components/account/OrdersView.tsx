@@ -19,7 +19,7 @@ function OrderProgress({ status, fulfilment }: OrderProgressProps) {
       {ORDER_STEPS.map((step, i) => (
         <li key={step} aria-current={i === at ? "step" : undefined} className="min-w-0">
           <span className={`block h-1.5 rounded-full ${i <= at ? (i === at && status !== "completed" ? "bg-orange" : "bg-ink") : "bg-line"}`} />
-          <span className={`mt-2 hidden text-[12px] leading-tight sm:block ${i === at ? "font-semibold text-ink" : "text-graphite"}`}>
+          <span className={`mt-2 hidden text-[13px] leading-tight sm:block ${i === at ? "font-semibold text-ink" : "text-graphite"}`}>
             {statusLabel(step, fulfilment)}
           </span>
           <span className="sr-only sm:hidden">
@@ -41,11 +41,11 @@ function OrderCard({ order, whatsapp }: OrderCardProps) {
     <li className="rounded-md border border-line bg-white">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-line px-5 py-4 sm:px-6">
         <div>
-          <h3 className="text-[17px] font-bold">Order {order.id}</h3>
-          <p className="mt-0.5 text-[14px] text-graphite">Placed {formatDate(order.placed)}</p>
+          <h3 className="text-[18px] font-bold">Order {order.id}</h3>
+          <p className="mt-0.5 text-[15px] text-graphite">Placed {formatDate(order.placed)}</p>
         </div>
         <span
-          className={`rounded-full px-3 py-1 text-[13px] font-semibold ${
+          className={`rounded-full px-3 py-1 text-[14px] font-semibold ${
             order.status === "ready" ? "bg-orange text-white" : open ? "bg-cyan/15 text-cyan-ink" : "bg-paper text-graphite"
           }`}
         >
@@ -58,7 +58,7 @@ function OrderCard({ order, whatsapp }: OrderCardProps) {
           <div className="mb-6">
             <OrderProgress status={order.status} fulfilment={order.fulfilment} />
             {order.due && (
-              <p className="mt-4 text-[15px]">
+              <p className="mt-4 text-[16px]">
                 {order.status === "ready"
                   ? order.fulfilment === "pickup"
                     ? `Ready to collect from ${order.where}.`
@@ -76,31 +76,31 @@ function OrderCard({ order, whatsapp }: OrderCardProps) {
                 <ProductArt kind={l.art} color={l.color} />
               </div>
               <div className="min-w-0">
-                <p className="text-[15px] font-semibold">{l.name}</p>
-                <p className="text-[14px] text-graphite">
+                <p className="text-[16px] font-semibold">{l.name}</p>
+                <p className="text-[15px] text-graphite">
                   {pluralise(l.quantity, l.unitLabel)}, {l.details}
                 </p>
                 {!open && (
-                  <Link href={l.href} className={`mt-1 inline-block text-[14px] ${textLink}`}>
+                  <Link href={l.href} className={`mt-1 inline-block text-[15px] ${textLink}`}>
                     Buy again
                   </Link>
                 )}
               </div>
-              <p className="text-[15px] font-semibold">{formatCedi(l.total)}</p>
+              <p className="text-[16px] font-semibold">{formatCedi(l.total)}</p>
             </li>
           ))}
         </ul>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-paper/60 px-5 py-4 sm:px-6">
-        <p className="text-[15px]">
+        <p className="text-[16px]">
           Total <span className="font-bold">{formatCedi(orderTotal(order))}</span>
           <span className="text-graphite">
             {" "}
             {order.delivery ? `incl. ${formatCedi(order.delivery)} delivery` : `${order.fulfilment === "pickup" ? "pickup, " : ""}no delivery fee`}
           </span>
         </p>
-        <a href={ask} target="_blank" rel="noopener noreferrer" className={`rounded-sm text-[14px] font-semibold underline underline-offset-4 hover:text-cyan-ink ${focus}`}>
+        <a href={ask} target="_blank" rel="noopener noreferrer" className={`rounded-sm text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink ${focus}`}>
           Ask about this order
         </a>
       </div>
@@ -125,11 +125,11 @@ export default function OrdersView({ account, whatsapp }: OrdersViewProps) {
   return (
     <>
       <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">My orders</h1>
-      <p className="mt-2 text-[15px] text-graphite">{pluralise(current.length, "order")} in progress, {past.length} completed.</p>
+      <p className="mt-2 text-[16px] text-graphite">{pluralise(current.length, "order")} in progress, {past.length} completed.</p>
 
       {current.length > 0 && (
         <section aria-labelledby="current-orders" className="mt-10">
-          <h2 id="current-orders" className="mb-4 text-[19px] font-bold">
+          <h2 id="current-orders" className="mb-4 text-[20px] font-bold">
             In progress
           </h2>
           <ul className="flex flex-col gap-5">
@@ -142,7 +142,7 @@ export default function OrdersView({ account, whatsapp }: OrdersViewProps) {
 
       {past.length > 0 && (
         <section aria-labelledby="past-orders" className="mt-12">
-          <h2 id="past-orders" className="mb-4 text-[19px] font-bold">
+          <h2 id="past-orders" className="mb-4 text-[20px] font-bold">
             Past orders
           </h2>
           <ul className="flex flex-col gap-5">

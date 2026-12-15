@@ -21,10 +21,10 @@ export default function DealCard({ deal }: { deal: PromoDeal }) {
             <ProductArt kind={deal.art} color={deal.color} />
           </div>
         )}
-        {label && <span className="absolute top-3 left-3 rounded-full bg-orange px-3 py-1 text-[13px] font-bold text-white">{label}</span>}
+        {label && <span className="absolute top-3 left-3 rounded-full bg-orange px-3 py-1 text-[14px] font-bold text-white">{label}</span>}
       </div>
-      <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">{deal.name}</h3>
-      <p className="mt-1.5 text-[16px]">
+      <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">{deal.name}</h3>
+      <p className="mt-1.5 text-[17px]">
         {deal.was !== undefined && deal.was > deal.now && (
           <>
             <span className="sr-only">Was </span>
@@ -33,7 +33,7 @@ export default function DealCard({ deal }: { deal: PromoDeal }) {
         )}
         <span className="font-semibold">{formatCedi(deal.now)}</span>
       </p>
-      {deal.unit && <p className="mt-0.5 text-[14px] text-graphite">{deal.unit}</p>}
+      {deal.unit && <p className="mt-0.5 text-[15px] text-graphite">{deal.unit}</p>}
     </Link>
   );
 }

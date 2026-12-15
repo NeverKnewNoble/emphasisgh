@@ -42,7 +42,7 @@ function SearchForm({ className = "" }: SearchFormProps) {
           name="q"
           type="search"
           placeholder="Search business cards, banners, T-shirts…"
-          className="h-12 w-full rounded-full bg-transparent pl-5 pr-14 text-[15px] text-ink placeholder:text-graphite/80 outline-none"
+          className="h-12 w-full rounded-full bg-transparent pl-5 pr-14 text-[16px] text-ink placeholder:text-graphite/80 outline-none"
         />
         <button
           type="submit"
@@ -65,7 +65,7 @@ const focusRing =
 export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-360 items-center gap-6 px-5 py-4 lg:gap-10 lg:px-10">
+      <div className="mx-auto flex max-w-360 items-center gap-3 px-4 py-4 sm:gap-6 sm:px-5 lg:gap-10 lg:px-10">
         <Link
           href="/"
           aria-label="EMFARSIS home"
@@ -87,7 +87,7 @@ export default function Navbar() {
           <Link
             href="/contact"
             aria-label="Contact us"
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:text-cyan-deep lg:flex ${focusRing}`}
+            className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-[16px] font-medium transition-colors hover:text-cyan-deep sm:px-3 lg:flex ${focusRing}`}
           >
             <svg {...iconProps}>
               <path d="M4 5h16v11H8l-4 4V5Z" />

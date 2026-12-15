@@ -14,19 +14,19 @@ import PageHeader from "./PageHeader";
 import Switch from "./Switch";
 
 const fieldClass =
-  "h-11 rounded-md border border-line bg-white px-3 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
+  "h-11 rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
 
 /* Delete asks inline instead of a browser dialog */
 function DeleteButton({ product, onDelete }: { product: AdminProduct; onDelete: (id: string) => void }) {
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (
-      <button type="button" onClick={() => setAsking(true)} className={`rounded-sm text-[14px] font-semibold text-graphite hover:text-[#c8102e] ${focus}`}>
+      <button type="button" onClick={() => setAsking(true)} className={`rounded-sm text-[15px] font-semibold text-graphite hover:text-[#c8102e] ${focus}`}>
         Delete<span className="sr-only"> {product.name}</span>
       </button>
     );
   return (
-    <span className="inline-flex items-center gap-2 text-[14px]">
+    <span className="inline-flex items-center gap-2 text-[15px]">
       <span className="text-graphite">Delete?</span>
       <button type="button" onClick={() => onDelete(product.id)} className={`rounded-sm font-semibold text-[#c8102e] hover:underline ${focus}`}>
         Yes<span className="sr-only">, delete {product.name}</span>
@@ -97,7 +97,7 @@ export default function ProductsView({ products: initial, categories }: AdminPro
                   type="button"
                   aria-pressed={state === value}
                   onClick={() => setState(value)}
-                  className={`rounded px-3.5 py-1.5 text-[14px] font-semibold ${focus} ${state === value ? "bg-ink text-white" : "text-ink/75 hover:text-ink"}`}
+                  className={`rounded px-3.5 py-1.5 text-[15px] font-semibold ${focus} ${state === value ? "bg-ink text-white" : "text-ink/75 hover:text-ink"}`}
                 >
                   {label} <span className={state === value ? "text-white/60" : "text-graphite"}>{value === "all" ? list.length : list.filter((p) => p.status === value).length}</span>
                 </button>
@@ -133,10 +133,10 @@ export default function ProductsView({ products: initial, categories }: AdminPro
             </select>
           </div>
 
-          <p role="status" className="mt-4 rounded-md bg-cyan/10 px-4 py-3 text-[15px] font-semibold text-cyan-ink empty:hidden">
+          <p role="status" className="mt-4 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
             {message}
           </p>
-          <p className="mt-4 mb-3 text-[14px] text-graphite" aria-live="polite">
+          <p className="mt-4 mb-3 text-[15px] text-graphite" aria-live="polite">
             Showing {pluralise(shown.length, "product")}
           </p>
 
@@ -157,29 +157,29 @@ export default function ProductsView({ products: initial, categories }: AdminPro
                     <ProductArt kind={p.art} color={p.color} />
                   </div>
                   <div className="min-w-0">
-                    <Link href={`/admin/products/${p.id}`} className={`block truncate text-[15px] font-semibold hover:underline hover:underline-offset-4 ${focus}`}>
+                    <Link href={`/admin/products/${p.id}`} className={`block truncate text-[16px] font-semibold hover:underline hover:underline-offset-4 ${focus}`}>
                       {p.name}
                     </Link>
-                    <p className="text-[13px] text-graphite">
+                    <p className="text-[14px] text-graphite">
                       {p.id}, edited {formatDay(`${p.updated}T12:00:00Z`)}
                     </p>
                   </div>
-                  <p className="col-start-2 text-[14px] text-graphite md:col-start-auto">
+                  <p className="col-start-2 text-[15px] text-graphite md:col-start-auto">
                     {p.categoryName}
-                    <span className="block text-[13px]">
+                    <span className="block text-[14px]">
                       {p.groupName}, {pluralise(p.variationIds.length, "variation")}
                     </span>
                   </p>
-                  <p className="col-start-2 text-[14px] md:col-start-auto">
+                  <p className="col-start-2 text-[15px] md:col-start-auto">
                     <span className="font-semibold">{formatCedi(p.price)}</span>
                     <span className="text-graphite"> / {p.unitLabel}</span>
                   </p>
                   <div className="col-start-2 flex items-center gap-2.5 md:col-start-auto">
                     <Switch checked={p.status === "published"} onChange={(on) => setStatus(p.id, on ? "published" : "draft")} label={`Show ${p.name} in the shop`} />
-                    <span className={`w-12 text-[13px] font-semibold ${p.status === "published" ? "text-ink" : "text-graphite"}`}>{p.status === "published" ? "Live" : "Draft"}</span>
+                    <span className={`w-12 text-[14px] font-semibold ${p.status === "published" ? "text-ink" : "text-graphite"}`}>{p.status === "published" ? "Live" : "Draft"}</span>
                   </div>
                   <div className="col-start-2 flex items-center gap-4 md:col-start-auto md:justify-end">
-                    <Link href={`/admin/products/${p.id}`} className={`rounded-sm text-[14px] font-semibold text-cyan-ink hover:underline ${focus}`}>
+                    <Link href={`/admin/products/${p.id}`} className={`rounded-sm text-[15px] font-semibold text-cyan-ink hover:underline ${focus}`}>
                       Edit<span className="sr-only"> {p.name}</span>
                     </Link>
                     <DeleteButton product={p} onDelete={remove} />

@@ -33,7 +33,7 @@ export default function AdminShell({ links, children }: AdminShellProps) {
       <div className="sticky top-0 z-30 flex items-center justify-between bg-ink px-5 py-3 text-white lg:hidden">
         <Link href="/admin" className={`flex items-center gap-2 rounded-sm ${focusDark}`}>
           <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={110} height={24} className="h-3.5 w-auto brightness-0 invert" />
-          <span className="text-[15px] font-bold">Admin</span>
+          <span className="text-[16px] font-bold">Admin</span>
         </Link>
         <button
           type="button"
@@ -56,7 +56,7 @@ export default function AdminShell({ links, children }: AdminShellProps) {
         <Link href="/admin" className={`m-5 hidden items-center gap-2.5 rounded-sm lg:flex ${focusDark}`}>
           <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={110} height={24} className="h-5 w-auto brightness-0 invert" />
         </Link>
-        <p className="mx-5 mb-2 hidden text-[12px] font-semibold text-white/45 lg:block">Admin</p>
+        <p className="mx-5 mb-2 hidden text-[13px] font-semibold text-white/45 lg:block">Admin</p>
 
         <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-3 lg:py-0">
           <ul className="flex flex-col gap-0.5">
@@ -68,7 +68,7 @@ export default function AdminShell({ links, children }: AdminShellProps) {
                     href={l.href}
                     aria-current={current ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
-                    className={`relative flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition-colors ${focusDark} ${
+                    className={`relative flex items-center gap-3 rounded-md px-3 py-2.5 text-[16px] transition-colors ${focusDark} ${
                       current ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
                     }`}
                   >
@@ -83,7 +83,7 @@ export default function AdminShell({ links, children }: AdminShellProps) {
           <Link
             href="/"
             target="_blank"
-            className={`mt-4 flex items-center gap-3 rounded-md px-3 py-2.5 text-[14px] text-white/60 hover:text-white ${focusDark}`}
+            className={`mt-4 flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] text-white/60 hover:text-white ${focusDark}`}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
@@ -96,23 +96,23 @@ export default function AdminShell({ links, children }: AdminShellProps) {
         {/* Review-only switch: remove once orders and products come from the database */}
         <div className="mx-3 mb-3 rounded-md bg-white/5 px-3 py-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[13px] leading-tight text-white/80">
+            <span className="text-[14px] leading-tight text-white/80">
               Show sample data
             </span>
             <Switch checked={preview !== "empty"} onChange={(on) => setAdminPreview(on ? "sample" : "empty")} label="Show sample data" />
           </div>
-          <p className="mt-1.5 text-[12px] leading-snug text-white/45">Turn off to preview the empty pages.</p>
+          <p className="mt-1.5 text-[13px] leading-snug text-white/45">Turn off to preview the empty pages.</p>
         </div>
 
         <div className="flex min-h-[4.5rem] items-center gap-3 border-t border-white/10 px-5 py-4">
           {session && (
             <>
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-cyan text-[13px] font-bold">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-cyan text-[14px] font-bold">
                 {initials(session.name)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold">{session.name}</p>
-                <p className="truncate text-[12px] text-white/55">{session.role}</p>
+                <p className="truncate text-[15px] font-semibold">{session.name}</p>
+                <p className="truncate text-[13px] text-white/55">{session.role}</p>
               </div>
               <button
                 type="button"

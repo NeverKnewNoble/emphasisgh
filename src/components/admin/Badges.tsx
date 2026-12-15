@@ -26,7 +26,7 @@ const PAYMENT_DOTS = {
 
 export function StatusBadge({ status }: StatusBadgeProps) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold whitespace-nowrap ${STATUS_TONES[status]}`}>
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[14px] font-semibold whitespace-nowrap ${STATUS_TONES[status]}`}>
       {STATUS_LABELS[status]}
     </span>
   );
@@ -35,7 +35,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
 /* Coloured dot plus words, so the state never depends on colour alone */
 export function PaymentBadge({ status }: PaymentBadgeProps) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap ${PAYMENT_TONES[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap ${PAYMENT_TONES[status]}`}>
       <span aria-hidden className={`size-2 rounded-full ${PAYMENT_DOTS[status]}`} />
       {PAYMENT_LABELS[status]}
     </span>

@@ -12,7 +12,7 @@ import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
 import PageHeader from "./PageHeader";
 
 const input =
-  "h-10 w-full rounded-md border border-line bg-white px-3 text-[14px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
+  "h-10 w-full rounded-md border border-line bg-white px-3 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
 
 const DISPLAY_LABELS: Record<OptionDisplay, string> = {
   swatch: "Colour swatches",
@@ -25,14 +25,14 @@ const priceText = (d?: number) => (d ? `+${formatCedi(d)}` : null);
 function ChoicePreview({ choice, display }: { choice: OptionChoice; display: OptionDisplay }) {
   if (display === "swatch")
     return (
-      <li className="inline-flex items-center gap-2 rounded-full bg-paper py-1 pr-3 pl-1 text-[13px]">
+      <li className="inline-flex items-center gap-2 rounded-full bg-paper py-1 pr-3 pl-1 text-[14px]">
         <span aria-hidden className={`size-6 rounded-full ${isLight(choice.hex ?? "#fff") ? "ring-1 ring-line" : ""}`} style={{ background: choice.hex }} />
         {choice.label}
         {priceText(choice.priceDelta) && <span className="text-graphite">{priceText(choice.priceDelta)}</span>}
       </li>
     );
   return (
-    <li className={`rounded-md px-3 py-1.5 text-[13px] ring-1 ring-line ${display === "card" ? "max-w-xs" : ""}`}>
+    <li className={`rounded-md px-3 py-1.5 text-[14px] ring-1 ring-line ${display === "card" ? "max-w-xs" : ""}`}>
       <span className="font-semibold">{choice.label}</span>
       {priceText(choice.priceDelta) && <span className="text-graphite"> {priceText(choice.priceDelta)}</span>}
       {display === "card" && choice.detail && <span className="mt-0.5 block text-graphite">{choice.detail}</span>}
@@ -64,13 +64,13 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor={`${id}-name`} className="mb-1 block text-[13px] font-semibold">
+              <label htmlFor={`${id}-name`} className="mb-1 block text-[14px] font-semibold">
                 Name customers see
               </label>
               <input id={`${id}-name`} required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className={input} />
             </div>
             <div>
-              <label htmlFor={`${id}-display`} className="mb-1 block text-[13px] font-semibold">
+              <label htmlFor={`${id}-display`} className="mb-1 block text-[14px] font-semibold">
                 Shown as
               </label>
               <select id={`${id}-display`} value={draft.display} onChange={(e) => setDraft((d) => ({ ...d, display: e.target.value as OptionDisplay }))} className={input}>
@@ -83,7 +83,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
             </div>
           </div>
 
-          <h3 className="mt-5 text-[14px] font-semibold">Choices</h3>
+          <h3 className="mt-5 text-[15px] font-semibold">Choices</h3>
           <ul className="mt-2 flex flex-col gap-2">
             {draft.choices.map((c, i) => (
               <li key={i} className="grid grid-cols-[minmax(0,1fr)_6.5rem_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_6.5rem_auto]">
@@ -107,7 +107,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
                   className={`${input} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`}
                 />
                 <div className="flex items-center">
-                  <span aria-hidden className="flex h-10 items-center rounded-l-md border border-r-0 border-line bg-paper px-2 text-[13px] text-graphite">
+                  <span aria-hidden className="flex h-10 items-center rounded-l-md border border-r-0 border-line bg-paper px-2 text-[14px] text-graphite">
                     +₵
                   </span>
                   <input
@@ -133,14 +133,14 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
           <button
             type="button"
             onClick={() => setDraft((d) => ({ ...d, choices: [...d.choices, { id: "", label: "", ...(d.display === "swatch" ? { hex: "#07aaf7" } : {}) }] }))}
-            className={`mt-3 text-[14px] ${textLink}`}
+            className={`mt-3 text-[15px] ${textLink}`}
           >
             Add a choice
           </button>
-          <p className="mt-2 text-[13px] text-graphite">Extra price is added to each unit when the choice is picked. Leave it empty for no change.</p>
+          <p className="mt-2 text-[14px] text-graphite">Extra price is added to each unit when the choice is picked. Leave it empty for no change.</p>
 
           <div className="mt-5 flex gap-3">
-            <button type="submit" className={`${primaryButton} px-5 py-2.5 text-[14px]`}>
+            <button type="submit" className={`${primaryButton} px-5 py-2.5 text-[15px]`}>
               Save variation
             </button>
             {v.choices.length > 0 && (
@@ -150,7 +150,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
                   setDraft(v);
                   setEditing(false);
                 }}
-                className={`${ghostButton} px-5 py-2.5 text-[14px]`}
+                className={`${ghostButton} px-5 py-2.5 text-[15px]`}
               >
                 Cancel
               </button>
@@ -161,13 +161,13 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
         <div className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[17px] font-bold">{v.name}</h2>
-              <p className="text-[13px] text-graphite">
+              <h2 className="text-[18px] font-bold">{v.name}</h2>
+              <p className="text-[14px] text-graphite">
                 {DISPLAY_LABELS[v.display]}, used on {pluralise(v.productCount, "product")}
                 {v.categories.length > 0 && ` in ${v.categories.join(", ")}`}
               </p>
             </div>
-            <div className="flex items-center gap-4 text-[14px]">
+            <div className="flex items-center gap-4 text-[15px]">
               <button type="button" onClick={() => setEditing(true)} className={`font-semibold ${textLink}`}>
                 Edit<span className="sr-only"> {v.name}</span>
               </button>
@@ -185,7 +185,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
       )}
 
       {confirm && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#c8102e]/30 bg-[#c8102e]/5 px-5 py-3 text-[14px]">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#c8102e]/30 bg-[#c8102e]/5 px-5 py-3 text-[15px]">
           <p>
             <span className="font-semibold">Delete {v.name}?</span>{" "}
             {v.productCount > 0 ? `It will be removed from ${pluralise(v.productCount, "product")}.` : "No products use it."}
@@ -194,7 +194,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
             <button type="button" onClick={() => onRemove(v.id)} className={`rounded-full bg-[#c8102e] px-4 py-1.5 font-semibold text-white ${focus}`}>
               Delete
             </button>
-            <button type="button" onClick={() => setConfirm(false)} autoFocus className={`${ghostButton} px-4 py-1.5 text-[14px]`}>
+            <button type="button" onClick={() => setConfirm(false)} autoFocus className={`${ghostButton} px-4 py-1.5 text-[15px]`}>
               Keep it
             </button>
           </div>
@@ -231,7 +231,7 @@ export default function VariationsView({ variations }: AdminVariationsViewProps)
         }
       />
 
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[15px] font-semibold text-cyan-ink empty:hidden">
+      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
         {message}
       </p>
 

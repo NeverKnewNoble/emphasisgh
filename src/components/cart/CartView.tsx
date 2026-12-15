@@ -21,12 +21,12 @@ function CartLineRow({ line }: CartLineProps) {
       </Link>
 
       <div className="min-w-0">
-        <h2 className="text-[17px] font-semibold">
+        <h2 className="text-[18px] font-semibold">
           <Link href={line.href} className={`rounded-sm hover:underline hover:underline-offset-4 ${focus}`}>
             {line.name}
           </Link>
         </h2>
-        <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-graphite">
+        <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-graphite">
           {line.options.map((o) => (
             <div key={o.label} className="flex gap-1">
               <dt>{o.label}:</dt>
@@ -35,7 +35,7 @@ function CartLineRow({ line }: CartLineProps) {
           ))}
         </dl>
         {line.files && line.files.length > 0 && (
-          <p className="mt-2 flex items-center gap-1.5 text-[14px] text-graphite">
+          <p className="mt-2 flex items-center gap-1.5 text-[15px] text-graphite">
             <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />
             </svg>
@@ -50,7 +50,7 @@ function CartLineRow({ line }: CartLineProps) {
               aria-label={`Fewer ${line.name}`}
               disabled={line.quantity <= line.minQuantity}
               onClick={() => setLineQuantity(line.id, line.quantity - step)}
-              className={`grid size-10 place-items-center rounded-full text-[18px] disabled:opacity-30 ${focus}`}
+              className={`grid size-10 place-items-center rounded-full text-[19px] disabled:opacity-30 ${focus}`}
             >
               −
             </button>
@@ -67,13 +67,13 @@ function CartLineRow({ line }: CartLineProps) {
                 const v = e.target.valueAsNumber;
                 if (Number.isFinite(v)) setLineQuantity(line.id, Math.floor(v));
               }}
-              className="h-10 w-16 bg-transparent text-center text-[15px] font-semibold outline-none [appearance:textfield] focus:ring-2 focus:ring-cyan/30 [&::-webkit-inner-spin-button]:appearance-none"
+              className="h-10 w-16 bg-transparent text-center text-[16px] font-semibold outline-none [appearance:textfield] focus:ring-2 focus:ring-cyan/30 [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
               type="button"
               aria-label={`More ${line.name}`}
               onClick={() => setLineQuantity(line.id, line.quantity + step)}
-              className={`grid size-10 place-items-center rounded-full text-[18px] ${focus}`}
+              className={`grid size-10 place-items-center rounded-full text-[19px] ${focus}`}
             >
               +
             </button>
@@ -81,7 +81,7 @@ function CartLineRow({ line }: CartLineProps) {
           <button
             type="button"
             onClick={() => removeFromCart(line.id)}
-            className={`rounded-sm text-[14px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
+            className={`rounded-sm text-[15px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
           >
             Remove
           </button>
@@ -89,8 +89,8 @@ function CartLineRow({ line }: CartLineProps) {
       </div>
 
       <div className="col-start-2 sm:col-start-3 sm:text-right">
-        <p className="text-[17px] font-semibold">{formatCedi(lineTotal(line))}</p>
-        <p className="mt-0.5 text-[13px] text-graphite">
+        <p className="text-[18px] font-semibold">{formatCedi(lineTotal(line))}</p>
+        <p className="mt-0.5 text-[14px] text-graphite">
           {formatCedi(each)} per {line.unitLabel}
         </p>
       </div>
@@ -126,17 +126,17 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
             <CartLineRow key={l.id} line={l} />
           ))}
         </ul>
-        <Link href="/shop" className={`mt-6 inline-block rounded-sm text-[15px] font-semibold text-cyan-ink underline-offset-4 hover:underline ${focus}`}>
+        <Link href="/shop" className={`mt-6 inline-block rounded-sm text-[16px] font-semibold text-cyan-ink underline-offset-4 hover:underline ${focus}`}>
           Continue shopping
         </Link>
       </div>
 
       <aside aria-labelledby="summary-title" className="xl:sticky xl:top-40 xl:self-start">
         <div className="rounded-md border border-line p-6">
-          <h2 id="summary-title" className="text-[20px] font-bold tracking-[-0.01em]">
+          <h2 id="summary-title" className="text-[21px] font-bold tracking-[-0.01em]">
             Order summary
           </h2>
-          <dl className="mt-5 flex flex-col gap-3 text-[15px]">
+          <dl className="mt-5 flex flex-col gap-3 text-[16px]">
             <div className="flex justify-between">
               <dt>Subtotal</dt>
               <dd className="font-semibold">{formatCedi(subtotal)}</dd>
@@ -147,13 +147,13 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
             </div>
           </dl>
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
-            <span className="text-[16px] font-semibold">Total before delivery</span>
+            <span className="text-[17px] font-semibold">Total before delivery</span>
             <span className="font-display text-[1.6rem] font-semibold tracking-[-0.03em]">{formatCedi(subtotal)}</span>
           </div>
 
           <Link
             href="/checkout"
-            className={`mt-6 flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] motion-reduce:hover:translate-y-0 ${focus}`}
+            className={`mt-6 flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] motion-reduce:hover:translate-y-0 ${focus}`}
           >
             Go to checkout
           </Link>
@@ -161,11 +161,11 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
             href={whatsappOrderUrl(lines, whatsapp)}
             target="_blank"
             rel="noopener noreferrer"
-            className={`mt-3 flex h-12 items-center justify-center rounded-full border border-ink/20 text-[15px] font-semibold transition-colors hover:border-ink ${focus}`}
+            className={`mt-3 flex h-12 items-center justify-center rounded-full border border-ink/20 text-[16px] font-semibold transition-colors hover:border-ink ${focus}`}
           >
             Or send the order on WhatsApp
           </a>
-          <p className="mt-3 text-[14px] leading-relaxed text-graphite">
+          <p className="mt-3 text-[15px] leading-relaxed text-graphite">
             Choose pickup or delivery, and rush printing if you need it fast, at checkout.
           </p>
 

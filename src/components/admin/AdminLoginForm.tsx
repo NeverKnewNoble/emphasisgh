@@ -9,7 +9,7 @@ import { nameFromEmail } from "@/utils/session";
 import { primaryButton } from "@/utils/ui";
 
 const input =
-  "h-12 w-full rounded-md border border-line bg-white px-4 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
+  "h-12 w-full rounded-md border border-line bg-white px-4 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
 
 export default function AdminLoginForm() {
   const id = useId();
@@ -25,7 +25,7 @@ export default function AdminLoginForm() {
 
       <div className="w-full max-w-md rounded-md bg-white p-7 sm:p-9">
         <h1 className="font-display text-[1.7rem] font-semibold tracking-[-0.03em]">Staff sign-in</h1>
-        <p className="mt-2 text-[15px] text-graphite">Manage orders, products and categories for the shop.</p>
+        <p className="mt-2 text-[16px] text-graphite">Manage orders, products and categories for the shop.</p>
 
         <form
           className="mt-8 flex flex-col gap-5"
@@ -39,13 +39,13 @@ export default function AdminLoginForm() {
           }}
         >
           <div>
-            <label htmlFor={`${id}-email`} className="mb-2 block text-[14px] font-semibold">
+            <label htmlFor={`${id}-email`} className="mb-2 block text-[15px] font-semibold">
               Staff email
             </label>
             <input id={`${id}-email`} name="email" type="email" required autoComplete="username" className={input} />
           </div>
           <div>
-            <label htmlFor={`${id}-password`} className="mb-2 block text-[14px] font-semibold">
+            <label htmlFor={`${id}-password`} className="mb-2 block text-[15px] font-semibold">
               Password
             </label>
             <div className="relative">
@@ -55,7 +55,7 @@ export default function AdminLoginForm() {
                 onClick={() => setShown((s) => !s)}
                 aria-pressed={shown}
                 aria-label={shown ? "Hide password" : "Show password"}
-                className="absolute inset-y-1.5 right-1.5 rounded-sm px-3 text-[13px] font-semibold text-graphite outline-none hover:text-ink focus-visible:outline-2 focus-visible:outline-cyan"
+                className="absolute inset-y-1.5 right-1.5 rounded-sm px-3 text-[14px] font-semibold text-graphite outline-none hover:text-ink focus-visible:outline-2 focus-visible:outline-cyan"
               >
                 {shown ? "Hide" : "Show"}
               </button>
@@ -65,10 +65,10 @@ export default function AdminLoginForm() {
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <p className="mt-6 border-t border-line pt-5 text-[14px] text-graphite">Staff accounts are created by the shop owner. Forgot your password? Ask the owner to reset it.</p>
+        <p className="mt-6 border-t border-line pt-5 text-[15px] text-graphite">Staff accounts are created by the shop owner. Forgot your password? Ask the owner to reset it.</p>
       </div>
 
-      <Link href="/" className="mt-6 rounded-sm text-[14px] font-semibold text-white/70 outline-none hover:text-white focus-visible:outline-2 focus-visible:outline-cyan">
+      <Link href="/" className="mt-6 rounded-sm text-[15px] font-semibold text-white/70 outline-none hover:text-white focus-visible:outline-2 focus-visible:outline-cyan">
         Back to the shop
       </Link>
     </div>

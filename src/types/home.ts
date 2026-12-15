@@ -126,10 +126,31 @@ export interface HeroShowcaseSlide {
   hidden?: boolean;
 }
 
-export type HeroSlide = HeroShowcaseSlide | HeroBannerSlide;
+/* A slide that is only a picture: the design already carries its own words.
+   The whole picture links somewhere when a link is set. */
+export interface HeroImageSlide {
+  id: string;
+  kind: "image";
+  /* wide picture for computers and tablets */
+  image: string;
+  /* tall picture for phones (the shape of a WhatsApp status); the wide one is used when empty */
+  mobileImage?: string;
+  /* what the picture says, read out by screen readers */
+  alt?: string;
+  href?: string;
+  hidden?: boolean;
+}
+
+export type HeroSlide = HeroShowcaseSlide | HeroBannerSlide | HeroImageSlide;
 
 export interface HeroSliderProps {
   showcase: HeroContent;
+}
+
+export interface HeroImageBannerProps {
+  slide: HeroImageSlide;
+  /* accessible name for the slide when it has no description */
+  label: string;
 }
 
 export interface HeroBannerProps {

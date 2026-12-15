@@ -62,20 +62,20 @@ export default function PromoTiles() {
             </div>
 
             <div className="relative z-10 mx-4 -mt-10 mb-4 rounded-md bg-ink p-7 text-white shadow-[0_30px_60px_-30px_rgba(17,17,17,0.6)] sm:mx-6 sm:mb-6 sm:p-9 lg:absolute lg:bottom-8 lg:left-8 lg:m-0 lg:w-[min(30rem,52%)]">
-              <p className="text-[14px] font-medium text-orange">{p.kicker}</p>
+              <p className="text-[15px] font-medium text-orange">{p.kicker}</p>
               <h2
                 id={id}
                 className="mt-3 font-display text-[clamp(1.65rem,2.6vw,2.25rem)] font-bold leading-[1.12] tracking-tight text-balance"
               >
                 {p.title}
               </h2>
-              <p className="mt-3 max-w-[38ch] text-[15.5px] leading-relaxed text-white/75">
+              <p className="mt-3 max-w-[38ch] text-[17px] leading-relaxed text-white/75">
                 {p.body}
               </p>
-              <p className="mt-4 text-[14px] text-white/55">Ends {SALE_ENDS}</p>
+              <p className="mt-4 text-[15px] text-white/55">Ends {SALE_ENDS}</p>
               <Link
                 href={p.href}
-                className="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-ink transition-colors hover:bg-cyan hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+                className="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-[16px] font-semibold text-ink transition-colors hover:bg-cyan hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
               >
                 {p.cta}
               </Link>

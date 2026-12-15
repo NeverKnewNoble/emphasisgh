@@ -9,7 +9,7 @@ const SORT_LABELS: Record<SearchSort, string> = {
   "price-high": "Highest price",
 };
 
-const chip = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors ${focus}`;
+const chip = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[15px] font-medium transition-colors ${focus}`;
 
 /* Category chips and sort links. Links rather than inputs, so every view has its own shareable address. */
 export default function SearchToolbar({ query, filters, total }: SearchToolbarProps) {
@@ -38,7 +38,7 @@ export default function SearchToolbar({ query, filters, total }: SearchToolbarPr
         </nav>
       )}
 
-      <nav aria-label="Sort results" className="no-scrollbar -mx-5 flex shrink-0 items-center gap-1 overflow-x-auto px-5 text-[14px] whitespace-nowrap lg:mx-0 lg:ml-auto lg:px-0">
+      <nav aria-label="Sort results" className="no-scrollbar -mx-5 flex shrink-0 items-center gap-1 overflow-x-auto px-5 text-[15px] whitespace-nowrap lg:mx-0 lg:ml-auto lg:px-0">
         <span className="mr-1 text-graphite sm:mr-2">Sort by</span>
         {(Object.keys(SORT_LABELS) as SearchSort[]).map((s) => {
           const on = s === query.sort;

@@ -34,7 +34,7 @@ export default function NoSearchResults({ query, suggestions, popular, whatsapp 
       }
     >
       <div className="border-t border-orange/15 pt-8 text-center">
-        <h3 className="mb-4 text-[16px] font-semibold">Popular searches</h3>
+        <h3 className="mb-4 text-[17px] font-semibold">Popular searches</h3>
         <SearchTermLinks terms={popular} />
       </div>
     </EmptyState>

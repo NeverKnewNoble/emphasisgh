@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CategoryMenuProps } from "@/types/navigation";
 
 const tab =
-  "relative flex items-center gap-1 px-3 py-3.5 text-[15px] whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform outline-none focus-visible:after:scale-x-100 xl:px-2.5";
+  "relative flex items-center gap-1 px-3 py-3.5 text-[16px] whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform outline-none focus-visible:after:scale-x-100 xl:px-2.5";
 
 /* The category bar under the navbar. Each category opens a panel with its options
    (e.g. Stationery → Letterheads, Envelopes, Notepads…): on hover with a mouse,
@@ -86,14 +86,14 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
           <div className="mx-auto grid max-w-360 gap-8 px-5 py-8 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_17rem] lg:px-10">
             {current.groups.map((g) => (
               <div key={g.slug}>
-                <h2 className="font-display text-[16px] font-bold tracking-[-0.01em]">{g.name}</h2>
+                <h2 className="font-display text-[17px] font-bold tracking-[-0.01em]">{g.name}</h2>
                 <ul className="mt-3 flex flex-col">
                   {g.items.map((item) => (
                     <li key={item.slug}>
                       <Link
                         href={`/shop/${current.slug}/${item.slug}`}
                         onClick={() => setOpen(null)}
-                        className="block rounded-sm py-1.5 text-[15px] text-ink/80 transition-[color,translate] hover:translate-x-1 hover:text-cyan-ink motion-reduce:hover:translate-x-0 outline-none focus-visible:outline-2 focus-visible:outline-cyan"
+                        className="block rounded-sm py-1.5 text-[16px] text-ink/80 transition-[color,translate] hover:translate-x-1 hover:text-cyan-ink motion-reduce:hover:translate-x-0 outline-none focus-visible:outline-2 focus-visible:outline-cyan"
                       >
                         {item.name}
                       </Link>
@@ -107,8 +107,8 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
               onClick={() => setOpen(null)}
               className="group flex flex-col justify-between rounded-md bg-ink p-6 text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan sm:col-span-2 lg:col-span-1 lg:col-start-4"
             >
-              <span className="text-[14px] font-semibold text-cyan">Shop the range</span>
-              <span className="mt-6 flex items-center justify-between gap-3 font-display text-[18px] font-bold leading-tight">
+              <span className="text-[15px] font-semibold text-cyan">Shop the range</span>
+              <span className="mt-6 flex items-center justify-between gap-3 font-display text-[19px] font-bold leading-tight">
                 All {current.label.toLowerCase()}
                 <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="shrink-0 transition-transform group-hover:translate-x-1">
                   <path d="M5 12h14M13 6l6 6-6 6" />

@@ -84,7 +84,7 @@ function PromotionsForm({ initial }: EditorProps<Draft>) {
       />
 
       <section aria-labelledby={`${id}-page`} className={`${adminPanel} p-5`}>
-        <h2 id={`${id}-page`} className="text-[16px] font-bold">
+        <h2 id={`${id}-page`} className="text-[17px] font-bold">
           Sale page
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -117,8 +117,8 @@ function PromotionsForm({ initial }: EditorProps<Draft>) {
         </div>
       </section>
 
-      <h2 className="mt-8 mb-1 text-[18px] font-bold">Deals</h2>
-      <p className="mb-4 text-[14px] text-graphite">
+      <h2 className="mt-8 mb-1 text-[19px] font-bold">Deals</h2>
+      <p className="mb-4 text-[15px] text-graphite">
         {draft.deals.length} deals, {live} live. The discount is worked out from the two prices; use “Offer line” for deals like “Buy 10, get 2 free”.
       </p>
 
@@ -129,16 +129,16 @@ function PromotionsForm({ initial }: EditorProps<Draft>) {
           return (
             <li key={d.id} className={`${adminPanel} overflow-hidden ${d.active ? "" : "opacity-70"}`}>
               <div className="flex flex-wrap items-center gap-3 border-b border-line bg-paper/60 px-4 py-2.5">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                <span className="min-w-0 flex-1 truncate text-[16px] font-semibold max-sm:basis-[calc(100%-2.5rem)]">
                   {d.name || "New deal"}
                   {d.now > 0 && (
                     <span className="ml-2 font-normal text-graphite">
                       {d.was ? <s>{formatCedi(d.was)}</s> : null} {formatCedi(d.now)}
                     </span>
                   )}
-                  {label && <span className="ml-2 rounded-full bg-orange px-2 py-0.5 text-[12px] font-bold text-white">{label}</span>}
+                  {label && <span className="ml-2 rounded-full bg-orange px-2 py-0.5 text-[13px] font-bold text-white">{label}</span>}
                 </span>
-                <label className="flex items-center gap-2 text-[14px] text-graphite">
+                <label className="flex items-center gap-2 text-[15px] text-graphite">
                   Live
                   <Switch checked={d.active} onChange={(on) => setDeal(d.id, { active: on })} label={`Show ${d.name || "deal"} on the site`} />
                 </label>
@@ -272,9 +272,9 @@ function PromotionsForm({ initial }: EditorProps<Draft>) {
           setDraft((x) => ({ ...x, deals: [...x.deals, blankDeal()] }));
           setMessage(null);
         }}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-line py-4 text-[15px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink"
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-line py-4 text-[16px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink"
       >
-        <span aria-hidden className="text-[20px] leading-none">+</span>
+        <span aria-hidden className="text-[21px] leading-none">+</span>
         Add a deal
       </button>
 

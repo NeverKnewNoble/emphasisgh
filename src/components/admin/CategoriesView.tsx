@@ -24,7 +24,7 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
   if (editing) {
     return (
       <li className="rounded-md bg-white p-5 ring-2 ring-cyan">
-        <h2 className="mb-4 text-[17px] font-bold">Edit {c.name}</h2>
+        <h2 className="mb-4 text-[18px] font-bold">Edit {c.name}</h2>
         <CategoryForm
           category={c}
           others={others}
@@ -66,24 +66,24 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
         </div>
 
         <div className="min-w-0 flex-1 basis-60">
-          <h2 className="text-[17px] font-bold">{c.name}</h2>
-          <p className="text-[13px] text-graphite">
+          <h2 className="text-[18px] font-bold">{c.name}</h2>
+          <p className="text-[14px] text-graphite">
             /shop/{c.slug}, {pluralise(count, "product")}
           </p>
-          {c.intro && <p className="mt-1.5 line-clamp-2 max-w-[70ch] text-[14px] text-ink/80">{c.intro}</p>}
+          {c.intro && <p className="mt-1.5 line-clamp-2 max-w-[70ch] text-[15px] text-ink/80">{c.intro}</p>}
 
           <h3 className="sr-only">Sections in {c.name}</h3>
           {c.groups.length > 0 ? (
             <ul className="mt-3 flex flex-wrap gap-2">
               {c.groups.map((g) => (
-                <li key={g.slug} className="inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1 text-[13px]">
+                <li key={g.slug} className="inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1 text-[14px]">
                   <span className="font-semibold">{g.name}</span>
                   <span className="text-graphite">{g.productCount}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <button type="button" onClick={() => setEditing(true)} className={`mt-3 text-[14px] ${textLink}`}>
+            <button type="button" onClick={() => setEditing(true)} className={`mt-3 text-[15px] ${textLink}`}>
               Add sections<span className="sr-only"> to {c.name}</span>
             </button>
           )}
@@ -91,10 +91,10 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
 
         <div className="flex w-full items-center justify-between gap-4 border-t border-line pt-4 sm:w-auto sm:flex-col sm:items-end sm:border-0 sm:pt-0">
           <div className="flex items-center gap-2.5">
-            <span className="text-[13px] font-semibold text-graphite">{c.visible ? "Shown" : "Hidden"}</span>
+            <span className="text-[14px] font-semibold text-graphite">{c.visible ? "Shown" : "Hidden"}</span>
             <Switch checked={c.visible} onChange={(visible) => onChange({ ...c, visible })} label={`Show ${c.name} in the shop`} />
           </div>
-          <div className="flex items-center gap-4 text-[14px]">
+          <div className="flex items-center gap-4 text-[15px]">
             <button type="button" onClick={() => setEditing(true)} className={`font-semibold ${textLink}`}>
               Edit<span className="sr-only"> {c.name}</span>
             </button>
@@ -111,7 +111,7 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
       </div>
 
       {confirm && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#c8102e]/30 bg-[#c8102e]/5 px-5 py-3 text-[14px]">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#c8102e]/30 bg-[#c8102e]/5 px-5 py-3 text-[15px]">
           <p>
             <span className="font-semibold">Delete {c.name}?</span>{" "}
             {count > 0 ? `Its ${pluralise(count, "product")} will be hidden until you move them to another category.` : "It has no products."}
@@ -120,7 +120,7 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
             <button type="button" onClick={() => onRemove(c.slug)} className={`rounded-full bg-[#c8102e] px-4 py-1.5 font-semibold text-white ${focus}`}>
               Delete
             </button>
-            <button type="button" onClick={() => setConfirm(false)} autoFocus className={`${ghostButton} px-4 py-1.5 text-[14px]`}>
+            <button type="button" onClick={() => setConfirm(false)} autoFocus className={`${ghostButton} px-4 py-1.5 text-[15px]`}>
               Keep it
             </button>
           </div>
@@ -158,13 +158,13 @@ export default function CategoriesView({ categories }: AdminCategoriesViewProps)
         }
       />
 
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[15px] font-semibold text-cyan-ink empty:hidden">
+      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
         {message}
       </p>
 
       {adding && (
         <div className="mb-6 rounded-md bg-white p-5 ring-2 ring-cyan">
-          <h2 className="mb-4 text-[17px] font-bold">New category</h2>
+          <h2 className="mb-4 text-[18px] font-bold">New category</h2>
           <CategoryForm
             others={list}
             onSave={(created) => {

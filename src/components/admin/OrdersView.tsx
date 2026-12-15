@@ -16,7 +16,7 @@ import PageHeader from "./PageHeader";
 type PaymentFilter = "all" | "paid" | "unpaid" | "refunded";
 
 const fieldClass =
-  "h-11 rounded-md border border-line bg-white px-3 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
+  "h-11 rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
 
 export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) {
   const params = useSearchParams();
@@ -63,7 +63,7 @@ export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) 
                   type="button"
                   aria-pressed={status === s}
                   onClick={() => setStatus(s)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold whitespace-nowrap transition-colors ${focus} ${
+                  className={`shrink-0 rounded-full px-4 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors ${focus} ${
                     status === s ? "bg-ink text-white" : "bg-white text-ink/80 ring-1 ring-line hover:ring-ink/30"
                   }`}
                 >
@@ -102,7 +102,7 @@ export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) 
             </select>
           </div>
 
-          <p className="mt-5 mb-3 text-[14px] text-graphite" aria-live="polite">
+          <p className="mt-5 mb-3 text-[15px] text-graphite" aria-live="polite">
             Showing {pluralise(shown.length, "order")}
           </p>
 
@@ -112,8 +112,8 @@ export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) 
             <>
               {/* Table on wide screens */}
               <div className="hidden overflow-hidden rounded-md bg-white ring-1 ring-line md:block">
-                <table className="w-full text-left text-[14px]">
-                  <thead className="border-b border-line bg-paper/60 text-[13px] text-graphite">
+                <table className="w-full text-left text-[15px]">
+                  <thead className="border-b border-line bg-paper/60 text-[14px] text-graphite">
                     <tr>
                       <th scope="col" className="px-5 py-3 font-semibold">Order</th>
                       <th scope="col" className="px-3 py-3 font-semibold">Customer</th>
@@ -130,15 +130,15 @@ export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) 
                           <Link href={`/admin/orders/${o.id}`} className={`font-semibold after:absolute after:inset-0 hover:underline hover:underline-offset-4 ${focus}`}>
                             {o.id}
                           </Link>
-                          <span className="block text-[13px] text-graphite">{formatDateTime(o.placed)}</span>
+                          <span className="block text-[14px] text-graphite">{formatDateTime(o.placed)}</span>
                         </td>
                         <td className="px-3 py-3.5">
                           <span className="block font-medium">{o.customer.name}</span>
-                          <span className="block text-[13px] text-graphite">{o.fulfilment === "pickup" ? "Pickup" : "Delivery"}</span>
+                          <span className="block text-[14px] text-graphite">{o.fulfilment === "pickup" ? "Pickup" : "Delivery"}</span>
                         </td>
                         <td className="max-w-[16rem] px-3 py-3.5">
                           <span className="block truncate">{o.lines.map((l) => l.product).join(", ")}</span>
-                          <span className="block text-[13px] text-graphite">{pluralise(itemCount(o), "item")}</span>
+                          <span className="block text-[14px] text-graphite">{pluralise(itemCount(o), "item")}</span>
                         </td>
                         <td className="px-3 py-3.5">
                           <PaymentBadge status={o.payment.status} />
@@ -160,8 +160,8 @@ export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) 
                     <Link href={`/admin/orders/${o.id}`} className={`block rounded-md bg-white p-4 ring-1 ring-line ${focus}`}>
                       <span className="flex items-start justify-between gap-3">
                         <span>
-                          <span className="block text-[15px] font-semibold">{o.id}</span>
-                          <span className="block text-[13px] text-graphite">
+                          <span className="block text-[16px] font-semibold">{o.id}</span>
+                          <span className="block text-[14px] text-graphite">
                             {o.customer.name}, {formatDateTime(o.placed)}
                           </span>
                         </span>
@@ -169,7 +169,7 @@ export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) 
                       </span>
                       <span className="mt-3 flex items-center justify-between">
                         <PaymentBadge status={o.payment.status} />
-                        <span className="text-[15px] font-semibold">{formatCedi(adminTotal(o))}</span>
+                        <span className="text-[16px] font-semibold">{formatCedi(adminTotal(o))}</span>
                       </span>
                     </Link>
                   </li>

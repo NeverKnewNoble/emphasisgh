@@ -29,7 +29,7 @@ export default function EmptyState({ art, title, body, actions, tone = "cyan", a
         >
           {title}
         </Heading>
-        <div className={`mx-auto mt-3 max-w-[46ch] leading-relaxed text-ink/75 ${compact ? "text-[15px]" : "text-[17px]"}`}>{body}</div>
+        <div className={`mx-auto mt-3 max-w-[46ch] leading-relaxed text-ink/75 ${compact ? "text-[16px]" : "text-[18px]"}`}>{body}</div>
         {actions && <div className={`flex flex-wrap justify-center gap-3 ${compact ? "mt-6" : "mt-8"}`}>{actions}</div>}
       </div>
       {children && <div className="mt-12">{children}</div>}

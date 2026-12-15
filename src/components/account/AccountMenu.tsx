@@ -15,7 +15,7 @@ function SignInLink() {
   return (
     <Link
       href="/auth/login"
-      className={`flex items-center gap-2 rounded-full bg-cyan px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-cyan-deep sm:px-5 ${focus}`}
+      className={`flex items-center gap-2 whitespace-nowrap rounded-full bg-cyan px-3.5 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-cyan-deep sm:px-5 ${focus}`}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} strokeWidth={2} aria-hidden>
         <circle cx="12" cy="8" r="4" />
@@ -75,13 +75,13 @@ export default function AccountMenu({ links }: AccountMenuProps) {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-2.5 rounded-full py-1.5 pr-3 pl-1.5 text-[14px] font-semibold transition-colors hover:bg-paper aria-expanded:bg-paper ${focus}`}
+        className={`flex items-center gap-2.5 rounded-full py-1.5 pr-3 pl-1.5 text-[15px] font-semibold transition-colors hover:bg-paper aria-expanded:bg-paper ${focus}`}
       >
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-ink text-[12px] font-bold tracking-wide text-white">
+        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-ink text-[13px] font-bold tracking-wide text-white">
           {initials(session.name)}
         </span>
         <span className="hidden flex-col items-start leading-tight lg:flex">
-          <span className="text-[12px] font-normal text-graphite">Hello, {firstName}</span>
+          <span className="text-[13px] font-normal text-graphite">Hello, {firstName}</span>
           <span>My account</span>
         </span>
         <span className="sr-only lg:hidden">My account</span>
@@ -96,12 +96,12 @@ export default function AccountMenu({ links }: AccountMenuProps) {
         className="absolute top-[calc(100%+0.75rem)] right-0 z-50 w-[min(19rem,calc(100vw-2.5rem))] overflow-hidden rounded-md bg-white shadow-[0_24px_60px_-20px_rgba(17,17,17,0.35)] ring-1 ring-line"
       >
         <div className="flex items-center gap-3 border-b border-line bg-paper px-5 py-4">
-          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-cyan text-[15px] font-bold text-white">
+          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-cyan text-[16px] font-bold text-white">
             {initials(session.name)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold">{session.name}</p>
-            <p className="truncate text-[13px] text-graphite">{session.email}</p>
+            <p className="truncate text-[16px] font-semibold">{session.name}</p>
+            <p className="truncate text-[14px] text-graphite">{session.email}</p>
           </div>
         </div>
 
@@ -112,14 +112,14 @@ export default function AccountMenu({ links }: AccountMenuProps) {
                 <Link
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 px-5 py-2.5 text-[15px] transition-colors outline-none hover:bg-paper focus-visible:bg-paper focus-visible:underline"
+                  className="flex items-center gap-3 px-5 py-2.5 text-[16px] transition-colors outline-none hover:bg-paper focus-visible:bg-paper focus-visible:underline"
                 >
                   <span className="text-graphite">
                     <AccountIcon icon={l.icon} />
                   </span>
                   <span className="flex-1">{l.label}</span>
                   {l.icon === "favourites" && favCount > 0 && (
-                    <span className="rounded-full bg-orange px-2 py-0.5 text-[12px] font-bold text-white">{favCount}</span>
+                    <span className="rounded-full bg-orange px-2 py-0.5 text-[13px] font-bold text-white">{favCount}</span>
                   )}
                 </Link>
               </li>
@@ -134,7 +134,7 @@ export default function AccountMenu({ links }: AccountMenuProps) {
               setOpen(false);
               signOut();
             }}
-            className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-[15px] font-semibold outline-none hover:bg-paper focus-visible:bg-paper focus-visible:underline"
+            className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-[16px] font-semibold outline-none hover:bg-paper focus-visible:bg-paper focus-visible:underline"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" {...stroke} aria-hidden className="text-graphite">
               <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />

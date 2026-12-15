@@ -15,7 +15,7 @@ export default function HeroBanner({ slide, titleId }: HeroBannerProps) {
   return (
     <div className="relative isolate overflow-hidden bg-[#171719] text-white lg:h-full">
       {/* picture: on top on small screens, the right half on large ones */}
-      <div className="relative aspect-[4/5] w-full sm:aspect-[16/11] lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[56%]">
+      <div className="relative aspect-square w-full sm:aspect-[16/9] lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[56%]">
         <div className={`hero-art absolute inset-0 overflow-hidden lg:[mask-image:linear-gradient(to_right,transparent,black_24%)] ${ACCENT[slide.accent]}`}>
           {slide.image ? (
             // admin uploads can come from any address, so a plain <img> instead of next/image
@@ -30,20 +30,20 @@ export default function HeroBanner({ slide, titleId }: HeroBannerProps) {
       </div>
 
       <div className="relative z-10 lg:flex lg:h-full lg:items-center">
-        <div className="mx-auto w-full max-w-360 px-5 pb-14 lg:px-10 lg:pb-0">
+        <div className="mx-auto w-full max-w-360 px-5 pb-10 lg:px-10 lg:pb-0">
           <div className="hero-copy max-w-[34rem]">
             {slide.kicker && (
-              <p className="mb-5 inline-flex rounded-full bg-orange px-3.5 py-1.5 text-[14px] font-bold uppercase tracking-[0.08em] text-white">
+              <p className="mb-5 inline-flex rounded-full bg-orange px-3.5 py-1.5 text-[15px] font-bold uppercase tracking-[0.08em] text-white">
                 {slide.kicker}
               </p>
             )}
-            <h2 id={titleId} className="font-display text-[clamp(2.8rem,6.8vw,5.6rem)] font-bold leading-[0.98] tracking-[-0.045em] text-balance">
+            <h2 id={titleId} className="font-display text-[clamp(2.3rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.045em] text-balance">
               {slide.title}
             </h2>
-            <p className="mt-6 max-w-[42ch] text-[clamp(1.05rem,1.35vw,1.2rem)] leading-relaxed text-white/75">{slide.body}</p>
+            <p className="mt-4 max-w-[42ch] text-[clamp(1rem,1.25vw,1.125rem)] leading-relaxed text-white/75">{slide.body}</p>
             <Link
               href={slide.href}
-              className={`mt-9 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-orange px-8 py-4 text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] motion-reduce:hover:translate-y-0 ${focus}`}
+              className={`mt-7 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-orange px-8 py-4 text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] motion-reduce:hover:translate-y-0 ${focus}`}
             >
               {slide.cta}
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

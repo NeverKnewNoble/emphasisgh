@@ -17,12 +17,12 @@ export default function Footer() {
   return (
     <footer className="bg-ink text-white">
       <div className="mx-auto max-w-360 px-5 pt-16 pb-10 lg:px-10 lg:pt-20">
-        <div className="grid gap-12 lg:grid-cols-[1.3fr_repeat(3,1fr)] lg:gap-10">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-[1.3fr_repeat(3,1fr)] lg:gap-10">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             <Link href="/" aria-label="EMFARSIS home" className="inline-flex items-center gap-2.5 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan">
               <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={132} height={28} className="h-8 w-auto" />
             </Link>
-            <p className="mt-5 max-w-[30ch] text-[15px] leading-relaxed text-white/70">
+            <p className="mt-5 max-w-[30ch] text-[16px] leading-relaxed text-white/70">
               Design, printing and branding for businesses, churches and events across Ghana.
             </p>
 
@@ -31,8 +31,8 @@ export default function Footer() {
 
           {FOOTER_COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h2 className="font-display text-[16px] font-bold tracking-[-0.01em] text-white">{col.title}</h2>
-              <ul className="mt-5 flex flex-col gap-3 text-[15px]">
+              <h2 className="font-display text-[17px] font-bold tracking-[-0.01em] text-white">{col.title}</h2>
+              <ul className="mt-5 flex flex-col gap-3 text-[16px]">
                 {col.links.map((l) => (
                   <li key={l.href}>
                     <Link href={l.href} className={link}>
@@ -45,7 +45,7 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="mt-16 flex flex-col gap-4 border-t border-white/15 pt-8 text-[14px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-16 flex flex-col gap-4 border-t border-white/15 pt-8 text-[15px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © <CopyrightYear /> EMFARSIS. All rights reserved.
           </p>

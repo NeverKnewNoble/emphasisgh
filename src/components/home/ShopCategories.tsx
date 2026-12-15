@@ -31,7 +31,7 @@ export default function ShopCategories() {
                     <ProductArt kind={art} color={color} />
                   </div>
                 </div>
-                <span className="flex min-h-17 items-center px-4 py-3 text-[15px] font-semibold leading-snug">
+                <span className="flex min-h-17 items-center px-4 py-3 text-[16px] font-semibold leading-snug">
                   {label}
                 </span>
               </Link>

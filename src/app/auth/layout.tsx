@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
           </Link>
           <Link
             href="/"
-            className="rounded-sm text-[14px] font-medium text-graphite transition-colors hover:text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+            className="rounded-sm text-[15px] font-medium text-graphite transition-colors hover:text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
           >
             Back to shop
           </Link>
@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
           <div className="w-full max-w-[26rem]">{children}</div>
         </main>
 
-        <p className="text-[13px] text-graphite">
+        <p className="text-[14px] text-graphite">
           Need help? Call or WhatsApp{" "}
           <a href={CONTACT.phoneHref} className="font-semibold text-ink underline-offset-4 hover:underline">
             {CONTACT.phone}

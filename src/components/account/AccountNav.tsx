@@ -17,12 +17,12 @@ export default function AccountNav({ links }: AccountNavProps) {
     <nav aria-label="Your account" className="lg:sticky lg:top-40">
       {session && (
         <div className="mb-6 hidden items-center gap-3 lg:flex">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-cyan text-[16px] font-bold text-white">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-cyan text-[17px] font-bold text-white">
             {initials(session.name)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[16px] font-semibold">{session.name}</p>
-            <p className="truncate text-[13px] text-graphite">{session.email}</p>
+            <p className="truncate text-[17px] font-semibold">{session.name}</p>
+            <p className="truncate text-[14px] text-graphite">{session.email}</p>
           </div>
         </div>
       )}
@@ -35,7 +35,7 @@ export default function AccountNav({ links }: AccountNavProps) {
               <Link
                 href={l.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-[15px] whitespace-nowrap transition-colors lg:rounded-md ${
+                className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-[16px] whitespace-nowrap transition-colors lg:rounded-md ${
                   current ? "bg-ink font-semibold text-white" : "border border-line text-ink/80 hover:border-ink/30 hover:text-ink lg:border-transparent lg:hover:bg-paper"
                 } ${focus}`}
               >
@@ -53,7 +53,7 @@ export default function AccountNav({ links }: AccountNavProps) {
         <button
           type="button"
           onClick={signOut}
-          className={`mt-4 hidden w-full items-center gap-3 rounded-md border-t border-line px-4 pt-5 pb-2.5 text-left text-[15px] font-semibold text-graphite hover:text-ink lg:flex ${focus}`}
+          className={`mt-4 hidden w-full items-center gap-3 rounded-md border-t border-line px-4 pt-5 pb-2.5 text-left text-[16px] font-semibold text-graphite hover:text-ink lg:flex ${focus}`}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />

@@ -53,8 +53,8 @@ export default function EmptyCart() {
       <ul className="grid gap-4 md:grid-cols-3">
         {cards.map((c) => (
           <li key={c.title} className="flex flex-col items-center rounded-md bg-white px-6 py-8 text-center">
-            <h2 className="text-[18px] font-bold tracking-[-0.01em]">{c.title}</h2>
-            <p className="mt-2 max-w-[34ch] text-[15px] leading-relaxed text-graphite">{c.body}</p>
+            <h2 className="text-[19px] font-bold tracking-[-0.01em]">{c.title}</h2>
+            <p className="mt-2 max-w-[34ch] text-[16px] leading-relaxed text-graphite">{c.body}</p>
             <div className="mt-6 w-full">{c.action}</div>
           </li>
         ))}

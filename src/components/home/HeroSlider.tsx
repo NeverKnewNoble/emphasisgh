@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import type { HeroSliderProps } from "@/types/home";
 import HeroBanner from "./HeroBanner";
+import HeroImageBanner from "./HeroImageBanner";
 import HeroShowcase from "./HeroShowcase";
 
 const SLIDE_SECONDS = 7;
@@ -47,7 +48,7 @@ export default function HeroSlider({ showcase }: HeroSliderProps) {
     >
       <h1 className="sr-only">EMFARSIS: printing, branding and design in Accra</h1>
 
-      <div className="grid lg:h-[clamp(36rem,calc(100svh-8.25rem),52rem)]">
+      <div className="grid lg:h-[clamp(28rem,calc(100svh-15rem),38rem)]">
         {slides.map((slide, i) => {
           const active = i === index;
           const titleId = `hero-slide-${slide.id}`;
@@ -56,7 +57,8 @@ export default function HeroSlider({ showcase }: HeroSliderProps) {
               key={slide.id}
               role="group"
               aria-roledescription="slide"
-              aria-labelledby={titleId}
+              aria-labelledby={slide.kind === "image" ? undefined : titleId}
+              aria-label={slide.kind === "image" ? slide.alt?.trim() || `Slide ${i + 1} of ${count}` : undefined}
               inert={!active}
               data-active={active}
               className={`hero-slide col-start-1 row-start-1 transition-opacity duration-700 ease-out motion-reduce:transition-none lg:h-full ${
@@ -65,6 +67,8 @@ export default function HeroSlider({ showcase }: HeroSliderProps) {
             >
               {slide.kind === "showcase" ? (
                 <HeroShowcase content={showcase} titleId={titleId} />
+              ) : slide.kind === "image" ? (
+                <HeroImageBanner slide={slide} label={`Slide ${i + 1} of ${count}`} />
               ) : (
                 <HeroBanner slide={slide} titleId={titleId} />
               )}

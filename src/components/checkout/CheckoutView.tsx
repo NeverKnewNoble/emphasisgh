@@ -18,8 +18,8 @@ import { formatCedi, pluralise } from "@/utils/format";
 import { focus } from "@/utils/ui";
 
 const input =
-  "h-12 w-full rounded-md border border-line bg-white px-4 text-[15px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange";
-const label = "mb-1.5 block text-[15px] font-semibold";
+  "h-12 w-full rounded-md border border-line bg-white px-4 text-[16px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange";
+const label = "mb-1.5 block text-[16px] font-semibold";
 
 const PAYMENTS: { id: PaymentMethod; label: string; detail: string; pickupOnly?: boolean }[] = [
   { id: "momo", label: "Mobile Money", detail: "MTN MoMo, Telecel Cash or AT Money. We send a payment prompt to your phone." },
@@ -30,8 +30,8 @@ const PAYMENTS: { id: PaymentMethod; label: string; detail: string; pickupOnly?:
 function Section({ step, title, children }: SectionProps) {
   return (
     <section aria-labelledby={`step-${step}`} className="reveal rounded-md border border-line p-5 sm:p-7">
-      <h2 id={`step-${step}`} className="flex items-center gap-3 font-display text-[20px] font-bold tracking-[-0.02em]">
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-[14px] text-white">
+      <h2 id={`step-${step}`} className="flex items-center gap-3 font-display text-[21px] font-bold tracking-[-0.02em]">
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-[15px] text-white">
           {step}
         </span>
         {title}
@@ -57,13 +57,13 @@ function RadioCard({ name, value, checked, onChange, title, detail, aside, badge
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <span className="text-[16px] font-semibold">{title}</span>
-          {aside && <span className="text-[15px] font-semibold">{aside}</span>}
+          <span className="text-[17px] font-semibold">{title}</span>
+          {aside && <span className="text-[16px] font-semibold">{aside}</span>}
         </span>
-        <span className="mt-1 block text-[14px] leading-relaxed text-graphite">{detail}</span>
+        <span className="mt-1 block text-[15px] leading-relaxed text-graphite">{detail}</span>
       </span>
       {badge && (
-        <span className="absolute -top-2.5 right-4 rounded-full bg-orange px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-[0.06em] text-white">
+        <span className="absolute -top-2.5 right-4 rounded-full bg-orange px-2.5 py-0.5 text-[13px] font-bold uppercase tracking-[0.06em] text-white">
           {badge}
         </span>
       )}
@@ -89,16 +89,16 @@ function Confirmation({ order, whatsapp }: { order: PlacedOrder; whatsapp: strin
         </svg>
       </span>
       <h1 className="mt-6 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold tracking-[-0.035em]">Thank you, order placed</h1>
-      <p className="mt-3 text-[17px] text-ink/80">
+      <p className="mt-3 text-[18px] text-ink/80">
         Your order number is <strong className="font-bold text-ink">{order.number}</strong>.
       </p>
-      <p className="mx-auto mt-4 max-w-[48ch] text-[16px] leading-relaxed text-graphite">
+      <p className="mx-auto mt-4 max-w-[48ch] text-[17px] leading-relaxed text-graphite">
         We will check your artwork and contact you on {order.phone} to confirm the details
         {order.payment === "momo" ? " and send a MoMo payment prompt" : order.payment === "card" ? " and send a card payment link" : ""}.
         {order.rush ? " Your order is marked as rush and goes to the front of the queue." : ""}
       </p>
 
-      <dl className="mx-auto mt-8 max-w-sm divide-y divide-line rounded-md border border-line text-left text-[15px]">
+      <dl className="mx-auto mt-8 max-w-sm divide-y divide-line rounded-md border border-line text-left text-[16px]">
         <div className="flex justify-between gap-4 px-5 py-3">
           <dt className="text-graphite">Items</dt>
           <dd className="font-semibold">{pluralise(order.lines.length, "item")}</dd>
@@ -109,7 +109,7 @@ function Confirmation({ order, whatsapp }: { order: PlacedOrder; whatsapp: strin
         </div>
         <div className="flex justify-between gap-4 px-5 py-3">
           <dt className="text-graphite">Total</dt>
-          <dd className="font-display text-[18px] font-bold">{formatCedi(order.total)}</dd>
+          <dd className="font-display text-[19px] font-bold">{formatCedi(order.total)}</dd>
         </div>
       </dl>
 
@@ -118,11 +118,11 @@ function Confirmation({ order, whatsapp }: { order: PlacedOrder; whatsapp: strin
           href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={`inline-flex items-center justify-center rounded-full bg-[#25d366] px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#1ebe5b] ${focus}`}
+          className={`inline-flex items-center justify-center rounded-full bg-[#25d366] px-7 py-3.5 text-[16px] font-semibold text-white transition-colors hover:bg-[#1ebe5b] ${focus}`}
         >
           Send your design files on WhatsApp
         </a>
-        <Link href="/shop" className={`inline-flex items-center justify-center rounded-full border border-ink/20 px-7 py-3.5 text-[15px] font-semibold transition-colors hover:border-ink ${focus}`}>
+        <Link href="/shop" className={`inline-flex items-center justify-center rounded-full border border-ink/20 px-7 py-3.5 text-[16px] font-semibold transition-colors hover:border-ink ${focus}`}>
           Keep shopping
         </Link>
       </div>
@@ -190,14 +190,14 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
     <form onSubmit={onSubmit} className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
       <div className="flex flex-col gap-6">
         <div>
-          <Link href={buyMode ? lines[0].href : "/account/cart"} className={`inline-flex items-center gap-1.5 rounded-sm text-[15px] font-semibold text-graphite hover:text-ink ${focus}`}>
+          <Link href={buyMode ? lines[0].href : "/account/cart"} className={`inline-flex items-center gap-1.5 rounded-sm text-[16px] font-semibold text-graphite hover:text-ink ${focus}`}>
             <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="m15 6-6 6 6 6" />
             </svg>
             {buyMode ? "Back to product" : "Back to cart"}
           </Link>
           <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold tracking-[-0.035em]">Checkout</h1>
-          {buyMode && <p className="mt-2 text-[15px] text-graphite">Buying this item on its own. Anything in your cart stays there for later.</p>}
+          {buyMode && <p className="mt-2 text-[16px] text-graphite">Buying this item on its own. Anything in your cart stays there for later.</p>}
         </div>
 
         <Section step={1} title="Your details">
@@ -246,7 +246,7 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
           </div>
 
           {isPickup ? (
-            <div className="animate-pop-in mt-5 flex flex-wrap items-start justify-between gap-4 rounded-md bg-paper p-5 text-[15px]">
+            <div className="animate-pop-in mt-5 flex flex-wrap items-start justify-between gap-4 rounded-md bg-paper p-5 text-[16px]">
               <div>
                 <p className="font-semibold">Pick up from our studio, {studio.location}</p>
                 <p className="mt-1 text-graphite">{studio.hours.join(". ")}</p>
@@ -331,7 +331,7 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
             name="notes"
             rows={4}
             placeholder="Deadline, colours, wording, anything we should know"
-            className="w-full rounded-md border border-line px-4 py-3 text-[15px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30"
+            className="w-full rounded-md border border-line px-4 py-3 text-[16px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30"
           />
         </Section>
       </div>
@@ -339,7 +339,7 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
       {/* Summary and the place-order button */}
       <aside aria-labelledby={`${id}-summary`} className="xl:sticky xl:top-40 xl:self-start">
         <div className="rounded-md border border-line p-6">
-          <h2 id={`${id}-summary`} className="text-[20px] font-bold tracking-[-0.01em]">
+          <h2 id={`${id}-summary`} className="text-[21px] font-bold tracking-[-0.01em]">
             Order summary
           </h2>
           <ul className="mt-5 flex flex-col gap-4">
@@ -349,18 +349,18 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
                   <ProductArt kind={l.art} color={l.color} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-semibold">{l.name}</span>
-                  <span className="block text-[14px] text-graphite">{pluralise(l.quantity, l.unitLabel)}</span>
+                  <span className="block truncate text-[16px] font-semibold">{l.name}</span>
+                  <span className="block text-[15px] text-graphite">{pluralise(l.quantity, l.unitLabel)}</span>
                   {l.files && l.files.length > 0 && (
-                    <span className="block text-[14px] text-cyan-ink">{pluralise(l.files.length, "design file")}</span>
+                    <span className="block text-[15px] text-cyan-ink">{pluralise(l.files.length, "design file")}</span>
                   )}
                 </span>
-                <span className="text-[15px] font-semibold">{formatCedi(lineTotal(l))}</span>
+                <span className="text-[16px] font-semibold">{formatCedi(lineTotal(l))}</span>
               </li>
             ))}
           </ul>
 
-          <dl className="mt-6 flex flex-col gap-3 border-t border-line pt-5 text-[15px]">
+          <dl className="mt-6 flex flex-col gap-3 border-t border-line pt-5 text-[16px]">
             <div className="flex justify-between gap-4">
               <dt>Subtotal</dt>
               <dd className="font-semibold">{formatCedi(subtotal)}</dd>
@@ -377,7 +377,7 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
             </div>
           </dl>
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
-            <span className="text-[17px] font-semibold">Total</span>
+            <span className="text-[18px] font-semibold">Total</span>
             <span aria-live="polite" className="font-display text-[1.75rem] font-bold tracking-[-0.03em]">
               {formatCedi(total)}
             </span>
@@ -385,11 +385,11 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
 
           <button
             type="submit"
-            className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-orange text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+            className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-orange text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
           >
             Place order
           </button>
-          <p className="mt-3 text-[14px] leading-relaxed text-graphite">
+          <p className="mt-3 text-[15px] leading-relaxed text-graphite">
             Nothing is charged yet. We check your artwork first, then confirm the price and payment with you.
           </p>
         </div>
