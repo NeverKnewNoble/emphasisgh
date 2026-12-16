@@ -16,12 +16,12 @@ export default function SaleView() {
       <div className="bg-orange">
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
           {promoPage.endsOn && (
-            <p className="inline-flex rounded-full bg-ink px-3.5 py-1.5 text-[14px] font-bold text-white">Ends {formatDate(promoPage.endsOn)}</p>
+            <p className="inline-flex rounded-full bg-ink px-3.5 py-1.5 text-[15px] font-bold text-white">Ends {formatDate(promoPage.endsOn)}</p>
           )}
-          <h1 className="mt-4 max-w-[18ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.04em] text-balance">
+          <h1 className="mt-4 max-w-[18ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
             {promoPage.title}
           </h1>
-          {promoPage.intro && <p className="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-ink/85">{promoPage.intro}</p>}
+          {promoPage.intro && <p className="mt-5 max-w-[56ch] text-[18px] leading-relaxed text-ink/85">{promoPage.intro}</p>}
         </div>
       </div>
 
@@ -36,9 +36,9 @@ export default function SaleView() {
           </ul>
         ) : (
           <div className="mx-auto max-w-md py-10 text-center">
-            <h2 className="font-display text-[22px] font-bold">No deals right now</h2>
-            <p className="mt-2 text-[16px] text-graphite">Check back soon, or browse everything we print.</p>
-            <Link href="/shop" className={`mt-6 inline-flex rounded-full bg-ink px-7 py-3.5 text-[15px] font-semibold text-white ${focus}`}>
+            <h2 className="font-display text-[23px] font-bold">No deals right now</h2>
+            <p className="mt-2 text-[17px] text-graphite">Check back soon, or browse everything we print.</p>
+            <Link href="/shop" className={`mt-6 inline-flex rounded-full bg-ink px-7 py-3.5 text-[16px] font-semibold text-white ${focus}`}>
               Shop all products
             </Link>
           </div>

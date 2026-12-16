@@ -25,7 +25,7 @@ export default function FavouriteButton({ item, variant = "icon", className = ""
         type="button"
         aria-pressed={saved}
         onClick={() => toggleFavourite(item)}
-        className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[14px] font-semibold transition-colors ${
+        className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[15px] font-semibold transition-colors ${
           saved ? "border-orange/40 bg-orange/10 text-orange" : "border-line text-ink hover:border-ink"
         } ${focus} ${className}`}
       >

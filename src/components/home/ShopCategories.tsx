@@ -9,7 +9,7 @@ export default function ShopCategories() {
       <div className="reveal mx-auto max-w-360">
         <h2
           id="categories-title"
-          className="mb-8 px-5 font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em] lg:px-10"
+          className="mb-8 px-5 font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.02em] lg:px-10"
         >
           Shop by category
         </h2>
@@ -31,7 +31,7 @@ export default function ShopCategories() {
                     <ProductArt kind={art} color={color} />
                   </div>
                 </div>
-                <span className="flex min-h-17 items-center px-4 py-3 text-[15px] font-semibold leading-snug">
+                <span className="flex min-h-17 items-center px-4 py-3 text-[16px] font-semibold leading-snug">
                   {label}
                 </span>
               </Link>

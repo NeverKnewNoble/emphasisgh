@@ -14,10 +14,10 @@ export default function Bestsellers() {
     <section aria-labelledby="bestsellers-title" className="bg-white pb-20 sm:pb-24">
       <div className="reveal mx-auto max-w-360">
         <div className="mb-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 px-5 lg:px-10">
-          <h2 id="bestsellers-title" className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]">
+          <h2 id="bestsellers-title" className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.02em]">
             Bestsellers on sale
           </h2>
-          <Link href="/sale" className="text-[15px] font-semibold text-cyan-ink underline-offset-4 hover:underline focus-visible:underline outline-none">
+          <Link href="/sale" className="text-[16px] font-semibold text-cyan-ink underline-offset-4 hover:underline focus-visible:underline outline-none">
             Shop all sale
           </Link>
         </div>

@@ -38,7 +38,7 @@ export default function HeroShowcase({ content, titleId }: HeroShowcaseProps) {
     <div className="relative isolate overflow-hidden bg-[#171719] text-white lg:h-full">
       {/* Stage: the photo, sized off the stage height and placed by the shirt's centre */}
       <div
-        className="relative aspect-[4/5] w-full [container-type:size] [--fx:0.5] [--w:150cqh] sm:aspect-[16/11] lg:absolute lg:inset-0 lg:aspect-auto lg:[--fx:0.7] lg:[--w:152cqh]"
+        className="relative aspect-square w-full [container-type:size] [--fx:0.5] [--w:150cqh] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto lg:[--fx:0.7] lg:[--w:152cqh]"
       >
         <div
           className="absolute lg:[mask-image:linear-gradient(to_right,transparent,black_22%)]"
@@ -73,28 +73,28 @@ export default function HeroShowcase({ content, titleId }: HeroShowcaseProps) {
       </div>
 
       <div className="relative z-10 lg:flex lg:h-full lg:items-center">
-        <div className="mx-auto w-full max-w-360 px-5 pb-14 lg:px-10 lg:pb-0">
+        <div className="mx-auto w-full max-w-360 px-5 pb-10 lg:px-10 lg:pb-0">
           <div className="max-w-[34rem]">
             <h2
               id={titleId}
-              className="font-display text-[clamp(2.8rem,6.8vw,5.6rem)] font-bold leading-[0.98] tracking-[-0.045em] text-balance"
+              className="font-display text-[clamp(2.3rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.025em] text-balance"
             >
               {content.title}
             </h2>
-            <p className="mt-6 max-w-[42ch] text-[clamp(1.05rem,1.35vw,1.2rem)] leading-relaxed text-white/75">{content.body}</p>
+            <p className="mt-4 max-w-[42ch] text-[clamp(1rem,1.25vw,1.125rem)] leading-relaxed text-white/75">{content.body}</p>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               {upload ? (
                 <Link
                   href={content.orderHref}
-                  className={`inline-flex items-center justify-center whitespace-nowrap rounded-full bg-orange px-8 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
+                  className={`inline-flex items-center justify-center whitespace-nowrap rounded-full bg-orange px-8 py-4 text-[17px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
                 >
                   Order printed T-shirts
                 </Link>
               ) : (
                 <Link
                   href="/shop"
-                  className={`inline-flex items-center justify-center whitespace-nowrap rounded-full bg-orange px-8 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
+                  className={`inline-flex items-center justify-center whitespace-nowrap rounded-full bg-orange px-8 py-4 text-[17px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
                 >
                   Shop all products
                 </Link>
@@ -112,7 +112,7 @@ export default function HeroShowcase({ content, titleId }: HeroShowcaseProps) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-white/35 px-7 py-4 text-[16px] font-semibold transition-colors hover:border-white hover:bg-white/5 ${focus}`}
+                className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-white/35 px-7 py-4 text-[17px] font-semibold transition-colors hover:border-white hover:bg-white/5 ${focus}`}
               >
                 <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
@@ -121,7 +121,7 @@ export default function HeroShowcase({ content, titleId }: HeroShowcaseProps) {
               </button>
             </div>
 
-            <p id={`${id}-logo-note`} role="status" className="mt-4 text-[14px] text-white/55">
+            <p id={`${id}-logo-note`} role="status" className="mt-4 text-[15px] text-white/55">
               {error ? (
                 <span className="font-semibold text-orange">{error}</span>
               ) : upload ? (
@@ -136,7 +136,7 @@ export default function HeroShowcase({ content, titleId }: HeroShowcaseProps) {
               )}
             </p>
 
-            <ul className="mt-10 flex flex-col gap-2.5 border-t border-white/15 pt-6 text-[15px] text-white/80">
+            <ul className="mt-6 flex flex-col gap-2 border-t border-white/15 pt-5 text-[16px] text-white/80">
               {content.facts.map((fact) => (
                 <li key={fact} className="flex items-center gap-2.5">
                   <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-cyan">

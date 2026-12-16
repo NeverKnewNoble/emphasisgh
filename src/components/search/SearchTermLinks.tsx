@@ -10,7 +10,7 @@ export default function SearchTermLinks({ terms }: SearchTermLinksProps) {
         <li key={t}>
           <Link
             href={`/search?q=${encodeURIComponent(t)}`}
-            className={`inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[14px] font-medium transition-colors hover:border-ink ${focus}`}
+            className={`inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[15px] font-medium transition-colors hover:border-ink ${focus}`}
           >
             {t}
           </Link>

@@ -17,10 +17,10 @@ export default function StartSearch({ popular, categories }: StartSearchProps) {
       actions={<SearchTermLinks terms={popular} />}
     >
       <nav aria-labelledby="start-browse" className="border-t border-line pt-8 text-center">
-        <h3 id="start-browse" className="text-[16px] font-semibold">
+        <h3 id="start-browse" className="text-[17px] font-semibold">
           Or browse a category
         </h3>
-        <ul className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px]">
+        <ul className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[16px]">
           {categories.map((c) => (
             <li key={c.slug}>
               <Link href={`/shop/${c.slug}`} className={`rounded-sm text-cyan-ink underline-offset-4 hover:underline ${focus}`}>

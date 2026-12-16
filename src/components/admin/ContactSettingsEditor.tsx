@@ -79,7 +79,7 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
         <p className={adminError}>{errors[name]}</p>
       ) : (
         hint && (
-          <p id={`${id}-${name}-hint`} className="mt-1.5 text-[13px] text-graphite">
+          <p id={`${id}-${name}-hint`} className="mt-1.5 text-[14px] text-graphite">
             {hint}
           </p>
         )
@@ -94,10 +94,10 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
       <div className="flex flex-col gap-6">
         {/* Map */}
         <section aria-labelledby={`${id}-map`} className={`${adminPanel} p-5`}>
-          <h2 id={`${id}-map`} className="text-[16px] font-bold">
+          <h2 id={`${id}-map`} className="text-[17px] font-bold">
             Map location
           </h2>
-          <p className="mt-1 text-[14px] text-graphite">What customers see on the contact page map. Type a street address, your business name as it appears on Google Maps, or a Ghana Post GPS code.</p>
+          <p className="mt-1 text-[15px] text-graphite">What customers see on the contact page map. Type a street address, your business name as it appears on Google Maps, or a Ghana Post GPS code.</p>
           <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div className="flex flex-col gap-4">
               <div>
@@ -122,7 +122,7 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
                   <button
                     type="button"
                     onClick={() => setMapPreview(c.mapQuery)}
-                    className="h-11 shrink-0 rounded-md border border-line bg-white px-3.5 text-[14px] font-semibold transition-colors hover:border-ink"
+                    className="h-11 shrink-0 rounded-md border border-line bg-white px-3.5 text-[15px] font-semibold transition-colors hover:border-ink"
                   >
                     Preview
                   </button>
@@ -130,7 +130,7 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
                 {errors.mapQuery && <p className={adminError}>{errors.mapQuery}</p>}
               </div>
               {field("location", "Address shown to customers", { placeholder: "Spintex Road, Accra" }, "Short address under “Location” on the contact page and in the footer.")}
-              <a href={mapLinkUrl(c.mapQuery)} target="_blank" rel="noopener noreferrer" className={`${textLink} w-fit text-[14px]`}>
+              <a href={mapLinkUrl(c.mapQuery)} target="_blank" rel="noopener noreferrer" className={`${textLink} w-fit text-[15px]`}>
                 Check this place on Google Maps
               </a>
             </div>
@@ -140,7 +140,7 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
 
         {/* Contact */}
         <section aria-labelledby={`${id}-contact`} className={`${adminPanel} p-5`}>
-          <h2 id={`${id}-contact`} className="text-[16px] font-bold">
+          <h2 id={`${id}-contact`} className="text-[17px] font-bold">
             Phone, email and hours
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -160,7 +160,7 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
                 aria-describedby={`${id}-hours-hint`}
                 className={adminTextarea}
               />
-              <p id={`${id}-hours-hint`} className="mt-1.5 text-[13px] text-graphite">
+              <p id={`${id}-hours-hint`} className="mt-1.5 text-[14px] text-graphite">
                 One line per row, such as “Mon to Fri, 8:30am to 5:30pm”.
               </p>
             </div>
@@ -169,10 +169,10 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
 
         {/* Social */}
         <section aria-labelledby={`${id}-social`} className={`${adminPanel} p-5`}>
-          <h2 id={`${id}-social`} className="text-[16px] font-bold">
+          <h2 id={`${id}-social`} className="text-[17px] font-bold">
             Social media
           </h2>
-          <p className="mt-1 text-[14px] text-graphite">Icons appear in the footer and on the contact page. Leave an address empty to hide that icon.</p>
+          <p className="mt-1 text-[15px] text-graphite">Icons appear in the footer and on the contact page. Leave an address empty to hide that icon.</p>
           <ul className="mt-4 grid gap-4 md:grid-cols-2">
             {draft.socials.map((s) => (
               <li key={s.network}>

@@ -29,7 +29,7 @@ function OptionField({ group, value, onChange }: OptionFieldProps) {
 
   return (
     <fieldset>
-      <legend className="mb-3 text-[16px] font-semibold">
+      <legend className="mb-3 text-[17px] font-semibold">
         {group.label}
         {group.display === "swatch" && chosen && <span className="ml-2 font-normal text-graphite">{chosen.label}</span>}
       </legend>
@@ -55,11 +55,11 @@ function OptionField({ group, value, onChange }: OptionFieldProps) {
           {group.choices.map((c) => (
             <label
               key={c.id}
-              className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-line px-4 text-[15px] transition-colors hover:border-ink/40 has-checked:border-ink has-checked:bg-ink has-checked:text-white ${focusWithin}`}
+              className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-line px-4 text-[16px] transition-colors hover:border-ink/40 has-checked:border-ink has-checked:bg-ink has-checked:text-white ${focusWithin}`}
             >
               <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
               {c.label}
-              {c.priceDelta ? <span className="text-[13px] opacity-70">+{formatCedi(c.priceDelta)}</span> : null}
+              {c.priceDelta ? <span className="text-[14px] opacity-70">+{formatCedi(c.priceDelta)}</span> : null}
             </label>
           ))}
         </div>
@@ -73,11 +73,11 @@ function OptionField({ group, value, onChange }: OptionFieldProps) {
               className={`relative flex cursor-pointer flex-col rounded-md border border-line p-4 transition-colors hover:border-ink/40 has-checked:border-ink has-checked:bg-paper has-checked:shadow-[inset_0_0_0_1px_var(--color-ink)] ${focusWithin}`}
             >
               <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
-              <span className="flex items-baseline justify-between gap-3 text-[15px] font-semibold">
+              <span className="flex items-baseline justify-between gap-3 text-[16px] font-semibold">
                 {c.label}
-                {c.priceDelta ? <span className="shrink-0 text-[13px] font-medium text-graphite">+{formatCedi(c.priceDelta)}</span> : null}
+                {c.priceDelta ? <span className="shrink-0 text-[14px] font-medium text-graphite">+{formatCedi(c.priceDelta)}</span> : null}
               </span>
-              {c.detail && <span className="mt-1.5 text-[14px] leading-relaxed text-graphite">{c.detail}</span>}
+              {c.detail && <span className="mt-1.5 text-[15px] leading-relaxed text-graphite">{c.detail}</span>}
             </label>
           ))}
         </div>
@@ -197,7 +197,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
               aria-label={v.label}
               aria-pressed={view === i}
               onClick={() => setView(i)}
-              className={`aspect-square w-20 overflow-hidden rounded-md border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan ${v.tone} ${
+              className={`aspect-square max-w-20 min-w-0 flex-1 overflow-hidden rounded-md border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan ${v.tone} ${
                 view === i ? "border-ink" : "border-transparent hover:border-line"
               }`}
             >
@@ -214,7 +214,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         <Suspense fallback={null}>
           <PresetFromUrl product={product} onPreset={(preset) => setSelection((s) => ({ ...s, ...preset }))} />
         </Suspense>
-        <h1 id={`${id}-title`} className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-balance">
+        <h1 id={`${id}-title`} className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
           {product.name}
         </h1>
 
@@ -223,7 +223,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             {product.badges.map((b, i) => (
               <li
                 key={b}
-                className={`rounded-full px-3 py-1 text-[13px] font-semibold ${i === 0 ? "bg-ink text-white" : "bg-cyan/15 text-cyan-ink"}`}
+                className={`rounded-full px-3 py-1 text-[14px] font-semibold ${i === 0 ? "bg-ink text-white" : "bg-cyan/15 text-cyan-ink"}`}
               >
                 {b}
               </li>
@@ -231,9 +231,9 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
           </ul>
         )}
 
-        <p className="mt-5 max-w-[60ch] text-[16px] leading-relaxed text-ink/80">{product.summary}</p>
+        <p className="mt-5 max-w-[60ch] text-[17px] leading-relaxed text-ink/80">{product.summary}</p>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <a href="#details" className="text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink">
+          <a href="#details" className="text-[16px] font-semibold underline underline-offset-4 hover:text-cyan-ink">
             See details
           </a>
           <FavouriteButton
@@ -252,18 +252,18 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
 
         <div className="mt-8 border-t border-line pt-8">
           <p className="text-[clamp(1.3rem,2vw,1.6rem)] font-semibold tracking-[-0.01em]">
-            {formatCedi(basePrice(product, selection))} <span className="text-[16px] font-normal text-graphite">per {product.unitLabel}</span>
+            {formatCedi(basePrice(product, selection))} <span className="text-[17px] font-normal text-graphite">per {product.unitLabel}</span>
           </p>
           {product.tiers.length > 1 && (
-            <p className="mt-1.5 text-[15px] font-semibold text-cyan-ink">
+            <p className="mt-1.5 text-[16px] font-semibold text-cyan-ink">
               As low as {formatCedi(lowest)} each when you order {product.tiers[product.tiers.length - 1].qty}+
             </p>
           )}
         </div>
 
         <div className="mt-8 rounded-md bg-paper p-5">
-          <p className="text-[15px] font-semibold">{product.turnaround}</p>
-          <ul className="mt-3 flex flex-col gap-2 text-[14px]">
+          <p className="text-[16px] font-semibold">{product.turnaround}</p>
+          <ul className="mt-3 flex flex-col gap-2 text-[15px]">
             {delivery.map((d) => (
               <li key={d.label} className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <span>
@@ -295,7 +295,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
           />
 
           <fieldset>
-            <legend className="mb-3 text-[16px] font-semibold">Quantity</legend>
+            <legend className="mb-3 text-[17px] font-semibold">Quantity</legend>
             <div className="flex flex-wrap gap-2.5">
               {product.tiers.map((t) => (
                 <button
@@ -310,12 +310,12 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
                     qty === t.qty ? "border-ink bg-ink text-white" : "border-line hover:border-ink/40"
                   }`}
                 >
-                  <span className="text-[15px] font-semibold">{t.qty.toLocaleString("en-GH")}</span>
-                  {t.discount > 0 && <span className="text-[12px] opacity-75">Save {Math.round(t.discount * 100)}%</span>}
+                  <span className="text-[16px] font-semibold">{t.qty.toLocaleString("en-GH")}</span>
+                  {t.discount > 0 && <span className="text-[13px] opacity-75">Save {Math.round(t.discount * 100)}%</span>}
                 </button>
               ))}
             </div>
-            <label htmlFor={`${id}-qty`} className="mt-4 block text-[14px] text-graphite">
+            <label htmlFor={`${id}-qty`} className="mt-4 block text-[15px] text-graphite">
               Or enter a quantity (minimum {minQty.toLocaleString("en-GH")})
             </label>
             <input
@@ -329,7 +329,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
                 setQuantity(e.target.valueAsNumber);
                 setAdded(null);
               }}
-              className="mt-2 h-12 w-40 rounded-md border border-line px-4 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+              className="mt-2 h-12 w-40 rounded-md border border-line px-4 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
             />
           </fieldset>
         </div>
@@ -338,14 +338,14 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         <div className="mt-10 rounded-md border border-line p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[14px] text-graphite">
+              <p className="text-[15px] text-graphite">
                 {pluralise(qty, product.unitLabel)} at {formatCedi(each)} each
                 {tier.discount > 0 && <span className="font-semibold text-cyan-ink"> (save {Math.round(tier.discount * 100)}%)</span>}
               </p>
-              <p className="mt-1 font-display text-[1.9rem] font-semibold tracking-[-0.03em]">{formatCedi(total)}</p>
+              <p className="mt-1 font-display text-[1.9rem] font-semibold tracking-[-0.02em]">{formatCedi(total)}</p>
             </div>
             {nextTier && (
-              <p className="max-w-[22ch] text-right text-[13px] text-graphite">
+              <p className="max-w-[22ch] text-right text-[14px] text-graphite">
                 Order {nextTier.qty.toLocaleString("en-GH")}+ to save {Math.round(nextTier.discount * 100)}%
               </p>
             )}
@@ -354,7 +354,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             <button
               type="submit"
               value="buy"
-              className="flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+              className="flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
             >
               Buy now
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -364,7 +364,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             <button
               type="submit"
               value="cart"
-              className="flex h-13 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white text-[16px] font-semibold text-ink transition-[background-color,color,translate] hover:-translate-y-0.5 hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
+              className="flex h-13 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white text-[17px] font-semibold text-ink transition-[background-color,color,translate] hover:-translate-y-0.5 hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
             >
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -373,8 +373,8 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
               Add to cart
             </button>
           </div>
-          <p className="mt-3 text-center text-[14px] text-graphite">Buy just this item now, or add it to your cart and keep shopping.</p>
-          <p role="status" className="text-[14px] empty:hidden">
+          <p className="mt-3 text-center text-[15px] text-graphite">Buy just this item now, or add it to your cart and keep shopping.</p>
+          <p role="status" className="text-[15px] empty:hidden">
             {added && (
               <span className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-cyan/10 px-4 py-3">
                 <span className="font-semibold">{added}</span>

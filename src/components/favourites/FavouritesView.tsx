@@ -19,22 +19,22 @@ function FavouriteCard({ item }: FavouriteCardProps) {
         <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper p-[10%] transition-colors group-hover:border-ink/30">
           <ProductArt kind={item.art} color={item.color} />
         </div>
-        <p className="mt-4 text-[13px] text-graphite">{item.categoryName}</p>
-        <h2 className="mt-0.5 text-[16px] font-semibold group-hover:underline group-hover:underline-offset-4">{item.name}</h2>
-        <p className="mt-1 text-[15px] text-graphite">From {formatCedi(item.price)} each</p>
+        <p className="mt-4 text-[14px] text-graphite">{item.categoryName}</p>
+        <h2 className="mt-0.5 text-[17px] font-semibold group-hover:underline group-hover:underline-offset-4">{item.name}</h2>
+        <p className="mt-1 text-[16px] text-graphite">From {formatCedi(item.price)} each</p>
       </Link>
       <FavouriteButton item={item} className="absolute top-3 right-3" />
       <div className="mt-4 flex items-center gap-4">
         <Link
           href={item.href}
-          className={`inline-flex rounded-full bg-orange px-5 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
+          className={`inline-flex rounded-full bg-orange px-5 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
         >
           Choose options
         </Link>
         <button
           type="button"
           onClick={() => removeFavourite(item.id)}
-          className={`rounded-sm text-[14px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
+          className={`rounded-sm text-[15px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
         >
           Remove
         </button>
@@ -63,14 +63,14 @@ export default function FavouritesView() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">
+          <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">
             Favourites <span className="text-graphite">({pluralise(items.length, "product")})</span>
           </h1>
-          <p className="mt-2 text-[15px] text-graphite">
+          <p className="mt-2 text-[16px] text-graphite">
             {session ? "Saved on this device." : "Saved on this device. Sign in to keep them when you switch phones or computers."}
           </p>
         </div>
-        <Link href="/shop" className={`rounded-sm text-[15px] font-semibold text-cyan-ink underline-offset-4 hover:underline ${focus}`}>
+        <Link href="/shop" className={`rounded-sm text-[16px] font-semibold text-cyan-ink underline-offset-4 hover:underline ${focus}`}>
           Keep browsing
         </Link>
       </div>

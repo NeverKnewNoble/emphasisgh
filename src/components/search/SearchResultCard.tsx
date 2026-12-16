@@ -17,9 +17,9 @@ export default function SearchResultCard({ result }: SearchResultCardProps) {
           </div>
         </div>
         <div className="flex flex-1 flex-col px-4 pt-3 pb-4">
-          <h3 className="text-[15px] font-semibold leading-snug group-hover:underline group-hover:underline-offset-4">{result.name}</h3>
-          <p className="mt-0.5 truncate text-[13px] text-graphite">{result.groupName}</p>
-          <p className="mt-auto pt-3 text-[14px]">
+          <h3 className="text-[16px] font-semibold leading-snug group-hover:underline group-hover:underline-offset-4">{result.name}</h3>
+          <p className="mt-0.5 truncate text-[14px] text-graphite">{result.groupName}</p>
+          <p className="mt-auto pt-3 text-[15px]">
             From <span className="font-semibold">{formatCedi(result.price)}</span>
             <span className="text-graphite"> per {result.unitLabel}</span>
           </p>

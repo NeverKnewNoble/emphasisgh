@@ -24,12 +24,12 @@ export default function EmptyState({ art, title, body, actions, tone = "cyan", a
           className={
             compact
               ? "mt-5 text-[clamp(1.25rem,2vw,1.5rem)] font-bold tracking-[-0.02em]"
-              : "mt-6 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] font-semibold tracking-[-0.035em] text-balance"
+              : "mt-6 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] font-semibold tracking-[-0.02em] text-balance"
           }
         >
           {title}
         </Heading>
-        <div className={`mx-auto mt-3 max-w-[46ch] leading-relaxed text-ink/75 ${compact ? "text-[15px]" : "text-[17px]"}`}>{body}</div>
+        <div className={`mx-auto mt-3 max-w-[46ch] leading-relaxed text-ink/75 ${compact ? "text-[16px]" : "text-[18px]"}`}>{body}</div>
         {actions && <div className={`flex flex-wrap justify-center gap-3 ${compact ? "mt-6" : "mt-8"}`}>{actions}</div>}
       </div>
       {children && <div className="mt-12">{children}</div>}

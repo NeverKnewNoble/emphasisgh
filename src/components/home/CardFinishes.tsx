@@ -86,17 +86,17 @@ export default function CardFinishes() {
           <div>
             <h2
               id="finishes-title"
-              className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]"
+              className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.02em]"
             >
               Business cards by finish
             </h2>
-            <p className="mt-2 text-[16px] text-graphite">
+            <p className="mt-2 text-[17px] text-graphite">
               Every finish is 30% off until 8 December. Prices are for 100 cards.
             </p>
           </div>
           <Link
             href="/shop/business-cards"
-            className="text-[15px] font-semibold text-cyan-ink underline-offset-4 hover:underline focus-visible:underline outline-none"
+            className="text-[16px] font-semibold text-cyan-ink underline-offset-4 hover:underline focus-visible:underline outline-none"
           >
             See all business cards
           </Link>
@@ -117,17 +117,17 @@ export default function CardFinishes() {
                   <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper transition-colors group-hover:border-ink/30">
                     <CardRender f={f} />
                   </div>
-                  <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">
+                  <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">
                     {f.name}
                   </h3>
-                  <p className="mt-0.5 text-[14px] text-graphite">{f.detail}</p>
-                  <p className="mt-2.5 text-[16px]">
+                  <p className="mt-0.5 text-[15px] text-graphite">{f.detail}</p>
+                  <p className="mt-2.5 text-[17px]">
                     <span className="sr-only">Was </span>
                     <s className="text-graphite">{formatCedi(f.was)}</s>{" "}
                     <span className="sr-only">now </span>
                     <span className="font-semibold">{formatCedi(now)}</span>
                   </p>
-                  <p className="mt-1 text-[14px] font-semibold text-cyan-ink">
+                  <p className="mt-1 text-[15px] font-semibold text-cyan-ink">
                     You save {formatCedi(f.was - now)}
                   </p>
                 </Link>

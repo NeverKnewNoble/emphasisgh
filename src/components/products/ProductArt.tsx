@@ -19,7 +19,7 @@ import type { CapProps, ColorProps, HoodieProps, MarkProps, PrintProps, ProductA
 import { isLight } from "@/utils/color";
 
 const LOGO = "/brand/emfarsis-wordmark.svg";
-const DISPLAY = "var(--font-unbounded)";
+const DISPLAY = "var(--font-sharp-sans)";
 const SHADE = "rgba(0,0,0,0.12)";
 const FLOOR = "rgba(17,17,17,0.12)";
 

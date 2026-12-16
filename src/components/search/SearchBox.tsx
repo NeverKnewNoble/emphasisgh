@@ -21,11 +21,11 @@ export default function SearchBox({ query }: SearchBoxProps) {
           // only when there's nothing typed yet, so a results page doesn't jump the screen reader
           autoFocus={!query}
           placeholder="Business cards, banners, T-shirts…"
-          className="h-15 w-full rounded-full bg-transparent pl-14 pr-32 text-[17px] text-ink placeholder:text-graphite/80 outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="h-15 w-full rounded-full bg-transparent pl-14 pr-32 text-[18px] text-ink placeholder:text-graphite/80 outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         <button
           type="submit"
-          className={`absolute right-2 h-11 rounded-full bg-orange px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
+          className={`absolute right-2 h-11 rounded-full bg-orange px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] ${focus}`}
         >
           Search
         </button>

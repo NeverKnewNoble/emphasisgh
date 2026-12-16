@@ -8,7 +8,7 @@ import { pluralise, slugify } from "@/utils/format";
 import { focus, ghostButton, primaryButton } from "@/utils/ui";
 
 const input =
-  "h-11 w-full rounded-md border border-line bg-white px-3 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
+  "h-11 w-full rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
 
 let nextKey = 0;
 const newSection = (): SectionDraft => ({ key: `new-${nextKey++}`, slug: "", name: "", productCount: 0 });
@@ -71,7 +71,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="min-w-0">
-          <label htmlFor={`${id}-name`} className="mb-1.5 block text-[14px] font-semibold">
+          <label htmlFor={`${id}-name`} className="mb-1.5 block text-[15px] font-semibold">
             Name
           </label>
           <input
@@ -85,17 +85,17 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
             className={input}
           />
           {errors.name ? (
-            <p id={`${id}-name-error`} className="mt-1.5 text-[13px] font-semibold text-[#c8102e]">
+            <p id={`${id}-name-error`} className="mt-1.5 text-[14px] font-semibold text-[#c8102e]">
               {errors.name}
             </p>
           ) : (
-            <p id={`${id}-name-hint`} className="mt-1.5 truncate text-[13px] text-graphite">
+            <p id={`${id}-name-hint`} className="mt-1.5 truncate text-[14px] text-graphite">
               /shop/{category?.slug ?? (slugify(name) || "…")}
             </p>
           )}
         </div>
         <div className="min-w-0">
-          <label htmlFor={`${id}-intro`} className="mb-1.5 block text-[14px] font-semibold">
+          <label htmlFor={`${id}-intro`} className="mb-1.5 block text-[15px] font-semibold">
             Introduction <span className="font-normal text-graphite">(optional)</span>
           </label>
           <textarea
@@ -104,7 +104,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
             value={intro}
             onChange={(e) => setIntro(e.target.value)}
             placeholder="Boxes, bags and labels with your brand on them."
-            className="w-full rounded-md border border-line px-3 py-2.5 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30"
+            className="w-full rounded-md border border-line px-3 py-2.5 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30"
           />
         </div>
       </div>
@@ -124,8 +124,8 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
       />
 
       <fieldset className="min-w-0" aria-describedby={`${id}-sections-hint`}>
-        <legend className="text-[14px] font-semibold">Sections</legend>
-        <p id={`${id}-sections-hint`} className="mt-0.5 text-[13px] text-graphite">
+        <legend className="text-[15px] font-semibold">Sections</legend>
+        <p id={`${id}-sections-hint`} className="mt-0.5 text-[14px] text-graphite">
           Groups of products on the category page, like Boxes and Bags. Leave a row empty to skip it.
         </p>
 
@@ -153,7 +153,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
               {/* same width either way, so every input lines up */}
               <div className="flex w-24 shrink-0 justify-end">
                 {s.productCount > 0 ? (
-                  <span className="text-[13px] text-graphite" title="Move its products to another section before removing it">
+                  <span className="text-[14px] text-graphite" title="Move its products to another section before removing it">
                     {pluralise(s.productCount, "product")}
                   </span>
                 ) : (
@@ -173,11 +173,11 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
             </li>
           ))}
         </ol>
-        {errors.sections && <p className="mt-2 text-[13px] font-semibold text-[#c8102e]">{errors.sections}</p>}
+        {errors.sections && <p className="mt-2 text-[14px] font-semibold text-[#c8102e]">{errors.sections}</p>}
         <button
           type="button"
           onClick={() => addSection()}
-          className={`mt-3 inline-flex items-center gap-1.5 rounded-sm text-[14px] font-semibold text-cyan-ink hover:underline hover:underline-offset-4 ${focus}`}
+          className={`mt-3 inline-flex items-center gap-1.5 rounded-sm text-[15px] font-semibold text-cyan-ink hover:underline hover:underline-offset-4 ${focus}`}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
             <path d="M12 5v14M5 12h14" />

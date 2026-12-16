@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import { Manrope, Unbounded } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-});
-
-const unbounded = Unbounded({
-  variable: "--font-unbounded",
-  subsets: ["latin"],
+/* EMFARSIS brand font, supplied by the client. Used for body text and headings. */
+const sharpSans = localFont({
+  variable: "--font-sharp-sans",
+  src: [
+    { path: "./fonts/sharp-sans-regular.otf", weight: "400", style: "normal" },
+    { path: "./fonts/sharp-sans-medium.otf", weight: "500", style: "normal" },
+    { path: "./fonts/sharp-sans-bold.otf", weight: "700", style: "normal" },
+  ],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -20,10 +21,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${manrope.variable} ${unbounded.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${sharpSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

@@ -16,9 +16,9 @@ import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
 import PageHeader from "./PageHeader";
 
 const input =
-  "h-11 w-full rounded-md border border-line bg-white px-3 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
+  "h-11 w-full rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
 const panel = "rounded-md bg-white ring-1 ring-line";
-const legend = "text-[16px] font-bold";
+const legend = "text-[17px] font-bold";
 
 /* a photo as chosen (kept so it can be refitted) and fitted to the standard size */
 interface Photo {
@@ -105,7 +105,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
 
   const fieldError = (key: string) =>
     errors[key] ? (
-      <p id={`${id}-${key}-error`} className="mt-1.5 text-[13px] font-semibold text-[#c8102e]">
+      <p id={`${id}-${key}-error`} className="mt-1.5 text-[14px] font-semibold text-[#c8102e]">
         {errors[key]}
       </p>
     ) : null;
@@ -125,7 +125,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
         }
       />
 
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[15px] font-semibold text-cyan-ink empty:hidden">
+      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
         {message}
       </p>
 
@@ -136,7 +136,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
             <legend className={`${legend} float-left mb-4 w-full`}>Details</legend>
             <div className="clear-both flex flex-col gap-4">
               <div>
-                <label htmlFor={`${id}-name`} className="mb-1.5 block text-[14px] font-semibold">
+                <label htmlFor={`${id}-name`} className="mb-1.5 block text-[15px] font-semibold">
                   Product name
                 </label>
                 <input
@@ -153,11 +153,11 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 {fieldError("name")}
               </div>
               <div>
-                <label htmlFor={`${id}-slug`} className="mb-1.5 block text-[14px] font-semibold">
+                <label htmlFor={`${id}-slug`} className="mb-1.5 block text-[15px] font-semibold">
                   Web address
                 </label>
                 <div className="flex">
-                  <span aria-hidden className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3 text-[14px] whitespace-nowrap text-graphite">
+                  <span aria-hidden className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3 text-[15px] whitespace-nowrap text-graphite">
                     /shop/{categorySlug}/
                   </span>
                   <input
@@ -175,7 +175,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 {fieldError("slug")}
               </div>
               <div>
-                <label htmlFor={`${id}-description`} className="mb-1.5 block text-[14px] font-semibold">
+                <label htmlFor={`${id}-description`} className="mb-1.5 block text-[15px] font-semibold">
                   Description
                 </label>
                 <textarea
@@ -183,12 +183,12 @@ export default function ProductEditor({ product, categories, variations: sampleV
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-md border border-line px-3 py-2.5 text-[15px] leading-relaxed outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                  className="w-full rounded-md border border-line px-3 py-2.5 text-[16px] leading-relaxed outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor={`${id}-category`} className="mb-1.5 block text-[14px] font-semibold">
+                  <label htmlFor={`${id}-category`} className="mb-1.5 block text-[15px] font-semibold">
                     Category
                   </label>
                   <select
@@ -208,7 +208,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                   </select>
                 </div>
                 <div>
-                  <label htmlFor={`${id}-group`} className="mb-1.5 block text-[14px] font-semibold">
+                  <label htmlFor={`${id}-group`} className="mb-1.5 block text-[15px] font-semibold">
                     Section
                   </label>
                   <select id={`${id}-group`} value={group} onChange={(e) => setGroup(e.target.value)} className={input}>
@@ -226,13 +226,13 @@ export default function ProductEditor({ product, categories, variations: sampleV
           {/* Photos */}
           <fieldset className={`${panel} min-w-0 px-5 pt-4 pb-5`}>
             <legend className={`${legend} float-left mb-1 w-full`}>Photos</legend>
-            <p className="clear-both mb-4 text-[14px] text-graphite">
+            <p className="clear-both mb-4 text-[15px] text-graphite">
               The first photo is the main one in the shop. Upload any size: every photo is fitted to the size below, so they all line up.
             </p>
 
             <div className="mb-5 grid gap-4 rounded-md bg-paper p-4 sm:grid-cols-2">
               <div>
-                <label htmlFor={`${id}-shape`} className="mb-1.5 block text-[14px] font-semibold">
+                <label htmlFor={`${id}-shape`} className="mb-1.5 block text-[15px] font-semibold">
                   Photo size
                 </label>
                 <select
@@ -249,10 +249,10 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 </select>
               </div>
               <fieldset>
-                <legend className="mb-1.5 text-[14px] font-semibold">How photos fit</legend>
+                <legend className="mb-1.5 text-[15px] font-semibold">How photos fit</legend>
                 <div className="flex flex-col gap-1.5">
                   {(Object.keys(FIT_LABELS) as PhotoFit[]).map((f) => (
-                    <label key={f} className="flex cursor-pointer items-start gap-2 text-[14px]">
+                    <label key={f} className="flex cursor-pointer items-start gap-2 text-[15px]">
                       <input
                         type="radio"
                         name={`${id}-fit`}
@@ -262,33 +262,33 @@ export default function ProductEditor({ product, categories, variations: sampleV
                       />
                       <span>
                         <span className="font-semibold">{FIT_LABELS[f].label}</span>
-                        <span className="block text-[13px] text-graphite">{FIT_LABELS[f].detail}</span>
+                        <span className="block text-[14px] text-graphite">{FIT_LABELS[f].detail}</span>
                       </span>
                     </label>
                   ))}
                 </div>
               </fieldset>
-              <p className="text-[13px] text-graphite sm:col-span-2">This is the default for every product. Photos already added here are refitted when you change it.</p>
+              <p className="text-[14px] text-graphite sm:col-span-2">This is the default for every product. Photos already added here are refitted when you change it.</p>
             </div>
 
-            {photoError && <p role="alert" className="mb-3 text-[13px] font-semibold text-[#c8102e]">{photoError}</p>}
+            {photoError && <p role="alert" className="mb-3 text-[14px] font-semibold text-[#c8102e]">{photoError}</p>}
             <p role="status" className="sr-only">{fitting ? "Fitting photos" : ""}</p>
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5" style={{ ["--photo-ratio" as string]: `${size.width} / ${size.height}` }}>
               {!isNew && photos.length === 0 && (
                 <li className="relative aspect-(--photo-ratio) rounded-md bg-paper p-2 ring-1 ring-line">
                   <ProductArt kind={product.art} color={product.color} />
-                  <span className="absolute bottom-1.5 left-1.5 rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold">Current</span>
+                  <span className="absolute bottom-1.5 left-1.5 rounded bg-white px-1.5 py-0.5 text-[12px] font-semibold">Current</span>
                 </li>
               )}
               {photos.map((p, i) => (
                 <li key={p.id} className="relative aspect-(--photo-ratio) overflow-hidden rounded-md bg-paper ring-1 ring-line">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local previews of files not uploaded yet */}
                   <img src={p.url} alt={p.name} className="h-full w-full object-cover" />
-                  {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold">Main</span>}
+                  {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded bg-white px-1.5 py-0.5 text-[12px] font-semibold">Main</span>}
                   <button
                     type="button"
                     onClick={() => setPhotos((ps) => ps.filter((x) => x.id !== p.id))}
-                    className={`absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-white text-[15px] shadow ${focus}`}
+                    className={`absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-white text-[16px] shadow ${focus}`}
                   >
                     <span aria-hidden>×</span>
                     <span className="sr-only">Remove {p.name}</span>
@@ -298,9 +298,9 @@ export default function ProductEditor({ product, categories, variations: sampleV
               <li>
                 <label
                   htmlFor={`${id}-photos`}
-                  className="flex aspect-(--photo-ratio) cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line text-center text-[13px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink has-focus-visible:border-cyan"
+                  className="flex aspect-(--photo-ratio) cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line text-center text-[14px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink has-focus-visible:border-cyan"
                 >
-                  <span aria-hidden className="text-[24px] leading-none">+</span>
+                  <span aria-hidden className="text-[25px] leading-none">+</span>
                   {fitting ? "Fitting…" : "Add photos"}
                   <input
                     id={`${id}-photos`}
@@ -324,11 +324,11 @@ export default function ProductEditor({ product, categories, variations: sampleV
             <legend className={`${legend} float-left mb-4 w-full`}>Price</legend>
             <div className="clear-both grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor={`${id}-price`} className="mb-1.5 block text-[14px] font-semibold">
+                <label htmlFor={`${id}-price`} className="mb-1.5 block text-[15px] font-semibold">
                   Price for one unit
                 </label>
                 <div className="flex">
-                  <span aria-hidden className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3 text-[14px] text-graphite">
+                  <span aria-hidden className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3 text-[15px] text-graphite">
                     GH₵
                   </span>
                   <input
@@ -344,7 +344,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 {fieldError("price")}
               </div>
               <div>
-                <label htmlFor={`${id}-unit`} className="mb-1.5 block text-[14px] font-semibold">
+                <label htmlFor={`${id}-unit`} className="mb-1.5 block text-[15px] font-semibold">
                   One unit is a
                 </label>
                 <input
@@ -360,10 +360,10 @@ export default function ProductEditor({ product, categories, variations: sampleV
               </div>
             </div>
 
-            <h3 className="mt-6 text-[15px] font-semibold">Bulk discounts</h3>
-            <p className="mt-0.5 text-[14px] text-graphite">Lower the price per unit when customers order more.</p>
-            <table className="mt-3 w-full text-[14px]">
-              <thead className="text-left text-[13px] text-graphite">
+            <h3 className="mt-6 text-[16px] font-semibold">Bulk discounts</h3>
+            <p className="mt-0.5 text-[15px] text-graphite">Lower the price per unit when customers order more.</p>
+            <table className="mt-3 w-full text-[15px]">
+              <thead className="text-left text-[14px] text-graphite">
                 <tr>
                   <th scope="col" className="pb-2 font-semibold">From quantity</th>
                   <th scope="col" className="pb-2 font-semibold">Discount</th>
@@ -402,7 +402,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                     <td className="py-1 pr-3 text-ink/80">{priceNumber > 0 ? formatCedi(Math.round(priceNumber * (1 - t.discount) * 100) / 100) : "–"}</td>
                     <td className="py-1 text-right">
                       {tiers.length > 1 && (
-                        <button type="button" onClick={() => setTiers((ts) => ts.filter((_, j) => j !== i))} className={`rounded-sm text-[14px] font-semibold text-graphite hover:text-ink ${focus}`}>
+                        <button type="button" onClick={() => setTiers((ts) => ts.filter((_, j) => j !== i))} className={`rounded-sm text-[15px] font-semibold text-graphite hover:text-ink ${focus}`}>
                           Remove<span className="sr-only"> discount {i + 1}</span>
                         </button>
                       )}
@@ -414,7 +414,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
             <button
               type="button"
               onClick={() => setTiers((ts) => [...ts, { qty: (ts[ts.length - 1]?.qty ?? 0) * 2 || 10, discount: Math.min(0.9, (ts[ts.length - 1]?.discount ?? 0) + 0.05) }])}
-              className={`mt-3 text-[14px] ${textLink}`}
+              className={`mt-3 text-[15px] ${textLink}`}
             >
               Add a discount
             </button>
@@ -423,7 +423,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
           {/* Variations */}
           <fieldset className={`${panel} min-w-0 px-5 pt-4 pb-5`}>
             <legend className={`${legend} float-left mb-1 w-full`}>Variations</legend>
-            <p className="clear-both mb-4 text-[14px] text-graphite">
+            <p className="clear-both mb-4 text-[15px] text-graphite">
               The choices customers make on the product page.{" "}
               <Link href="/admin/variations" className={textLink}>
                 Manage variations
@@ -440,8 +440,8 @@ export default function ProductEditor({ product, categories, variations: sampleV
                       className="mt-0.5 size-4.5 shrink-0 accent-ink"
                     />
                     <span className="min-w-0">
-                      <span className="block text-[15px] font-semibold">{v.name}</span>
-                      <span className="block truncate text-[13px] text-graphite">{v.choices.map((c) => c.label).join(", ")}</span>
+                      <span className="block text-[16px] font-semibold">{v.name}</span>
+                      <span className="block truncate text-[14px] text-graphite">{v.choices.map((c) => c.label).join(", ")}</span>
                     </span>
                   </label>
                 </li>
@@ -464,8 +464,8 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 <label key={value} className="flex cursor-pointer gap-3 rounded-md px-3.5 py-3 ring-1 ring-line has-checked:ring-2 has-checked:ring-ink">
                   <input type="radio" name="status" checked={status === value} onChange={() => setStatus(value)} className="mt-1 size-4 accent-ink" />
                   <span>
-                    <span className="block text-[15px] font-semibold">{label}</span>
-                    <span className="block text-[13px] text-graphite">{hint}</span>
+                    <span className="block text-[16px] font-semibold">{label}</span>
+                    <span className="block text-[14px] text-graphite">{hint}</span>
                   </span>
                 </label>
               ))}
@@ -473,7 +473,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
           </fieldset>
 
           <section aria-label="Shop preview" className={`${panel} p-5`}>
-            <p className="text-[13px] font-semibold text-graphite">How it looks in the shop</p>
+            <p className="text-[14px] font-semibold text-graphite">How it looks in the shop</p>
             <div className={`mt-3 overflow-hidden rounded-md bg-paper ${photos[0] ? "" : "p-[12%]"}`} style={{ aspectRatio: `${size.width} / ${size.height}` }}>
               {photos[0] ? (
                 // eslint-disable-next-line @next/next/no-img-element -- local preview
@@ -482,8 +482,8 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 <ProductArt kind={product?.art ?? "promo-items"} color={product?.color} />
               )}
             </div>
-            <p className="mt-3 text-[16px] font-semibold">{name || "Product name"}</p>
-            <p className="text-[14px] text-graphite">
+            <p className="mt-3 text-[17px] font-semibold">{name || "Product name"}</p>
+            <p className="text-[15px] text-graphite">
               {priceNumber > 0 ? `From ${formatCedi(priceNumber)} each` : "Add a price"}
               {best && best.discount > 0 && priceNumber > 0 && `, ${formatCedi(Math.round(priceNumber * (1 - best.discount) * 100) / 100)} from ${best.qty}`}
             </p>
@@ -495,20 +495,20 @@ export default function ProductEditor({ product, categories, variations: sampleV
             </button>
             {!isNew &&
               (confirmDelete ? (
-                <div className="rounded-md bg-white p-4 text-[14px] ring-1 ring-[#c8102e]/40">
+                <div className="rounded-md bg-white p-4 text-[15px] ring-1 ring-[#c8102e]/40">
                   <p className="font-semibold">Delete {name}?</p>
                   <p className="mt-1 text-graphite">Customers won&rsquo;t be able to find or order it. Past orders keep their details.</p>
                   <div className="mt-3 flex gap-3">
                     <button type="button" onClick={() => router.push("/admin/products")} className={`rounded-full bg-[#c8102e] px-4 py-2 font-semibold text-white ${focus}`}>
                       Delete product
                     </button>
-                    <button type="button" onClick={() => setConfirmDelete(false)} autoFocus className={`${ghostButton} px-4 py-2 text-[14px]`}>
+                    <button type="button" onClick={() => setConfirmDelete(false)} autoFocus className={`${ghostButton} px-4 py-2 text-[15px]`}>
                       Keep it
                     </button>
                   </div>
                 </div>
               ) : (
-                <button type="button" onClick={() => setConfirmDelete(true)} className={`rounded-sm py-2 text-[14px] font-semibold text-[#c8102e] hover:underline ${focus}`}>
+                <button type="button" onClick={() => setConfirmDelete(true)} className={`rounded-sm py-2 text-[15px] font-semibold text-[#c8102e] hover:underline ${focus}`}>
                   Delete product
                 </button>
               ))}

@@ -71,11 +71,11 @@ function TrainingForm({ initial }: EditorProps<TrainingSession[]>) {
           return (
             <li key={s.id} className={`${adminPanel} overflow-hidden ${s.open ? "" : "opacity-70"}`}>
               <div className="flex flex-wrap items-center gap-3 border-b border-line bg-paper/60 px-4 py-2.5">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                <span className="min-w-0 flex-1 truncate text-[16px] font-semibold max-sm:basis-[calc(100%-2.5rem)]">
                   {s.title || "New course"}
                   {s.price > 0 && <span className="ml-2 font-normal text-graphite">{formatCedi(s.price)}</span>}
                 </span>
-                <label className="flex items-center gap-2 text-[14px] text-graphite">
+                <label className="flex items-center gap-2 text-[15px] text-graphite">
                   Taking applications
                   <Switch checked={s.open} onChange={(on) => update(s.id, { open: on })} label={`${s.title || "Course"} is taking applications`} />
                 </label>
@@ -182,9 +182,9 @@ function TrainingForm({ initial }: EditorProps<TrainingSession[]>) {
           setSessions((l) => [...l, blankSession()]);
           setMessage(null);
         }}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-line py-4 text-[15px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink"
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-line py-4 text-[16px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink"
       >
-        <span aria-hidden className="text-[20px] leading-none">+</span>
+        <span aria-hidden className="text-[21px] leading-none">+</span>
         Add a course
       </button>
 

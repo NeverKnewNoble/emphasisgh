@@ -7,20 +7,20 @@ import type { AuthFormProps, FieldProps, PasswordInputProps } from "@/types/auth
 import { nameFromEmail, signIn } from "@/utils/session";
 
 const input =
-  "h-12 w-full rounded-md border border-line bg-white px-4 text-[15px] text-ink placeholder:text-graphite/70 outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
+  "h-12 w-full rounded-md border border-line bg-white px-4 text-[16px] text-ink placeholder:text-graphite/70 outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
 
 function Field({ label, hint, htmlFor, aside, children }: FieldProps) {
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-4">
-        <label htmlFor={htmlFor} className="text-[14px] font-semibold">
+        <label htmlFor={htmlFor} className="text-[15px] font-semibold">
           {label}
         </label>
         {aside}
       </div>
       {children}
       {hint && (
-        <p id={`${htmlFor}-hint`} className="mt-2 text-[13px] text-graphite">
+        <p id={`${htmlFor}-hint`} className="mt-2 text-[14px] text-graphite">
           {hint}
         </p>
       )}
@@ -47,7 +47,7 @@ function PasswordInput({ id, autoComplete, describedBy }: PasswordInputProps) {
         onClick={() => setShown((s) => !s)}
         aria-pressed={shown}
         aria-label={shown ? "Hide password" : "Show password"}
-        className="absolute inset-y-1.5 right-1.5 rounded-sm px-3 text-[13px] font-semibold text-graphite transition-colors hover:text-ink outline-none focus-visible:outline-2 focus-visible:outline-cyan"
+        className="absolute inset-y-1.5 right-1.5 rounded-sm px-3 text-[14px] font-semibold text-graphite transition-colors hover:text-ink outline-none focus-visible:outline-2 focus-visible:outline-cyan"
       >
         {shown ? "Hide" : "Show"}
       </button>
@@ -77,10 +77,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.035em]">
+      <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
         {isLogin ? "Sign in" : "Create your account"}
       </h1>
-      <p className="mt-3 text-[16px] leading-relaxed text-graphite">
+      <p className="mt-3 text-[17px] leading-relaxed text-graphite">
         {isLogin
           ? "Track orders, reorder past prints and pick up saved designs where you left off."
           : "Save your designs, track every order and reorder in a couple of clicks."}
@@ -109,7 +109,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             <div className="flex">
               <span
                 aria-hidden
-                className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3.5 text-[15px] text-graphite"
+                className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3.5 text-[16px] text-graphite"
               >
                 +233
               </span>
@@ -135,7 +135,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           hint={isLogin ? undefined : "At least 8 characters."}
           aside={
             isLogin ? (
-              <Link href="/auth/forgot-password" className={`text-[14px] ${textLink}`}>
+              <Link href="/auth/forgot-password" className={`text-[15px] ${textLink}`}>
                 Forgot password?
               </Link>
             ) : undefined
@@ -149,12 +149,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
         </Field>
 
         {isLogin ? (
-          <label className="flex items-center gap-3 text-[15px]">
+          <label className="flex items-center gap-3 text-[16px]">
             <input type="checkbox" name="remember" className="size-4.5 accent-ink" />
             Keep me signed in
           </label>
         ) : (
-          <label className="flex items-start gap-3 text-[14px] leading-relaxed text-graphite">
+          <label className="flex items-start gap-3 text-[15px] leading-relaxed text-graphite">
             <input type="checkbox" name="terms" required className="mt-1 size-4.5 shrink-0 accent-ink" />
             <span>
               I agree to the{" "}
@@ -173,13 +173,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <button
           type="submit"
           disabled={busy}
-          className="mt-2 disabled:opacity-60 h-12 rounded-full bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
+          className="mt-2 disabled:opacity-60 h-12 rounded-full bg-ink text-[16px] font-semibold text-white transition-colors hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
         >
           {busy ? (isLogin ? "Signing in…" : "Creating account…") : isLogin ? "Sign in" : "Create account"}
         </button>
       </form>
 
-      <p className="mt-8 border-t border-line pt-6 text-[15px] text-graphite">
+      <p className="mt-8 border-t border-line pt-6 text-[16px] text-graphite">
         {isLogin ? "New to EMFARSIS? " : "Already have an account? "}
         <Link href={isLogin ? "/auth/sign-up" : "/auth/login"} className={textLink}>
           {isLogin ? "Create an account" : "Sign in"}

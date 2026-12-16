@@ -25,10 +25,10 @@ export function ContactDetails() {
   const { contact } = useSiteContent();
   return (
     <section aria-labelledby="details-title" className="reveal rounded-md border border-line p-6 shadow-[0_18px_40px_-30px_rgba(17,17,17,0.35)] sm:p-8">
-      <h2 id="details-title" className="font-display text-[22px] font-bold tracking-[-0.02em]">
+      <h2 id="details-title" className="font-display text-[23px] font-bold tracking-[-0.02em]">
         Contact details
       </h2>
-      <ul className="mt-6 flex flex-col gap-6 text-[15px]">
+      <ul className="mt-6 flex flex-col gap-6 text-[16px]">
         <li className="flex gap-4">
           <span className="mt-0.5 text-cyan-ink">
             <svg {...icon}>
@@ -91,7 +91,7 @@ export function ContactDetails() {
       </ul>
 
       <div className="mt-7 border-t border-line pt-6">
-        <p className="mb-3 text-[15px] font-semibold">Follow us</p>
+        <p className="mb-3 text-[16px] font-semibold">Follow us</p>
         <SocialIcons tone="light" />
       </div>
     </section>
@@ -114,7 +114,7 @@ export function ContactMap({ query, label, className = "aspect-[4/3] lg:aspect-[
         href={mapLinkUrl(query)}
         target="_blank"
         rel="noopener noreferrer"
-        className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-white px-3.5 py-2 text-[14px] font-semibold text-cyan-ink shadow-md transition-colors hover:bg-paper ${focus}`}
+        className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-white px-3.5 py-2 text-[15px] font-semibold text-cyan-ink shadow-md transition-colors hover:bg-paper ${focus}`}
       >
         Open in Maps
         <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">

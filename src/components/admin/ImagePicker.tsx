@@ -38,7 +38,7 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
 
   return (
     <div className="min-w-0">
-      <p className="mb-1.5 text-[14px] font-semibold">{label}</p>
+      <p className="mb-1.5 text-[15px] font-semibold">{label}</p>
       <div className="flex flex-wrap items-start gap-4">
         <div
           className="relative w-40 shrink-0 overflow-hidden rounded-md bg-paper ring-1 ring-line"
@@ -50,14 +50,14 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
           ) : (
             <div className="h-full w-full">{placeholder}</div>
           )}
-          {busy && <div className="absolute inset-0 grid place-items-center bg-white/70 text-[13px] font-semibold">Fitting…</div>}
+          {busy && <div className="absolute inset-0 grid place-items-center bg-white/70 text-[14px] font-semibold">Fitting…</div>}
         </div>
 
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2.5">
           <div className="flex flex-wrap gap-2">
             <label
               htmlFor={`${id}-file`}
-              className="inline-flex h-10 cursor-pointer items-center rounded-md border border-line bg-white px-3.5 text-[14px] font-semibold transition-colors hover:border-ink has-focus-visible:outline-2 has-focus-visible:outline-cyan"
+              className="inline-flex h-10 cursor-pointer items-center rounded-md border border-line bg-white px-3.5 text-[15px] font-semibold transition-colors hover:border-ink has-focus-visible:outline-2 has-focus-visible:outline-cyan"
             >
               {value ? "Replace picture" : "Upload picture"}
               <input id={`${id}-file`} type="file" accept="image/png,image/jpeg,image/webp" onChange={onFile} className="sr-only" aria-describedby={`${id}-hint`} />
@@ -69,13 +69,13 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
                   original.current = null;
                   onChange(undefined);
                 }}
-                className={`h-10 rounded-md px-3 text-[14px] font-semibold text-graphite hover:bg-paper hover:text-ink ${focus}`}
+                className={`h-10 rounded-md px-3 text-[15px] font-semibold text-graphite hover:bg-paper hover:text-ink ${focus}`}
               >
                 Remove
               </button>
             )}
           </div>
-          <p id={`${id}-hint`} className="text-[13px] text-graphite">
+          <p id={`${id}-hint`} className="text-[14px] text-graphite">
             {hint ?? "Any size works:"} fitted to {width} × {height} automatically.
           </p>
           <fieldset>
@@ -85,7 +85,7 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
                 <label
                   key={f}
                   title={FIT_LABELS[f].detail}
-                  className="cursor-pointer rounded px-2.5 py-1.5 text-[13px] font-semibold text-graphite transition-colors has-checked:bg-white has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-cyan"
+                  className="cursor-pointer rounded px-2.5 py-1.5 text-[14px] font-semibold text-graphite transition-colors has-checked:bg-white has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-cyan"
                 >
                   <input
                     type="radio"
@@ -103,7 +103,7 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
             </div>
           </fieldset>
           {error && (
-            <p role="alert" className="text-[13px] font-semibold text-[#c8102e]">
+            <p role="alert" className="text-[14px] font-semibold text-[#c8102e]">
               {error}
             </p>
           )}

@@ -12,7 +12,7 @@ import { PaymentBadge, StatusBadge } from "./Badges";
 import PageHeader from "./PageHeader";
 
 const panel = "rounded-md bg-white ring-1 ring-line";
-const panelTitle = "border-b border-line px-5 py-4 text-[16px] font-bold";
+const panelTitle = "border-b border-line px-5 py-4 text-[17px] font-bold";
 
 /* The next step in the agreed workflow, offered as a one-click button */
 const NEXT: Partial<Record<AdminOrderStatus, AdminOrderStatus>> = { new: "proof", proof: "printing", printing: "ready", ready: "completed" };
@@ -70,7 +70,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
         }
       />
 
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[15px] font-semibold text-cyan-ink empty:hidden">
+      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
         {message}
       </p>
 
@@ -78,8 +78,8 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
         <div className="flex min-w-0 flex-col gap-6">
           {order.customerNote && (
             <div className="rounded-md bg-orange/[0.08] px-5 py-4">
-              <p className="text-[13px] font-semibold text-orange">Note from the customer</p>
-              <p className="mt-1 text-[15px] leading-relaxed">{order.customerNote}</p>
+              <p className="text-[14px] font-semibold text-orange">Note from the customer</p>
+              <p className="mt-1 text-[16px] leading-relaxed">{order.customerNote}</p>
             </div>
           )}
 
@@ -94,10 +94,10 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                     <ProductArt kind={l.art} color={l.color} />
                   </div>
                   <div className="min-w-0">
-                    <Link href={`/admin/products/${l.productId}`} className={`text-[15px] font-semibold hover:underline hover:underline-offset-4 ${focus}`}>
+                    <Link href={`/admin/products/${l.productId}`} className={`text-[16px] font-semibold hover:underline hover:underline-offset-4 ${focus}`}>
                       {l.product}
                     </Link>
-                    <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[14px]">
+                    <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[15px]">
                       {l.options.map((o) => (
                         <div key={o.label} className="contents">
                           <dt className="text-graphite">{o.label}</dt>
@@ -106,8 +106,8 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                       ))}
                     </dl>
                   </div>
-                  <div className="col-start-2 text-[14px] sm:col-start-3 sm:text-right">
-                    <p className="text-[15px] font-semibold">{formatCedi(adminLineTotal(l))}</p>
+                  <div className="col-start-2 text-[15px] sm:col-start-3 sm:text-right">
+                    <p className="text-[16px] font-semibold">{formatCedi(adminLineTotal(l))}</p>
                     <p className="text-graphite">
                       {pluralise(l.quantity, l.unitLabel)} at {formatCedi(l.unitPrice)}
                     </p>
@@ -115,7 +115,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                 </li>
               ))}
             </ul>
-            <dl className="flex flex-col gap-2 border-t border-line px-5 py-4 text-[15px]">
+            <dl className="flex flex-col gap-2 border-t border-line px-5 py-4 text-[16px]">
               <div className="flex justify-between">
                 <dt className="text-graphite">Subtotal</dt>
                 <dd>{formatCedi(adminSubtotal(order))}</dd>
@@ -124,7 +124,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                 <dt className="text-graphite">{order.fulfilment === "pickup" ? "Pickup" : "Delivery"}</dt>
                 <dd>{order.delivery ? formatCedi(order.delivery) : "Free"}</dd>
               </div>
-              <div className="flex justify-between border-t border-line pt-2 text-[16px] font-bold">
+              <div className="flex justify-between border-t border-line pt-2 text-[17px] font-bold">
                 <dt>Total</dt>
                 <dd>{formatCedi(adminTotal(order))}</dd>
               </div>
@@ -143,11 +143,11 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                     <span className="absolute top-5 bottom-[-0.25rem] w-px bg-line group-last:hidden" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[15px] font-semibold">{STATUS_LABELS[e.status]}</p>
-                    <p className="text-[13px] text-graphite">
+                    <p className="text-[16px] font-semibold">{STATUS_LABELS[e.status]}</p>
+                    <p className="text-[14px] text-graphite">
                       {formatDateTime(e.at)}, by {e.by}
                     </p>
-                    {e.note && <p className="mt-1 text-[14px] text-ink/80">{e.note}</p>}
+                    {e.note && <p className="mt-1 text-[15px] text-ink/80">{e.note}</p>}
                   </div>
                 </li>
               ))}
@@ -173,14 +173,14 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                   updateStatus(nextStatus);
                 }}
               >
-                <label htmlFor={`${id}-select`} className="text-[14px] font-semibold">
+                <label htmlFor={`${id}-select`} className="text-[15px] font-semibold">
                   Set status
                 </label>
                 <select
                   id={`${id}-select`}
                   value={nextStatus}
                   onChange={(e) => setNextStatus(e.target.value as AdminOrderStatus)}
-                  className="h-11 rounded-md border border-line bg-white px-3 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                  className="h-11 rounded-md border border-line bg-white px-3 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 >
                   {ADMIN_STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -189,7 +189,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                     </option>
                   ))}
                 </select>
-                <label htmlFor={`${id}-note`} className="text-[14px] font-semibold">
+                <label htmlFor={`${id}-note`} className="text-[15px] font-semibold">
                   Note <span className="font-normal text-graphite">(optional, staff only)</span>
                 </label>
                 <textarea
@@ -197,7 +197,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                   rows={3}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="rounded-md border border-line px-3 py-2.5 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                  className="rounded-md border border-line px-3 py-2.5 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 />
                 <button type="submit" className={ghostButton}>
                   Save update
@@ -210,7 +210,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
             <h2 id={`${id}-payment`} className={panelTitle}>
               Payment
             </h2>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-5 py-4 text-[15px]">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-5 py-4 text-[16px]">
               <dt className="text-graphite">Status</dt>
               <dd>
                 <PaymentBadge status={order.payment.status} />
@@ -228,11 +228,11 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                   href={waLink(order.customer.phone, `Hello ${order.customer.name.split(" ")[0]}, this is EMFARSIS about order ${order.id}. Your payment of ${formatCedi(adminTotal(order))} hasn't come through yet. Could you try again?`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${ghostButton} px-4 py-2 text-[14px]`}
+                  className={`${ghostButton} px-4 py-2 text-[15px]`}
                 >
                   Send a reminder
                 </a>
-                <button type="button" onClick={markPaid} className={`${ghostButton} px-4 py-2 text-[14px]`}>
+                <button type="button" onClick={markPaid} className={`${ghostButton} px-4 py-2 text-[15px]`}>
                   Record payment
                 </button>
               </div>
@@ -243,7 +243,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
             <h2 id={`${id}-customer`} className={panelTitle}>
               Customer
             </h2>
-            <div className="flex flex-col gap-1.5 px-5 py-4 text-[15px]">
+            <div className="flex flex-col gap-1.5 px-5 py-4 text-[16px]">
               <p className="font-semibold">{order.customer.name}</p>
               <a href={`mailto:${order.customer.email}`} className={`break-all ${textLink}`}>
                 {order.customer.email}
@@ -261,7 +261,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
             <h2 id={`${id}-fulfilment`} className={panelTitle}>
               {order.fulfilment === "pickup" ? "Pickup" : "Delivery"}
             </h2>
-            <p className="px-5 py-4 text-[15px] leading-relaxed">
+            <p className="px-5 py-4 text-[16px] leading-relaxed">
               {order.fulfilment === "pickup" ? "Customer collects from the studio in Accra." : order.address}
             </p>
           </section>

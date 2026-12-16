@@ -28,7 +28,7 @@ export function Tee({ fill, print, x, rotate = 0, scale = 1 }: TeeProps) {
           x="100"
           y="112"
           textAnchor="middle"
-          fontFamily="var(--font-unbounded)"
+          fontFamily="var(--font-sharp-sans)"
           fontWeight="700"
           fontSize="15"
           fill="#ffffff"
@@ -61,7 +61,7 @@ export function Mug({ x, y, body, scale = 1, children }: MugProps) {
 /* ---------- Square product scenes (viewBox 0 0 200 200) ---------- */
 
 const LOGO = "/brand/emfarsis-wordmark.svg";
-const DISPLAY = "var(--font-unbounded)";
+const DISPLAY = "var(--font-sharp-sans)";
 const SHADOW = "rgba(0,0,0,0.28)";
 
 function Scene({ children }: SceneProps) {

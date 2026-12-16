@@ -52,8 +52,8 @@ export default function DesignUpload({ files, onChange, title, hint }: DesignUpl
 
   return (
     <fieldset>
-      <legend className="mb-1 text-[16px] font-semibold">{title}</legend>
-      <p id={`${id}-hint`} className="mb-3 text-[14px] leading-relaxed text-graphite">
+      <legend className="mb-1 text-[17px] font-semibold">{title}</legend>
+      <p id={`${id}-hint`} className="mb-3 text-[15px] leading-relaxed text-graphite">
         {hint}
       </p>
 
@@ -92,15 +92,15 @@ export default function DesignUpload({ files, onChange, title, hint }: DesignUpl
             <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
           </svg>
         </span>
-        <span className="text-[15px] font-semibold">
+        <span className="text-[16px] font-semibold">
           <span className="text-cyan-ink underline underline-offset-4">Choose files</span> or drop them here
         </span>
-        <span className="text-[14px] text-graphite">
+        <span className="text-[15px] text-graphite">
           Photos, logos, videos or PDFs. Up to {MAX_FILES} files, {MAX_IMAGE_MB} MB each ({MAX_VIDEO_MB} MB for videos)
         </span>
       </button>
 
-      <p id={`${id}-status`} role="status" className="empty:hidden mt-2 text-[14px] font-semibold text-orange">
+      <p id={`${id}-status`} role="status" className="empty:hidden mt-2 text-[15px] font-semibold text-orange">
         {error}
       </p>
 
@@ -118,7 +118,7 @@ export default function DesignUpload({ files, onChange, title, hint }: DesignUpl
                     </video>
                   )}
                   {kind === "file" && (
-                    <span className="grid h-full place-items-center font-display text-[18px] font-bold text-graphite">
+                    <span className="grid h-full place-items-center font-display text-[19px] font-bold text-graphite">
                       {f.file.name.split(".").pop()?.toUpperCase()}
                     </span>
                   )}
@@ -133,10 +133,10 @@ export default function DesignUpload({ files, onChange, title, hint }: DesignUpl
                     </svg>
                   </button>
                 </div>
-                <p className="truncate px-3 pt-2 text-[14px] font-semibold" title={f.file.name}>
+                <p className="truncate px-3 pt-2 text-[15px] font-semibold" title={f.file.name}>
                   {f.file.name}
                 </p>
-                <p className="px-3 pb-2.5 text-[13px] text-graphite">
+                <p className="px-3 pb-2.5 text-[14px] text-graphite">
                   {kind === "video" ? "Video" : kind === "image" ? "Picture" : "File"}, {sizeLabel(f.file.size)}
                 </p>
               </li>

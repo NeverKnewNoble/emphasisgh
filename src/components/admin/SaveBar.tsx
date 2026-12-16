@@ -15,11 +15,11 @@ export default function SaveBar({ dirty, message, onDiscard, onReset }: SaveBarP
           Discard
         </button>
       )}
-      <p role="status" className="text-[14px] font-semibold text-cyan-ink">
+      <p role="status" className="text-[15px] font-semibold text-cyan-ink">
         {message}
       </p>
       {onReset && (
-        <button type="button" onClick={onReset} className="ml-auto rounded-sm text-[14px] font-semibold text-graphite underline-offset-4 hover:text-ink hover:underline">
+        <button type="button" onClick={onReset} className="ml-auto rounded-sm text-[15px] font-semibold text-graphite underline-offset-4 hover:text-ink hover:underline">
           Restore the original content
         </button>
       )}

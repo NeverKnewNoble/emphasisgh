@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
           </Link>
           <Link
             href="/"
-            className="rounded-sm text-[14px] font-medium text-graphite transition-colors hover:text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+            className="rounded-sm text-[15px] font-medium text-graphite transition-colors hover:text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
           >
             Back to shop
           </Link>
@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
           <div className="w-full max-w-[26rem]">{children}</div>
         </main>
 
-        <p className="text-[13px] text-graphite">
+        <p className="text-[14px] text-graphite">
           Need help? Call or WhatsApp{" "}
           <a href={CONTACT.phoneHref} className="font-semibold text-ink underline-offset-4 hover:underline">
             {CONTACT.phone}
@@ -37,7 +37,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
 
       <aside aria-hidden className="relative hidden overflow-hidden bg-cyan lg:block">
         <div className="absolute inset-x-12 top-12 z-10 xl:inset-x-16 xl:top-16">
-          <p className="max-w-[16ch] font-display text-[clamp(1.8rem,2.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-ink">
+          <p className="max-w-[16ch] font-display text-[clamp(1.8rem,2.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
             Your designs, saved and ready to reprint.
           </p>
         </div>
