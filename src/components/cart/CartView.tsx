@@ -118,7 +118,7 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
   return (
     <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-10">
       <div>
-        <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">
+        <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">
           Your cart <span className="text-graphite">({pluralise(lines.length, "item")})</span>
         </h1>
         <ul className="mt-6 divide-y divide-line border-y border-line">
@@ -148,7 +148,7 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
           </dl>
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
             <span className="text-[17px] font-semibold">Total before delivery</span>
-            <span className="font-display text-[1.6rem] font-semibold tracking-[-0.03em]">{formatCedi(subtotal)}</span>
+            <span className="font-display text-[1.6rem] font-semibold tracking-[-0.02em]">{formatCedi(subtotal)}</span>
           </div>
 
           <Link

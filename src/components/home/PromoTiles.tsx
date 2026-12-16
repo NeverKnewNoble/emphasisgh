@@ -25,7 +25,7 @@ function MugsArt() {
           x="70"
           y="100"
           textAnchor="middle"
-          fontFamily="var(--font-unbounded)"
+          fontFamily="var(--font-sharp-sans)"
           fontWeight="700"
           fontSize="18"
           fill="#07aaf7"

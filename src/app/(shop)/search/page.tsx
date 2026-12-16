@@ -59,7 +59,7 @@ async function SearchContent({ searchParams }: SearchContentProps) {
         <div className="mx-auto max-w-360 px-5 py-12 lg:px-10 lg:py-14">
           {query.q ? (
             <>
-              <h1 className="max-w-[28ch] font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-balance break-words">
+              <h1 className="max-w-[28ch] font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance break-words">
                 Results for “{query.q}”
               </h1>
               <p className="mt-2 text-[17px] text-white/70" role="status">
@@ -69,7 +69,7 @@ async function SearchContent({ searchParams }: SearchContentProps) {
               </p>
             </>
           ) : (
-            <h1 className="font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.035em]">Search the shop</h1>
+            <h1 className="font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.02em]">Search the shop</h1>
           )}
           <div className="mt-8">
             <SearchBox query={query.q} />

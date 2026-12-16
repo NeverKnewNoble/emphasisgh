@@ -40,7 +40,7 @@ function ProfileForm({ session }: { session: Session }) {
           {initials(session.name)}
         </span>
         <div>
-          <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">My profile</h1>
+          <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">My profile</h1>
           <p className="mt-1 text-[16px] text-graphite">The details we use for proofs, receipts and delivery.</p>
         </div>
       </div>

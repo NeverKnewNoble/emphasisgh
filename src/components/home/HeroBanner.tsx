@@ -37,7 +37,7 @@ export default function HeroBanner({ slide, titleId }: HeroBannerProps) {
                 {slide.kicker}
               </p>
             )}
-            <h2 id={titleId} className="font-display text-[clamp(2.3rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.045em] text-balance">
+            <h2 id={titleId} className="font-display text-[clamp(2.3rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.025em] text-balance">
               {slide.title}
             </h2>
             <p className="mt-4 max-w-[42ch] text-[clamp(1rem,1.25vw,1.125rem)] leading-relaxed text-white/75">{slide.body}</p>

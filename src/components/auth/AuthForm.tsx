@@ -77,7 +77,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.035em]">
+      <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
         {isLogin ? "Sign in" : "Create your account"}
       </h1>
       <p className="mt-3 text-[17px] leading-relaxed text-graphite">

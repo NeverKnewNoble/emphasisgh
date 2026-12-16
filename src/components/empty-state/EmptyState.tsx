@@ -24,7 +24,7 @@ export default function EmptyState({ art, title, body, actions, tone = "cyan", a
           className={
             compact
               ? "mt-5 text-[clamp(1.25rem,2vw,1.5rem)] font-bold tracking-[-0.02em]"
-              : "mt-6 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] font-semibold tracking-[-0.035em] text-balance"
+              : "mt-6 font-display text-[clamp(1.8rem,3.6vw,2.8rem)] font-semibold tracking-[-0.02em] text-balance"
           }
         >
           {title}

@@ -63,7 +63,7 @@ export default function FavouritesView() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">
+          <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">
             Favourites <span className="text-graphite">({pluralise(items.length, "product")})</span>
           </h1>
           <p className="mt-2 text-[16px] text-graphite">

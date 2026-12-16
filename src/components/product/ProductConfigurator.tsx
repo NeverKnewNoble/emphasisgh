@@ -214,7 +214,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         <Suspense fallback={null}>
           <PresetFromUrl product={product} onPreset={(preset) => setSelection((s) => ({ ...s, ...preset }))} />
         </Suspense>
-        <h1 id={`${id}-title`} className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-balance">
+        <h1 id={`${id}-title`} className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
           {product.name}
         </h1>
 
@@ -342,7 +342,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
                 {pluralise(qty, product.unitLabel)} at {formatCedi(each)} each
                 {tier.discount > 0 && <span className="font-semibold text-cyan-ink"> (save {Math.round(tier.discount * 100)}%)</span>}
               </p>
-              <p className="mt-1 font-display text-[1.9rem] font-semibold tracking-[-0.03em]">{formatCedi(total)}</p>
+              <p className="mt-1 font-display text-[1.9rem] font-semibold tracking-[-0.02em]">{formatCedi(total)}</p>
             </div>
             {nextTier && (
               <p className="max-w-[22ch] text-right text-[14px] text-graphite">

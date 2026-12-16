@@ -77,7 +77,7 @@ export default function HeroShowcase({ content, titleId }: HeroShowcaseProps) {
           <div className="max-w-[34rem]">
             <h2
               id={titleId}
-              className="font-display text-[clamp(2.3rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.045em] text-balance"
+              className="font-display text-[clamp(2.3rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.025em] text-balance"
             >
               {content.title}
             </h2>

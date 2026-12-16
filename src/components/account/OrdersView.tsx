@@ -124,7 +124,7 @@ export default function OrdersView({ account, whatsapp }: OrdersViewProps) {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">My orders</h1>
+      <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">My orders</h1>
       <p className="mt-2 text-[16px] text-graphite">{pluralise(current.length, "order")} in progress, {past.length} completed.</p>
 
       {current.length > 0 && (

@@ -38,7 +38,7 @@ export default function AllProductsPage() {
       <header className="bg-ink text-white">
         <div className="mx-auto flex max-w-360 flex-col gap-10 px-5 py-12 lg:flex-row lg:items-end lg:justify-between lg:px-10 lg:py-16">
           <div className="max-w-[34rem]">
-            <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.04em]">All products</h1>
+            <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.025em]">All products</h1>
             <p className="mt-5 text-[clamp(1rem,1.3vw,1.125rem)] leading-relaxed text-white/75">
               {productCount} things we can print for you, in {CATEGORIES.length} categories. Pick a category to see every option, or jump straight to a product.
             </p>
@@ -82,7 +82,7 @@ export default function AllProductsPage() {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                  <h2 id={`${cat.slug}-title`} className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold tracking-[-0.03em]">
+                  <h2 id={`${cat.slug}-title`} className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold tracking-[-0.02em]">
                     <Link href={`/shop/${cat.slug}`} className={`rounded-sm hover:underline hover:underline-offset-4 ${focus}`}>
                       {cat.name}
                     </Link>

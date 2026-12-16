@@ -18,7 +18,7 @@ export default function SaleView() {
           {promoPage.endsOn && (
             <p className="inline-flex rounded-full bg-ink px-3.5 py-1.5 text-[15px] font-bold text-white">Ends {formatDate(promoPage.endsOn)}</p>
           )}
-          <h1 className="mt-4 max-w-[18ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.04em] text-balance">
+          <h1 className="mt-4 max-w-[18ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
             {promoPage.title}
           </h1>
           {promoPage.intro && <p className="mt-5 max-w-[56ch] text-[18px] leading-relaxed text-ink/85">{promoPage.intro}</p>}

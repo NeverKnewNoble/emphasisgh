@@ -9,7 +9,7 @@ export default function ShopCta() {
             <div>
               <h2
                 id="cta-title"
-                className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-bold leading-[1.1] tracking-[-0.03em] text-balance"
+                className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-bold leading-[1.1] tracking-[-0.02em] text-balance"
               >
                 Ready to put your brand in print?
               </h2>

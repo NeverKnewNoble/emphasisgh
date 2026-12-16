@@ -59,7 +59,7 @@ export default function DashboardView({ orders: allOrders, productCount, draftCo
         {figures.map((f) => (
           <li key={f.label}>
             <Link href={f.href} className={`group block h-full rounded-md bg-white p-5 ring-1 ring-line transition-shadow hover:ring-ink/30 ${focus}`}>
-              <span className="block font-display text-[2rem] leading-none font-semibold tracking-[-0.03em]">{f.value}</span>
+              <span className="block font-display text-[2rem] leading-none font-semibold tracking-[-0.02em]">{f.value}</span>
               <span className="mt-3 block text-[15px] text-graphite group-hover:text-ink">{f.label}</span>
             </Link>
           </li>

@@ -88,7 +88,7 @@ function Confirmation({ order, whatsapp }: { order: PlacedOrder; whatsapp: strin
           <path d="m5 12.5 4.5 4.5L19 7.5" />
         </svg>
       </span>
-      <h1 className="mt-6 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold tracking-[-0.035em]">Thank you, order placed</h1>
+      <h1 className="mt-6 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold tracking-[-0.02em]">Thank you, order placed</h1>
       <p className="mt-3 text-[18px] text-ink/80">
         Your order number is <strong className="font-bold text-ink">{order.number}</strong>.
       </p>
@@ -196,7 +196,7 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
             </svg>
             {buyMode ? "Back to product" : "Back to cart"}
           </Link>
-          <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold tracking-[-0.035em]">Checkout</h1>
+          <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold tracking-[-0.02em]">Checkout</h1>
           {buyMode && <p className="mt-2 text-[16px] text-graphite">Buying this item on its own. Anything in your cart stays there for later.</p>}
         </div>
 
@@ -378,7 +378,7 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
           </dl>
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
             <span className="text-[18px] font-semibold">Total</span>
-            <span aria-live="polite" className="font-display text-[1.75rem] font-bold tracking-[-0.03em]">
+            <span aria-live="polite" className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">
               {formatCedi(total)}
             </span>
           </div>

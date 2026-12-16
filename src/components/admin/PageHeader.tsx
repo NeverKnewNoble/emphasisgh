@@ -15,7 +15,7 @@ export default function PageHeader({ title, description, actions, back }: AdminP
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-[clamp(1.6rem,2.6vw,2.1rem)] font-semibold tracking-[-0.03em]">{title}</h1>
+          <h1 className="font-display text-[clamp(1.6rem,2.6vw,2.1rem)] font-semibold tracking-[-0.02em]">{title}</h1>
           {description && <p className="mt-1.5 max-w-[64ch] text-[16px] text-graphite">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-3">{actions}</div>}

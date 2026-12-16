@@ -12,14 +12,14 @@
   --color-graphite: #5a6070;
   --color-line: #e2e5e9;
 
-  --font-sans: var(--font-manrope);
-  --font-display: var(--font-unbounded);
+  --font-sans: var(--font-sharp-sans);
+  --font-display: var(--font-sharp-sans);
 }
 
 body {
   background: #ffffff;
   color: var(--color-ink);
-  font-family: var(--font-manrope), system-ui, sans-serif;
+  font-family: var(--font-sharp-sans), system-ui, sans-serif;
 }
 
 /* Hero shirt: the logo goes down like a screen print, top to bottom, when it first shows */

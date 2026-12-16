@@ -86,7 +86,7 @@ export default function CardFinishes() {
           <div>
             <h2
               id="finishes-title"
-              className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]"
+              className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.02em]"
             >
               Business cards by finish
             </h2>

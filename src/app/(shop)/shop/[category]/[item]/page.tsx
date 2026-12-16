@@ -85,7 +85,7 @@ async function ProductContent({ params }: ProductContentProps) {
       <section id="details" aria-labelledby="details-title" className="scroll-mt-40 border-t border-line">
         <div className="mx-auto grid max-w-360 gap-14 px-5 py-20 lg:grid-cols-2 lg:gap-20 lg:px-10">
           <div>
-            <h2 id="details-title" className="max-w-[24ch] font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-[1.15] tracking-[-0.03em]">
+            <h2 id="details-title" className="max-w-[24ch] font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-[1.15] tracking-[-0.02em]">
               {product.storyTitle}
             </h2>
             <ul className="mt-6 flex flex-col gap-2.5 text-[17px]">
@@ -107,7 +107,7 @@ async function ProductContent({ params }: ProductContentProps) {
           </div>
 
           <div>
-            <h2 className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold tracking-[-0.03em]">Product details</h2>
+            <h2 className="font-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold tracking-[-0.02em]">Product details</h2>
             <dl className="mt-6 divide-y divide-line border-y border-line text-[16px]">
               {product.specs.map((s) => (
                 <div key={s.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 py-3.5">
@@ -126,7 +126,7 @@ async function ProductContent({ params }: ProductContentProps) {
           <div className="mx-auto max-w-360">
             <h2
               id="related-title"
-              className="mb-8 px-5 font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold tracking-[-0.03em] lg:px-10"
+              className="mb-8 px-5 font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold tracking-[-0.02em] lg:px-10"
             >
               More {product.groupName.toLowerCase()}
             </h2>

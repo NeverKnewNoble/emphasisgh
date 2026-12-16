@@ -37,7 +37,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
 
       <aside aria-hidden className="relative hidden overflow-hidden bg-cyan lg:block">
         <div className="absolute inset-x-12 top-12 z-10 xl:inset-x-16 xl:top-16">
-          <p className="max-w-[16ch] font-display text-[clamp(1.8rem,2.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-ink">
+          <p className="max-w-[16ch] font-display text-[clamp(1.8rem,2.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
             Your designs, saved and ready to reprint.
           </p>
         </div>

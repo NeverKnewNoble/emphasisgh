@@ -24,7 +24,7 @@ export default function AdminLoginForm() {
       </Link>
 
       <div className="w-full max-w-md rounded-md bg-white p-7 sm:p-9">
-        <h1 className="font-display text-[1.7rem] font-semibold tracking-[-0.03em]">Staff sign-in</h1>
+        <h1 className="font-display text-[1.7rem] font-semibold tracking-[-0.02em]">Staff sign-in</h1>
         <p className="mt-2 text-[16px] text-graphite">Manage orders, products and categories for the shop.</p>
 
         <form

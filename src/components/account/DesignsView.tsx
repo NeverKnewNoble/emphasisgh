@@ -73,7 +73,7 @@ export default function DesignsView({ account, whatsapp }: DesignsViewProps) {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">
+      <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">
         Saved designs <span className="text-graphite">({designs.length})</span>
       </h1>
       <p className="mt-2 max-w-[60ch] text-[16px] text-graphite">

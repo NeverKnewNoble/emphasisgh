@@ -141,7 +141,7 @@ async function CategoryContent({ params }: CategoryContentProps) {
             aria-label={`${cat.name} sections`}
             className="hidden rounded-md bg-white p-8 shadow-[0_24px_60px_-30px_rgba(17,17,17,0.35)] ring-1 ring-line lg:block"
           >
-            <h2 className="border-b border-line pb-6 font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.03em]">
+            <h2 className="border-b border-line pb-6 font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">
               {cat.name}
             </h2>
             <div className="pt-6">
@@ -153,7 +153,7 @@ async function CategoryContent({ params }: CategoryContentProps) {
         {/* Header copy + highlight tiles */}
         <header className="col-start-1 row-start-1 flex flex-col gap-10 py-12 text-white lg:col-start-2 lg:py-16 xl:flex-row xl:items-center xl:justify-between">
           <div className="max-w-xl">
-            <h1 className="font-display text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-balance">
+            <h1 className="font-display text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-balance">
               {cat.title}
             </h1>
             <p className="mt-5 text-[clamp(1rem,1.3vw,1.125rem)] leading-relaxed text-white/75">{cat.intro}</p>
@@ -188,7 +188,7 @@ async function CategoryContent({ params }: CategoryContentProps) {
             <section key={g.slug} id={g.slug} aria-labelledby={`${g.slug}-title`} className="scroll-mt-40">
               <h2
                 id={`${g.slug}-title`}
-                className="mb-6 font-display text-[clamp(1.4rem,2.4vw,1.9rem)] font-semibold tracking-[-0.03em]"
+                className="mb-6 font-display text-[clamp(1.4rem,2.4vw,1.9rem)] font-semibold tracking-[-0.02em]"
               >
                 {g.name}
               </h2>
