@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ProductArt from "@/components/products/ProductArt";
+import HeaderPhoto from "@/components/ui/HeaderPhoto";
+import ProductIcon from "@/components/ui/ProductIcon";
 import { allProductParams } from "@/utils/product";
-import { CATEGORIES } from "@/utils/sampleData";
+import { CATEGORIES, CATEGORY_ICONS, HEADER_PHOTOS } from "@/utils/sampleData";
 
 export const metadata: Metadata = {
   title: "All products | EMFARSIS",
@@ -35,7 +37,8 @@ export default function AllProductsPage() {
       </nav>
 
       {/* Header band with one tile per category */}
-      <header className="bg-ink text-white">
+      <header className="relative isolate overflow-hidden bg-ink text-white">
+        <HeaderPhoto photo={HEADER_PHOTOS.shop} />
         <div className="mx-auto flex max-w-360 flex-col gap-10 px-5 py-12 lg:flex-row lg:items-end lg:justify-between lg:px-10 lg:py-16">
           <div className="max-w-[34rem]">
             <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.025em]">All products</h1>
@@ -43,20 +46,17 @@ export default function AllProductsPage() {
               {productCount} things we can print for you, in {CATEGORIES.length} categories. Pick a category to see every option, or jump straight to a product.
             </p>
           </div>
-          <ul className="grid grid-cols-4 gap-2 sm:grid-cols-7 lg:w-[34rem] lg:shrink-0">
-            {CATEGORIES.map((cat) => {
-              const h = cat.highlights[0];
-              return (
-                <li key={cat.slug}>
-                  <a href={`#${cat.slug}`} className={`group block rounded-md focus-visible:outline-white ${focus}`}>
-                    <span className={`block aspect-[3/4] overflow-hidden rounded-md p-2 transition-transform group-hover:-translate-y-1 motion-reduce:group-hover:translate-y-0 ${h.tone}`}>
-                      <ProductArt kind={h.art} color={h.color} />
-                    </span>
-                    <span className="mt-2 block text-[13px] leading-tight text-white/75 group-hover:text-white">{cat.name}</span>
-                  </a>
-                </li>
-              );
-            })}
+          <ul className="grid grid-cols-4 gap-x-2 gap-y-5 sm:grid-cols-7 lg:w-[36rem] lg:shrink-0">
+            {CATEGORIES.map((cat) => (
+              <li key={cat.slug}>
+                <a href={`#${cat.slug}`} className={`group flex flex-col items-center gap-2 rounded-md text-center focus-visible:outline-white ${focus}`}>
+                  <span className="grid size-16 place-items-center rounded-2xl bg-ink/40 text-white ring-1 ring-white/30 backdrop-blur-md transition-[background-color,translate] group-hover:-translate-y-1 group-hover:bg-ink/60 motion-reduce:group-hover:translate-y-0">
+                    <ProductIcon kind={CATEGORY_ICONS[cat.slug] ?? cat.highlights[0].art} size={30} />
+                  </span>
+                  <span className="text-[13px] leading-tight font-medium text-white [text-shadow:0_1px_8px_rgb(17_17_17/0.9)]">{cat.name}</span>
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
       </header>

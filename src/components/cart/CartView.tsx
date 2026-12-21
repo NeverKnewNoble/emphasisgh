@@ -16,8 +16,13 @@ function CartLineRow({ line }: CartLineProps) {
   const each = lineUnitPrice(line);
   return (
     <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-5 py-6 sm:grid-cols-[8rem_minmax(0,1fr)_auto]">
-      <Link href={line.href} className={`block aspect-square overflow-hidden rounded-md bg-paper p-[10%] ${focus}`} tabIndex={-1} aria-hidden>
-        <ProductArt kind={line.art} color={line.color} />
+      <Link href={line.href} className={`block aspect-square overflow-hidden rounded-md bg-paper ${line.image ? "" : "p-[10%]"} ${focus}`} tabIndex={-1} aria-hidden>
+        {line.image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- photo uploaded by the admin
+          <img src={line.image} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <ProductArt kind={line.art} color={line.color} />
+        )}
       </Link>
 
       <div className="min-w-0">

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import EmptyAdminVariations from "@/components/empty-state/admin/EmptyAdminVariations";
-import { useAdminPreview, useAdminVariations } from "@/hooks/useAdmin";
+import { useAdminVariations } from "@/hooks/useAdmin";
 import type { AdminVariationsViewProps, VariationCardProps, VariationSet } from "@/types/admin";
 import type { OptionChoice, OptionDisplay } from "@/types/product";
 import { saveAdminVariations } from "@/utils/adminVariations";
@@ -10,6 +10,7 @@ import { isLight } from "@/utils/color";
 import { formatCedi, pluralise, slugify } from "@/utils/format";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
 import PageHeader from "./PageHeader";
+import Switch from "./Switch";
 
 const input =
   "h-10 w-full rounded-md border border-line bg-white px-3 text-[15px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
@@ -18,9 +19,14 @@ const DISPLAY_LABELS: Record<OptionDisplay, string> = {
   swatch: "Colour swatches",
   pill: "Buttons",
   card: "Cards with a description",
+  shape: "Shapes with their outline",
+  material: "Materials with a sample picture",
+  select: "Dropdown list (for long lists like sizes)",
 };
 
 const priceText = (d?: number) => (d ? `+${formatCedi(d)}` : null);
+
+const recommendedTag = <span className="ml-1.5 rounded-full bg-cyan/15 px-1.5 py-0.5 text-[12px] font-semibold text-cyan-ink">Recommended</span>;
 
 function ChoicePreview({ choice, display }: { choice: OptionChoice; display: OptionDisplay }) {
   if (display === "swatch")
@@ -35,6 +41,7 @@ function ChoicePreview({ choice, display }: { choice: OptionChoice; display: Opt
     <li className={`rounded-md px-3 py-1.5 text-[14px] ring-1 ring-line ${display === "card" ? "max-w-xs" : ""}`}>
       <span className="font-semibold">{choice.label}</span>
       {priceText(choice.priceDelta) && <span className="text-graphite"> {priceText(choice.priceDelta)}</span>}
+      {choice.recommended && recommendedTag}
       {display === "card" && choice.detail && <span className="mt-0.5 block text-graphite">{choice.detail}</span>}
     </li>
   );
@@ -83,10 +90,18 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
             </div>
           </div>
 
+          <div className="mt-4 flex items-center gap-3">
+            <Switch checked={!!draft.required} onChange={(required) => setDraft((d) => ({ ...d, required }))} label="Customer must choose" />
+            <span className="text-[15px]">
+              <span className="font-semibold">Customer must choose</span>
+              <span className="text-graphite">. Nothing is picked for them, and they can&apos;t buy until they choose.</span>
+            </span>
+          </div>
+
           <h3 className="mt-5 text-[15px] font-semibold">Choices</h3>
           <ul className="mt-2 flex flex-col gap-2">
             {draft.choices.map((c, i) => (
-              <li key={i} className="grid grid-cols-[minmax(0,1fr)_6.5rem_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_6.5rem_auto]">
+              <li key={i} className="grid grid-cols-[minmax(0,1fr)_6.5rem_auto_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_6.5rem_auto_auto]">
                 <div className="flex gap-2">
                   {draft.display === "swatch" && (
                     <input
@@ -104,7 +119,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
                   value={c.detail ?? ""}
                   onChange={(e) => setChoice(i, { detail: e.target.value || undefined })}
                   placeholder={draft.display === "card" ? "Short description" : "Description (optional)"}
-                  className={`${input} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`}
+                  className={`${input} col-span-4 row-start-2 sm:col-span-1 sm:row-start-auto`}
                 />
                 <div className="flex items-center">
                   <span aria-hidden className="flex h-10 items-center rounded-l-md border border-r-0 border-line bg-paper px-2 text-[14px] text-graphite">
@@ -119,6 +134,15 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
                     className={`${input} rounded-l-none`}
                   />
                 </div>
+                <label className="flex h-10 cursor-pointer items-center gap-1.5 text-[14px]">
+                  <input
+                    type="checkbox"
+                    checked={!!c.recommended}
+                    onChange={(e) => setChoice(i, { recommended: e.target.checked || undefined })}
+                    className="size-4 accent-cyan-ink"
+                  />
+                  Recommended
+                </label>
                 <button
                   type="button"
                   onClick={() => setDraft((d) => ({ ...d, choices: d.choices.filter((_, j) => j !== i) }))}
@@ -163,7 +187,8 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
             <div>
               <h2 className="text-[18px] font-bold">{v.name}</h2>
               <p className="text-[14px] text-graphite">
-                {DISPLAY_LABELS[v.display]}, used on {pluralise(v.productCount, "product")}
+                {DISPLAY_LABELS[v.display]}
+                {v.required && ", customer must choose"}, used on {pluralise(v.productCount, "product")}
                 {v.categories.length > 0 && ` in ${v.categories.join(", ")}`}
               </p>
             </div>
@@ -205,12 +230,10 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
 }
 
 export default function VariationsView({ variations }: AdminVariationsViewProps) {
-  const preview = useAdminPreview();
   // saved in this browser so the product editor can offer new variations too
   const sets = useAdminVariations(variations);
-  const touched = sets !== variations;
   const [message, setMessage] = useState<string | null>(null);
-  const list = preview === "empty" && !touched ? [] : sets;
+  const list = sets;
 
   const update = (next: VariationSet[]) => saveAdminVariations(next);
   const add = () => {

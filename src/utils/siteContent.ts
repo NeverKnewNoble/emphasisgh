@@ -1,10 +1,10 @@
 import type { SiteContent } from "@/types/home";
 import type { ContactSettings, PromoDeal } from "@/types/site";
 import { createLocalStore } from "./localStore";
-import { CONTACT, HERO_SLIDES, PHOTO_DEFAULTS, PROMO_DEALS, PROMO_PAGE, SOCIAL_LINKS, TRAINING_SESSIONS } from "./sampleData";
+import { CONTACT, HERO_SLIDES, PHOTO_DEFAULTS, PROMO_DEALS, PROMO_PAGE, SOCIAL_LINKS, READY_ITEMS, TRAINING_SESSIONS } from "./sampleData";
 
 /* Everything the admin can change on the storefront without a developer: hero slides, contact
-   details and map, social links, promo prices, training courses and the product photo size.
+   details and map, social links, promo prices, training courses, ready-made products and the product photo size.
    Saved in this browser until the admin panel has a database; each part falls back to the
    defaults in sampleData until it has been saved once.
    TODO: load and save through the API so every visitor sees the admin's changes. */
@@ -28,13 +28,19 @@ export const SITE_DEFAULTS: SiteContent = {
   promoPage: PROMO_PAGE,
   training: TRAINING_SESSIONS,
   photoDefaults: PHOTO_DEFAULTS,
+  readyItems: READY_ITEMS,
 };
 
 export const subscribeSiteContent = store.subscribe;
 export const getSiteContentSnapshot = store.get;
 export const getSiteContentServerSnapshot = store.getServer;
 
-export const withDefaults = (saved: Partial<SiteContent> | null): SiteContent => ({ ...SITE_DEFAULTS, ...saved });
+/* saved parts on top of the defaults; a missing or empty part (e.g. saved before that part
+   existed) falls back to its default instead of wiping it out */
+export const withDefaults = (saved: Partial<SiteContent> | null): SiteContent => ({
+  ...SITE_DEFAULTS,
+  ...Object.fromEntries(Object.entries(saved ?? {}).filter(([, v]) => v !== undefined && v !== null)),
+});
 
 export function saveSiteContent(patch: Partial<SiteContent>) {
   store.set({ ...store.get(), ...patch });

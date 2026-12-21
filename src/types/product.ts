@@ -1,7 +1,16 @@
 import type { ArtKind } from "./art";
 
-/* How a set of choices is shown on the product page */
-export type OptionDisplay = "swatch" | "pill" | "card";
+/* How a set of choices is shown on the product page.
+   swatch: colour dots; pill: boxed labels (sizes); card: boxes with a description;
+   shape: boxes with the shape's outline (sticker shapes); material: boxes with a sample picture (sticker materials);
+   select: a dropdown, for long lists such as banner sizes */
+export type OptionDisplay = "swatch" | "pill" | "card" | "shape" | "material" | "select";
+
+/* Width and height in inches, landscape way round (width ≥ height) */
+export interface PrintSize {
+  w: number;
+  h: number;
+}
 
 export interface OptionChoice {
   id: string;
@@ -12,6 +21,13 @@ export interface OptionChoice {
   hex?: string;
   /* added to the unit price when chosen */
   priceDelta?: number;
+  /* multiplies the unit price when chosen, e.g. 1.6 for double-sided printing */
+  priceFactor?: number;
+  /* marked with a "Recommended" tag */
+  recommended?: boolean;
+  /* print size: the label is written from it in cm and inches, turned round when the
+     shopper picks a vertical orientation */
+  size?: PrintSize;
 }
 
 export interface OptionGroup {
@@ -19,6 +35,8 @@ export interface OptionGroup {
   label: string;
   display: OptionDisplay;
   choices: OptionChoice[];
+  /* starts with nothing chosen: the shopper must pick before buying */
+  required?: boolean;
 }
 
 /* Price break: order at least `qty` units and get `discount` (0–1) off */
@@ -116,6 +134,8 @@ export interface OptionFieldProps {
   group: OptionGroup;
   value: string;
   onChange: (choiceId: string) => void;
+  /* the other choices made, so size labels follow the orientation */
+  selection: Selection;
 }
 
 /* A design file picked on the product page, with a preview address for pictures and videos */
@@ -130,4 +150,19 @@ export interface DesignUploadProps {
   onChange: (files: PickedFile[]) => void;
   title: string;
   hint: string;
+}
+
+export interface ShapeIconProps {
+  shape: string;
+}
+
+export interface MaterialSampleProps {
+  material: string;
+}
+
+export interface StickerPreviewProps {
+  shape: string;
+  /* the chosen size's label, e.g. "7.5cm": the width shown on the picture */
+  size: string;
+  material: string;
 }

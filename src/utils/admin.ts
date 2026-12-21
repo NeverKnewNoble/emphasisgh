@@ -6,7 +6,7 @@ import { ADMIN_DRAFT_IDS, ADMIN_ORDERS, CATEGORIES } from "./sampleData";
 /* Server-side builders that shape the storefront catalogue into admin records.
    TODO: read these from the database once the admin saves real data. */
 
-const signature = (g: OptionGroup) => `${g.label}|${g.display}|${g.choices.map((c) => c.label).join(",")}`;
+const signature = (g: OptionGroup) => `${g.label}|${g.display}|${g.required ? "required" : ""}|${g.choices.map((c) => c.label).join(",")}`;
 
 function buildVariations() {
   const sets = new Map<string, VariationSet>();
@@ -24,7 +24,7 @@ function buildVariations() {
         for (let n = 2; usedIds.has(id); n++) id = `${g.id}-${n}`;
         usedIds.add(id);
         idsBySignature.set(sig, id);
-        sets.set(id, { id, name: g.label, display: g.display, choices: g.choices, productCount: 0, categories: [] });
+        sets.set(id, { id, name: g.label, display: g.display, required: g.required, choices: g.choices, productCount: 0, categories: [] });
       }
       const set = sets.get(id)!;
       set.productCount++;

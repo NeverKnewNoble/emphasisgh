@@ -11,7 +11,7 @@ export interface AdminSession {
   role: "Owner" | "Staff";
 }
 
-export type AdminIcon = "dashboard" | "orders" | "products" | "categories" | "variations" | "promotions" | "home" | "training" | "settings";
+export type AdminIcon = "dashboard" | "orders" | "products" | "categories" | "variations" | "promotions" | "home" | "training" | "settings" | "store";
 
 export interface AdminNavLink {
   label: string;
@@ -23,9 +23,6 @@ export interface AdminShellProps {
   links: AdminNavLink[];
   children: ReactNode;
 }
-
-/* Whether list pages show the sample records or start empty, so both states can be reviewed */
-export type AdminPreview = "sample" | "empty";
 
 export interface AdminPageHeaderProps {
   title: string;
@@ -209,6 +206,8 @@ export interface VariationSet {
   name: string;
   display: OptionDisplay;
   choices: OptionChoice[];
+  /* shoppers must pick a choice before buying; nothing is chosen for them */
+  required?: boolean;
   /* how many products use it */
   productCount: number;
   categories: string[];

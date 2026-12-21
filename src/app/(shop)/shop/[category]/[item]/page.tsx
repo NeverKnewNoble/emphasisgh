@@ -133,7 +133,7 @@ async function ProductContent({ params }: ProductContentProps) {
             <Carousel labelledBy="related-title" itemsLabel="products">
               {related.map((r) => {
                 return (
-                  <li key={r.slug} className="relative w-[60%] shrink-0 snap-start sm:w-[38%] md:w-[28%] lg:w-[calc((100%-5*1.25rem)/5.4)]">
+                  <li key={r.slug} className="relative w-[60%] shrink-0 snap-start sm:w-[38%] md:w-[28%] lg:w-[calc((100%-3*1.25rem)/4)]">
                     <Link
                       href={`/shop/${product.categorySlug}/${r.slug}`}
                       className="group block rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import PromotionsEditor from "@/components/admin/PromotionsEditor";
+import List from "@/components/admin/promotions/PromotionsList";
 
 export const metadata: Metadata = { title: "Promotions" };
 
 export default function Page() {
-  return <PromotionsEditor />;
+  return <List />;
 }

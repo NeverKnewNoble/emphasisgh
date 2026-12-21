@@ -2,12 +2,14 @@
    (or data from a CMS / API) before launch. */
 
 import type { AccountLink, SampleAccount } from "@/types/account";
+import type { ArtKind } from "@/types/art";
 import type { AdminNavLink, AdminOrder } from "@/types/admin";
 import type { Category } from "@/types/catalog";
 import type { Bestseller, CategoryTile, Finish, HeroContent, HeroSlide, Promo, Proof, SocialLink } from "@/types/home";
-import type { FooterColumn, NavLink } from "@/types/navigation";
-import type { PhotoDefaults, PromoDeal, PromoPage, TrainingSession } from "@/types/site";
+import type { CategoryPicture, NavLink } from "@/types/navigation";
+import type { BandPhoto, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, TrainingSession } from "@/types/site";
 import type { DeliveryOption, OptionGroup, ProductOverride, ProductTemplate } from "@/types/product";
+import { sizeLabel } from "./pricing";
 
 /* ---------- Business details ---------- */
 
@@ -48,6 +50,8 @@ export const NAV_CATEGORIES: NavLink[] = [
   { label: "T-shirts & Apparel", href: "/shop/apparel" },
   { label: "Mugs & Gifts", href: "/shop/mugs-gifts" },
   { label: "Branding & Promo Items", href: "/shop/promotional" },
+  { label: "Ready-made", href: "/ready-made" },
+  { label: "Deals", href: "/sale" },
   { label: "Training", href: "/training" },
 ];
 
@@ -59,42 +63,19 @@ export const ACCOUNT_LINKS: AccountLink[] = [
   { label: "Favourites", href: "/account/favourites", icon: "favourites" },
   { label: "Saved designs", href: "/account/designs", icon: "designs" },
 ];
-export const FOOTER_COLUMNS: FooterColumn[] = [
-  {
-    title: "Shop",
-    links: [
-      { label: "Cyber Week deals", href: "/sale" },
-      { label: "Business cards & stationery", href: "/shop/business-cards" },
-      { label: "Flyers & brochures", href: "/shop/digital-printing" },
-      { label: "Banners & signage", href: "/shop/large-format" },
-      { label: "T-shirts & apparel", href: "/shop/apparel" },
-      { label: "Mugs & gifts", href: "/shop/mugs-gifts" },
-      { label: "Stickers & labels", href: "/shop/stickers" },
-      { label: "Single stickers", href: "/shop/stickers/single" },
-    ],
-  },
-  {
-    title: "Design services",
-    links: [
-      { label: "Logo & branding", href: "/services/logo-branding" },
-      { label: "Social media design", href: "/services/social-media" },
-      { label: "Web design", href: "/services/web-design" },
-      { label: "Get a custom quote", href: "/quote" },
-      { label: "Training sessions", href: "/training" },
-    ],
-  },
-  {
-    title: "Help",
-    links: [
-      { label: "Track an order", href: "/account/orders" },
-      { label: "Delivery & pickup", href: "/help/delivery" },
-      { label: "Preparing your artwork", href: "/help/artwork" },
-      { label: "Reprints & refunds", href: "/help/refunds" },
-      { label: "FAQs", href: "/help" },
-      { label: "Contact us", href: "/contact" },
-    ],
-  },
+/* The footer's main links, in one row beside the logo */
+export const FOOTER_LINKS: NavLink[] = [
+  { label: "Shop", href: "/shop" },
+  { label: "Ready-made", href: "/ready-made" },
+  { label: "Deals", href: "/sale" },
+  { label: "Training", href: "/training" },
+  { label: "Track an order", href: "/account/orders" },
+  { label: "Contact", href: "/contact" },
 ];
+
+/* Photo beside the footer's contact details. Stock photo (Pexels, free licence):
+   replace with a photo of the studio when one is ready. */
+export const FOOTER_PHOTO = { src: "/images/categories/large-format.jpg", alt: "A wide-format printer printing posters" };
 
 /* Search: quick links on the search page, and everyday words that mean a product name
    (keys and values are matched in their singular form) */
@@ -137,11 +118,145 @@ export const HERO: HeroContent = {
   orderHref: "/shop/apparel/t-shirts",
 };
 
+/* Background photo of the "Ready to put your brand in print?" banner at the foot of the home page.
+   Stock photo (Pexels, free licence): replace with a photo of the studio when one is ready. */
+/* Behind the deals band on the home page and the top of the deals page */
+export const DEALS_PHOTO: BandPhoto = { src: "/images/deals.jpg", position: "60% 50%" };
+
+/* Header band of the /ready-made page: replace with a photo of the studio's own products */
+export const READY_MADE_PHOTO: BandPhoto = { src: "/images/headers/apparel.jpg" };
+
+export const SHOP_CTA_PHOTO = { src: "/images/shop-cta.jpg", position: "70% 50%" };
+
+/* Photos behind the dark header bands of the shop, category, search, contact and training pages.
+   Stock photos (Pexels and Unsplash, free licences): replace with photos of EMFARSIS's own work when ready. */
+export const HEADER_PHOTOS = {
+  shop: { src: "/images/headers/all-products.jpg" },
+  search: { src: "/images/headers/search.jpg", position: "50% 60%" },
+  contact: { src: "/images/headers/contact.jpg", position: "70% 50%" },
+  training: { src: "/images/headers/training.jpg", position: "60% 30%" },
+  categories: {
+    "business-cards": { src: "/images/headers/business-cards-band.jpg", position: "100% 50%" },
+    "digital-printing": { src: "/images/headers/digital-printing.jpg", position: "60% 45%" },
+    "large-format": { src: "/images/headers/large-format.jpg" },
+    apparel: { src: "/images/headers/apparel.jpg", position: "60% 50%" },
+    "mugs-gifts": { src: "/images/headers/mugs-gifts.jpg", position: "50% 65%" },
+    promotional: { src: "/images/headers/promotional.jpg" },
+    stickers: { src: "/images/headers/stickers.jpg", position: "50% 40%" },
+  } as Record<string, BandPhoto>,
+};
+
+/* The icon standing for each category in the All products header */
+export const CATEGORY_ICONS: Record<string, ArtKind> = {
+  apparel: "tee",
+  "business-cards": "cards",
+  "digital-printing": "flyers",
+  "large-format": "rollup",
+  "mugs-gifts": "mug",
+  promotional: "pen",
+  stickers: "stickers",
+};
+
+/* Category photos for the category bar's drop-down panels, keyed by category slug
+   ("all" is the All Products panel). Stock photos (Pexels and Unsplash, free licences): replace with
+   photos of EMFARSIS's own work when they are ready. */
+export const CATEGORY_PHOTOS: Record<string, CategoryPicture> = {
+  all: { src: "/images/categories/all-products.jpg" },
+  "business-cards": { src: "/images/categories/business-cards-emfarsis.jpg" },
+  "digital-printing": { src: "/images/categories/digital-printing.jpg", position: "50% 60%" },
+  "large-format": { src: "/images/categories/large-format.jpg" },
+  apparel: { src: "/images/categories/apparel.jpg" },
+  "mugs-gifts": { src: "/images/categories/mugs-gifts.jpg", position: "50% 70%" },
+  promotional: { src: "/images/categories/promotional.jpg" },
+  stickers: { src: "/images/categories/stickers.jpg" },
+};
+
 export const PROMO_PAGE: PromoPage = {
-  title: "Cyber Week deals",
+  title: "Deals",
   intro: "Our best prices of the year on cards, flyers, banners, mugs and stickers. Order before the sale ends; printing can follow later.",
   endsOn: "2026-12-08",
 };
+
+/* Finished products on the /ready-made page. Samples: the studio replaces them with its own,
+   with photos, on the admin "Products for sale" page. */
+const CLOTHING_SIZES = ["S", "M", "L", "XL", "XXL"].map((s) => ({ id: s.toLowerCase(), label: s }));
+
+export const READY_ITEMS: ReadyItem[] = [
+  {
+    id: "ready-accra-tee",
+    slug: "accra-to-the-world-tee",
+    name: "“Accra to the World” T-shirt",
+    description: "Our own design, screen printed on a soft 160gsm cotton tee. Unisex regular fit.",
+    price: 120,
+    images: [],
+    art: "tee",
+    color: "#111111",
+    sizes: CLOTHING_SIZES.map((s) => (s.id === "xxl" ? { ...s, soldOut: true } : s)),
+    tag: "T-shirts",
+    active: true,
+    featured: true,
+  },
+  {
+    id: "ready-kente-cap",
+    slug: "kente-trim-cap",
+    name: "Kente trim cap",
+    description: "Embroidered cotton cap with a kente strip on the peak. One size, adjustable strap.",
+    price: 90,
+    was: 110,
+    images: [],
+    art: "cap",
+    color: "#07aaf7",
+    sizes: [],
+    tag: "Caps",
+    stockNote: "Only 6 left",
+    active: true,
+    featured: true,
+  },
+  {
+    id: "ready-motivation-mug",
+    slug: "rise-and-grind-mug",
+    name: "“Rise and grind” mug",
+    description: "11oz ceramic mug, printed both sides. Dishwasher safe.",
+    price: 65,
+    images: [],
+    art: "mug",
+    sizes: [],
+    tag: "Mugs",
+    active: true,
+    featured: true,
+  },
+  {
+    id: "ready-black-star-print",
+    slug: "black-star-framed-print",
+    name: "Black Star framed print",
+    description: "Giclée print of our Black Star artwork on 250gsm matte paper, in a black wooden frame with glass.",
+    price: 150,
+    images: [],
+    art: "frame",
+    /* measured sizes, kept in inches and shown in cm and inches like the banner sizes */
+    sizes: [
+      { w: 8, h: 10 },
+      { w: 12, h: 16, priceDelta: 60 },
+      { w: 16, h: 20, priceDelta: 120, soldOut: true },
+    ].map(({ w, h, ...rest }) => ({ id: `${w}x${h}`, label: sizeLabel({ w, h }), size: { w, h }, ...rest })),
+    tag: "Wall art",
+    active: true,
+    featured: false,
+  },
+  {
+    id: "ready-ghana-tote",
+    slug: "ghana-map-tote",
+    name: "Ghana map tote bag",
+    description: "Heavy canvas tote with a printed map of Ghana. Fits a laptop.",
+    price: 70,
+    images: [],
+    art: "tote",
+    sizes: [],
+    tag: "Bags",
+    active: true,
+    featured: false,
+  },
+];
 
 /* Courses on the /training page. Sample courses: replace with the real ones on the admin Training page. */
 export const TRAINING_SESSIONS: TrainingSession[] = [
@@ -186,7 +301,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: "cyber-week",
     kind: "banner",
-    kicker: "Cyber Week",
+    kicker: "Deals",
     title: "30% off business cards",
     body: "Matte, gloss, spot UV and gold foil cards on thick 350gsm board. Sale ends 8 December.",
     cta: "Shop business cards",
@@ -248,7 +363,7 @@ export const BUSINESS_CARD_TYPES: OptionGroup = {
 export const businessCardHref = (type: string) => `/shop/business-cards/cards?type=${type}`;
 
 export const CATEGORY_TILES: CategoryTile[] = [
-  { label: "Cyber Week deals", href: "/sale", art: "deals", tone: "bg-orange" },
+  { label: "Deals", href: "/sale", art: "deals", tone: "bg-orange" },
   { label: "Business cards & stationery", href: "/shop/business-cards", art: "cards" },
   { label: "Flyers & brochures", href: "/shop/digital-printing", art: "brochure" },
   { label: "Banners & signage", href: "/shop/large-format", art: "rollup" },
@@ -256,9 +371,6 @@ export const CATEGORY_TILES: CategoryTile[] = [
   { label: "Mugs & gifts", href: "/shop/mugs-gifts", art: "mug", color: "#ffffff" },
   { label: "Stickers & labels", href: "/shop/stickers", art: "stickers" },
   { label: "Branded promo items", href: "/shop/promotional", art: "promo-items" },
-  { label: "Logo & branding", href: "/services/logo-branding", art: "logo" },
-  { label: "Social media design", href: "/services/social-media", art: "social" },
-  { label: "Web design", href: "/services/web-design", art: "web" },
 ];
 
 export const PROMOS: Promo[] = [
@@ -636,6 +748,54 @@ const SIDES = (extra: number): OptionGroup => ({
   ],
 });
 
+/* Shape, size and material for every sticker and label: the shape and material change the product picture */
+const STICKER_OPTIONS: OptionGroup[] = [
+  {
+    id: "shape",
+    label: "Shape",
+    display: "shape",
+    choices: [
+      { id: "circle", label: "Circle" },
+      { id: "square", label: "Square" },
+      { id: "rectangle", label: "Rectangle" },
+      { id: "oval", label: "Oval" },
+      { id: "heart", label: "Heart" },
+      { id: "star", label: "Star" },
+      { id: "hexagon", label: "Hexagon" },
+      { id: "bubble", label: "Text bubble" },
+      { id: "starburst", label: "Starburst" },
+      { id: "arch", label: "Arch" },
+      { id: "jar", label: "Jar" },
+      { id: "die-cut", label: "Custom (cut to your design)", priceDelta: 0.3 },
+    ],
+  },
+  {
+    id: "size",
+    label: "Size",
+    display: "pill",
+    choices: [
+      { id: "4", label: "4 × 4cm" },
+      { id: "5", label: "5 × 5cm", priceDelta: 0.2 },
+      { id: "7", label: "7.5 × 7.5cm", priceDelta: 0.5 },
+      { id: "10", label: "10 × 10cm", priceDelta: 0.9 },
+      { id: "12", label: "12.5 × 12.5cm", priceDelta: 1.4 },
+    ],
+  },
+  {
+    id: "material",
+    label: "Material",
+    display: "material",
+    choices: [
+      { id: "white-vinyl", label: "White vinyl", detail: "Waterproof and tough. Our most popular choice." },
+      { id: "paper", label: "White paper", detail: "Matte and easy to write on. For dry, indoor use." },
+      { id: "clear", label: "Clear vinyl", detail: "See-through background for glass, bottles and windows.", priceDelta: 0.3 },
+      { id: "gold", label: "Gold foil", detail: "Metallic gold shine for premium packaging.", priceDelta: 0.8 },
+      { id: "silver", label: "Silver foil", detail: "Metallic silver for a sleek, modern look.", priceDelta: 0.8 },
+      { id: "holographic", label: "Holographic", detail: "Rainbow shimmer that changes as it catches the light.", priceDelta: 1 },
+    ],
+  },
+];
+
 export const PRODUCT_TEMPLATES: Record<string, ProductTemplate> = {
   apparel: {
     unitLabel: "piece",
@@ -814,17 +974,8 @@ export const PRODUCT_TEMPLATES: Record<string, ProductTemplate> = {
       { qty: 5, discount: 0.1 },
       { qty: 10, discount: 0.15 },
     ],
+    /* banners and signs choose a real size (see the overrides); roll-ups and posters come in one size */
     options: [
-      {
-        id: "size",
-        label: "Size",
-        display: "pill",
-        choices: [
-          { id: "small", label: "Small" },
-          { id: "medium", label: "Medium", priceDelta: 120 },
-          { id: "large", label: "Large", priceDelta: 260 },
-        ],
-      },
       {
         id: "use",
         label: "Where will it go?",
@@ -959,27 +1110,7 @@ export const PRODUCT_TEMPLATES: Record<string, ProductTemplate> = {
       { qty: 500, discount: 0.3 },
       { qty: 1000, discount: 0.4 },
     ],
-    options: [
-      {
-        id: "material",
-        label: "Material",
-        display: "card",
-        choices: [
-          { id: "paper", label: "Paper", detail: "Economical, for dry packaging and envelopes." },
-          { id: "vinyl", label: "Waterproof vinyl", detail: "For bottles, jars and anything that goes in the fridge.", priceDelta: 0.4 },
-        ],
-      },
-      {
-        id: "size",
-        label: "Size",
-        display: "pill",
-        choices: [
-          { id: "5", label: "5cm" },
-          { id: "7", label: "7.5cm", priceDelta: 0.3 },
-          { id: "10", label: "10cm", priceDelta: 0.6 },
-        ],
-      },
-    ],
+    options: STICKER_OPTIONS,
     highlights: [
       "Cut to any shape",
       "Waterproof vinyl option",
@@ -993,6 +1124,129 @@ export const PRODUCT_TEMPLATES: Record<string, ProductTemplate> = {
     specs: [{ label: "Print", value: "Full colour" }],
   },
 };
+
+/* ---------- Banner and sign options ----------
+   Sizes follow the standard vinyl banner sizes the client likes (as listed on Vistaprint), in inches,
+   landscape way round; the page writes them in cm and inches and turns them round for "Vertical".
+   Each size costs its area over the smallest size at a rate per square foot.
+   TODO: placeholder prices: confirm the per-square-foot rates and extras with the client. */
+
+/* sizes in inches, smallest first; rate in cedis per square foot */
+function sizeGroup(sizes: [number, number][], rate: number): OptionGroup {
+  const sqft = ([w, h]: [number, number]) => (w * h) / 144;
+  const smallest = sqft(sizes[0]);
+  return {
+    id: "size",
+    label: "Size",
+    display: "select",
+    required: true,
+    choices: sizes.map(([w, h]) => {
+      const extra = Math.round((sqft([w, h]) - smallest) * rate);
+      return { id: `${w}x${h}`, label: sizeLabel({ w, h }), size: { w, h }, ...(extra > 0 ? { priceDelta: extra } : {}) };
+    }),
+  };
+}
+
+const ft = (w: number, h: number): [number, number] => [Math.round(w * 12), Math.round(h * 12)];
+
+/* the 28 standard banner sizes in feet, width × height: 2 × 1 ft up to 30 × 8 ft */
+const BANNER_SIZES: [number, number][] = [
+  [2, 1], [3, 1.7], [4, 2.5], [6, 2.5], [8, 2.5], [10, 2.5], [12, 2.5], [4, 4], [6, 4], [8, 4], [10, 4], [12, 4], [16, 4], [20, 4],
+  [25, 4], [30, 4], [10, 6], [12, 6], [15, 6], [20, 6], [25, 6], [30, 6], [10, 8], [12, 8], [15, 8], [20, 8], [25, 8], [30, 8],
+].map(([w, h]) => ft(w, h));
+
+const ORIENTATION: OptionGroup = {
+  id: "orientation",
+  label: "Orientation",
+  display: "card",
+  choices: [
+    { id: "horizontal", label: "Horizontal" },
+    { id: "vertical", label: "Vertical" },
+  ],
+};
+
+const BANNER_FINISHING: OptionGroup[] = [
+  {
+    id: "sides",
+    label: "Printed sides",
+    display: "card",
+    choices: [
+      { id: "single", label: "Single-sided" },
+      { id: "double", label: "Double-sided", recommended: true, priceFactor: 1.6 },
+    ],
+  },
+  {
+    id: "hanging",
+    label: "Hanging option",
+    display: "card",
+    choices: [
+      { id: "grommets", label: "Grommets", recommended: true },
+      { id: "none", label: "No grommets" },
+    ],
+  },
+  {
+    id: "edges",
+    label: "Reinforced edges",
+    display: "card",
+    choices: [
+      { id: "reinforced", label: "Reinforced edges", recommended: true },
+      { id: "none", label: "No reinforced edges" },
+    ],
+  },
+];
+
+const material = (choices: OptionGroup["choices"]): OptionGroup => ({ id: "material", label: "Material", display: "select", required: true, choices });
+
+const BANNER_MATERIALS = material([
+  { id: "indoor-13oz", label: "Indoor 13oz", detail: "Water and fade resistant. For halls, shops, churches and events indoors." },
+  { id: "outdoor-15oz", label: "Outdoor 15oz", recommended: true, detail: "Weather, water and fade resistant. For storefronts and open-air events.", priceFactor: 1.15 },
+  { id: "pvc-free-indoor", label: "PVC-free indoor 9oz", detail: "A lighter, phthalate-free material for indoor announcements and displays.", priceFactor: 1.05 },
+  { id: "blockout-12oz", label: "Indoor light blockout 12oz", detail: "Blocks light, so it reads clearly in windows and backlit spaces.", priceFactor: 1.1 },
+  { id: "heavy-duty-18oz", label: "Heavy-duty outdoor blockout 18oz", detail: "Our toughest banner, for year-round outdoor use.", priceFactor: 1.35 },
+]);
+
+const MESH_MATERIALS = material([
+  { id: "mesh-9oz", label: "Mesh 9oz", recommended: true, detail: "Lets wind through, for fences, scaffolding and windy sites." },
+  { id: "mesh-heavy-12oz", label: "Heavy-duty mesh 12oz", detail: "Thicker mesh for large banners that stay up for months.", priceFactor: 1.2 },
+]);
+
+const BANNER_SIZE_GROUP = sizeGroup(BANNER_SIZES, 18);
+
+const bannerOptions = (materials: OptionGroup) => [ORIENTATION, BANNER_SIZE_GROUP, ...BANNER_FINISHING, materials];
+
+/* boards and window graphics, 12 × 18 in up to 4 × 8 ft */
+const BOARD_SIZES: [number, number][] = [[18, 12], [24, 18], [36, 24], [48, 36], [96, 48]];
+/* shop signs, 3 × 2 ft up to 16 × 6 ft */
+const SIGN_SIZES: [number, number][] = [[36, 24], [48, 24], [72, 36], [96, 48], [144, 48], [192, 72]];
+
+const signOptions = (sizes: OptionGroup, materials: OptionGroup) => [ORIENTATION, sizes, materials];
+
+const FOAM_BOARD_OPTIONS = signOptions(
+  sizeGroup(BOARD_SIZES, 30),
+  material([
+    { id: "foam-5mm", label: "5mm foam board", recommended: true, detail: "Light and rigid, for indoor displays and easels." },
+    { id: "foam-10mm", label: "10mm foam board", detail: "Thicker and stiffer, for bigger boards that must stay flat.", priceFactor: 1.4 },
+  ]),
+);
+
+const WINDOW_OPTIONS = signOptions(
+  sizeGroup(BOARD_SIZES, 25),
+  material([
+    { id: "white-vinyl", label: "White vinyl", recommended: true, detail: "Solid colour, seen from outside." },
+    { id: "clear-vinyl", label: "Clear vinyl", detail: "The glass shows through around your design." },
+    { id: "one-way", label: "One-way vision", detail: "Your design outside, a clear view from inside.", priceFactor: 1.3 },
+    { id: "frosted", label: "Frosted vinyl", detail: "Etched-glass look for privacy and logos.", priceFactor: 1.2 },
+  ]),
+);
+
+const SHOP_SIGN_OPTIONS = signOptions(
+  sizeGroup(SIGN_SIZES, 60),
+  material([
+    { id: "acp", label: "Aluminium composite (ACP)", recommended: true, detail: "Rigid and weatherproof. The standard for shopfronts." },
+    { id: "acrylic", label: "Acrylic", detail: "Glossy and premium, for reception walls and offices.", priceFactor: 1.5 },
+    { id: "lightbox", label: "Lightbox (lit from behind)", detail: "Glows at night. Fitting quoted separately.", priceFactor: 2 },
+  ]),
+);
 
 /* Item-specific details, keyed by "category/item" */
 export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
@@ -1056,12 +1310,23 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
   "digital-printing/booklets": { price: 18, unitLabel: "booklet" },
   "digital-printing/programmes": { price: 12, unitLabel: "programme" },
   "digital-printing/menus": { price: 15, unitLabel: "menu" },
-  "large-format/roll-up": { price: 650, badges: ["40% off this week"] },
-  "large-format/backdrop-banners": { price: 900 },
-  "large-format/mesh-banners": { price: 450 },
-  "large-format/shop-signs": { price: 1200 },
-  "large-format/foam-boards": { price: 180 },
-  "large-format/window-graphics": { price: 250 },
+  "large-format/roll-up": {
+    price: 650,
+    unitLabel: "banner",
+    badges: ["40% off this week"],
+    specs: [
+      { label: "Size", value: "85 × 200 cm (33 × 79 in)" },
+      { label: "Includes", value: "Aluminium stand and carry bag" },
+      { label: "Print", value: "Full colour, large-format inkjet" },
+    ],
+  },
+  /* banner and sign prices are for the smallest size; bigger sizes and materials add to it */
+  "large-format/vinyl-banners": { price: 50, unitLabel: "banner", options: bannerOptions(BANNER_MATERIALS) },
+  "large-format/backdrop-banners": { price: 60, unitLabel: "banner", options: bannerOptions(BANNER_MATERIALS) },
+  "large-format/mesh-banners": { price: 60, unitLabel: "banner", options: bannerOptions(MESH_MATERIALS) },
+  "large-format/shop-signs": { price: 360, unitLabel: "sign", options: SHOP_SIGN_OPTIONS },
+  "large-format/foam-boards": { price: 45, unitLabel: "board", options: FOAM_BOARD_OPTIONS },
+  "large-format/window-graphics": { price: 40, options: WINDOW_OPTIONS },
   "large-format/a3-posters": { price: 25 },
   "large-format/a2-posters": { price: 45 },
   "large-format/a1-posters": { price: 80 },
@@ -1090,49 +1355,7 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
       { qty: 500, discount: 0.4 },
       { qty: 1000, discount: 0.5 },
     ],
-    options: [
-      {
-        id: "shape",
-        label: "Shape",
-        display: "pill",
-        choices: [
-          { id: "circle", label: "Circle" },
-          { id: "square", label: "Square" },
-          { id: "rectangle", label: "Rectangle" },
-          { id: "oval", label: "Oval" },
-          { id: "heart", label: "Heart" },
-          { id: "star", label: "Star" },
-          { id: "hexagon", label: "Hexagon" },
-          { id: "bubble", label: "Speech bubble" },
-          { id: "die-cut", label: "Custom (cut to your design)", priceDelta: 0.3 },
-        ],
-      },
-      {
-        id: "size",
-        label: "Size",
-        display: "pill",
-        choices: [
-          { id: "4", label: "4cm" },
-          { id: "5", label: "5cm", priceDelta: 0.2 },
-          { id: "7", label: "7.5cm", priceDelta: 0.5 },
-          { id: "10", label: "10cm", priceDelta: 0.9 },
-          { id: "12", label: "12.5cm", priceDelta: 1.4 },
-        ],
-      },
-      {
-        id: "material",
-        label: "Material",
-        display: "card",
-        choices: [
-          { id: "white-vinyl", label: "White vinyl", detail: "Waterproof and tough. Our most popular choice." },
-          { id: "paper", label: "White paper", detail: "Matte and easy to write on. For dry, indoor use." },
-          { id: "clear", label: "Clear vinyl", detail: "See-through background for glass, bottles and windows.", priceDelta: 0.3 },
-          { id: "gold", label: "Gold foil", detail: "Metallic gold shine for premium packaging.", priceDelta: 0.8 },
-          { id: "silver", label: "Silver foil", detail: "Metallic silver for a sleek, modern look.", priceDelta: 0.8 },
-          { id: "holographic", label: "Holographic", detail: "Rainbow shimmer that changes as it catches the light.", priceDelta: 1 },
-        ],
-      },
-    ],
+    options: STICKER_OPTIONS,
     highlights: [
       "Each sticker cut out individually",
       "9 shapes, or cut to your logo's outline",
@@ -1154,6 +1377,8 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
     ],
   },
   "stickers/sheets": { price: 12, unitLabel: "sheet" },
+  "stickers/die-cut": { options: STICKER_OPTIONS.filter((o) => o.id !== "shape") },
+  "stickers/round-stickers": { options: STICKER_OPTIONS.filter((o) => o.id !== "shape") },
 };
 
 /* ---------- Account ---------- */
@@ -1215,6 +1440,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { label: "Products", href: "/admin/products", icon: "products" },
   { label: "Categories", href: "/admin/categories", icon: "categories" },
   { label: "Variations", href: "/admin/variations", icon: "variations" },
+  { label: "Products for sale", href: "/admin/ready-made", icon: "store" },
   { label: "Promotions", href: "/admin/promotions", icon: "promotions" },
   { label: "Home page", href: "/admin/home-page", icon: "home" },
   { label: "Training", href: "/admin/training", icon: "training" },
@@ -1295,7 +1521,7 @@ export const ADMIN_ORDERS: AdminOrder[] = [
     placed: "2026-12-02T14:48:00Z",
     customer: { name: "Daniel Owusu", email: "d.owusu@example.com", phone: "027 555 0163" },
     lines: [
-      { product: "Vinyl banners", productId: "EMF-4002", art: "banner", quantity: 1, unitLabel: "banner", options: [{ label: "Size", value: "Large" }, { label: "Use", value: "Outdoor" }], unitPrice: 670 },
+      { product: "Vinyl banners", productId: "EMF-4002", art: "banner", quantity: 1, unitLabel: "banner", options: [{ label: "Orientation", value: "Horizontal" }, { label: "Size", value: "244 × 122 cm (96 × 48 in)" }, { label: "Printed sides", value: "Single-sided" }, { label: "Hanging option", value: "Grommets" }, { label: "Reinforced edges", value: "Reinforced edges" }, { label: "Material", value: "Outdoor 15oz" }], unitPrice: 678.5 },
     ],
     delivery: 60,
     fulfilment: "delivery",
@@ -1309,7 +1535,7 @@ export const ADMIN_ORDERS: AdminOrder[] = [
     placed: "2026-11-27T10:12:00Z",
     customer: { name: "Kofi Mensah", email: "kofi.mensah@example.com", phone: "024 555 0119" },
     lines: [
-      { product: "Roll-up banners", productId: "EMF-4001", art: "rollup", quantity: 2, unitLabel: "banner", options: [{ label: "Size", value: "Small" }, { label: "Use", value: "Indoor" }], unitPrice: 450 },
+      { product: "Roll-up banners", productId: "EMF-4001", art: "rollup", quantity: 2, unitLabel: "banner", options: [{ label: "Size", value: "85 × 200 cm (33 × 79 in)" }, { label: "Where will it go?", value: "Indoor" }], unitPrice: 450 },
     ],
     delivery: 0,
     fulfilment: "pickup",

@@ -14,11 +14,11 @@ export default function ShopCategories() {
           Shop by category
         </h2>
 
-        <Carousel labelledBy="categories-title" itemsLabel="categories" arrowTop="clamp(5.5rem, 8vw, 6.5rem)">
+        <Carousel labelledBy="categories-title" itemsLabel="categories">
           {CATEGORY_TILES.map(({ label, href, art, color, tone }) => (
             <li
               key={href}
-              className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[22%] lg:w-[calc((100%-7*1.25rem)/7.5)]"
+              className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[calc((100%-3*1.25rem)/4)]"
             >
               <Link
                 href={href}

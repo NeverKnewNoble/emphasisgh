@@ -63,7 +63,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-labelledby={`${id}-title`} className="rounded-md border border-line p-6 sm:p-8">
+    <form onSubmit={onSubmit} aria-labelledby={`${id}-title`} className="h-full rounded-md border border-line p-6 sm:p-8">
       <h2 id={`${id}-title`} className="font-display text-[23px] font-bold tracking-[-0.02em]">
         Send a message
       </h2>

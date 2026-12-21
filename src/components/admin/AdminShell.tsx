@@ -5,12 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import AdminSignedOut from "@/components/empty-state/admin/AdminSignedOut";
-import { useAdminPreview, useAdminSession } from "@/hooks/useAdmin";
+import { useAdminSession } from "@/hooks/useAdmin";
 import type { AdminShellProps } from "@/types/admin";
-import { adminSignOut, setAdminPreview } from "@/utils/adminSession";
+import { adminSignOut } from "@/utils/adminSession";
 import { initials } from "@/utils/session";
 import AdminIcon from "./AdminIcon";
-import Switch from "./Switch";
 
 const focusDark = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
 
@@ -20,7 +19,6 @@ const focusDark = "outline-none focus-visible:outline-2 focus-visible:outline-of
 export default function AdminShell({ links, children }: AdminShellProps) {
   const pathname = usePathname();
   const session = useAdminSession();
-  const preview = useAdminPreview();
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (session === false) return <AdminSignedOut />;
@@ -92,17 +90,6 @@ export default function AdminShell({ links, children }: AdminShellProps) {
             <span className="sr-only">(opens in a new tab)</span>
           </Link>
         </nav>
-
-        {/* Review-only switch: remove once orders and products come from the database */}
-        <div className="mx-3 mb-3 rounded-md bg-white/5 px-3 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[14px] leading-tight text-white/80">
-              Show sample data
-            </span>
-            <Switch checked={preview !== "empty"} onChange={(on) => setAdminPreview(on ? "sample" : "empty")} label="Show sample data" />
-          </div>
-          <p className="mt-1.5 text-[13px] leading-snug text-white/45">Turn off to preview the empty pages.</p>
-        </div>
 
         <div className="flex min-h-[4.5rem] items-center gap-3 border-t border-white/10 px-5 py-4">
           {session && (

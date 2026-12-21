@@ -1,5 +1,5 @@
 import type { ArtKind } from "./art";
-import type { ContactSettings, PhotoDefaults, PromoDeal, PromoPage, TrainingSession } from "./site";
+import type { ContactSettings, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, TrainingSession } from "./site";
 
 /* Where the chest print sits on the hero photo, as fractions of the photo's width and height */
 export interface HeroPrintArea {
@@ -105,7 +105,7 @@ export interface Proof {
 export interface HeroBannerSlide {
   id: string;
   kind: "banner";
-  /* small line above the title, e.g. "Cyber Week" */
+  /* small line above the title, e.g. "Deals" */
   kicker?: string;
   title: string;
   body: string;
@@ -175,6 +175,7 @@ export interface SiteContent {
   promoPage: PromoPage;
   training: TrainingSession[];
   photoDefaults: PhotoDefaults;
+  readyItems: ReadyItem[];
 }
 
 export interface SocialIconsProps {

@@ -5,10 +5,13 @@ import { notFound } from "next/navigation";
 import Carousel from "@/components/home/Carousel";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
 import ProductArt from "@/components/products/ProductArt";
+import HeaderPhoto from "@/components/ui/HeaderPhoto";
+import IconBadge from "@/components/ui/IconBadge";
+import { PRODUCT_ICON_LABELS } from "@/components/ui/ProductIcon";
 import type { CategoryContentProps, CategoryNavProps } from "@/types/catalog";
 import { getCategory } from "@/utils/catalog";
 import { toFavourite } from "@/utils/product";
-import { CATEGORIES } from "@/utils/sampleData";
+import { CATEGORIES, HEADER_PHOTOS } from "@/utils/sampleData";
 
 export function generateStaticParams() {
   return CATEGORIES.map((c) => ({ category: c.slug }));
@@ -118,17 +121,32 @@ async function CategoryContent({ params }: CategoryContentProps) {
       <div className="mx-auto grid max-w-360 grid-cols-1 px-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-x-12 lg:px-10 xl:grid-cols-[21rem_minmax(0,1fr)]">
         {/* Header band: an ink strip behind the first grid row, stretched past the
             viewport on both sides; the page wrapper's overflow-x-clip trims it */}
-        <div
-          aria-hidden
-          className="col-start-1 row-start-1 mx-[-100vw] bg-ink lg:col-span-2"
-        />
+        <div aria-hidden className="col-span-full row-start-1 mx-[-100vw] bg-ink" />
+        {/* The category photo over the strip: the grid row is centred on the page,
+            so a screen-wide layer centred on it lines up with the viewport */}
+        {HEADER_PHOTOS.categories[cat.slug] && (
+          <div aria-hidden className="relative col-span-full row-start-1">
+            <div className="absolute inset-y-0 left-1/2 isolate w-screen -translate-x-1/2 overflow-hidden">
+              <HeaderPhoto photo={HEADER_PHOTOS.categories[cat.slug]} />
+            </div>
+          </div>
+        )}
 
         {/* Sidebar: always open on desktop, collapsible on small screens */}
-        <aside className="row-start-2 mt-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-10 lg:mb-20 lg:self-start">
+        <aside className="relative z-10 row-start-2 mt-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-10 lg:mb-20 lg:self-start">
           <details className="group rounded-md border border-line bg-white lg:hidden">
             <summary className={`flex cursor-pointer list-none items-center justify-between px-5 py-4 text-[17px] font-semibold ${focus}`}>
               Browse {cat.name.toLowerCase()}
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180" aria-hidden>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="transition-transform group-open:rotate-180"
+                aria-hidden
+              >
                 <path d="m6 9 6 6 6-6" />
               </svg>
             </summary>
@@ -150,13 +168,20 @@ async function CategoryContent({ params }: CategoryContentProps) {
           </nav>
         </aside>
 
-        {/* Header copy + highlight tiles */}
-        <header className="col-start-1 row-start-1 flex flex-col gap-10 py-12 text-white lg:col-start-2 lg:py-16 xl:flex-row xl:items-center xl:justify-between">
+        {/* Header copy with the category's main products as icons; the photo shows on the right */}
+        <header className="relative col-start-1 row-start-1 py-12 text-white lg:col-start-2 lg:py-16">
           <div className="max-w-xl">
             <h1 className="font-display text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-balance">
               {cat.title}
             </h1>
-            <p className="mt-5 text-[clamp(1rem,1.3vw,1.125rem)] leading-relaxed text-white/75">{cat.intro}</p>
+            <p className="mt-5 text-[clamp(1rem,1.3vw,1.125rem)] leading-relaxed text-white/80">{cat.intro}</p>
+            <ul aria-label={`Popular ${cat.name.toLowerCase()}`} className="mt-6 flex flex-wrap gap-2.5">
+              {[...new Set(cat.highlights.map((h) => h.art))].map((kind) => (
+                <li key={kind}>
+                  <IconBadge kind={kind} label={PRODUCT_ICON_LABELS[kind]} size="sm" />
+                </li>
+              ))}
+            </ul>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/sale"
@@ -164,21 +189,15 @@ async function CategoryContent({ params }: CategoryContentProps) {
               >
                 Shop the sale
               </Link>
-              <Link
-                href="/quote"
-                className="rounded-full border border-white/35 px-6 py-3 text-[16px] font-semibold text-white transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
-              >
-                Get a bulk quote
-              </Link>
+              {cat.slug !== "stickers" && (
+                <Link
+                  href="/quote"
+                  className="rounded-full border border-white/35 px-6 py-3 text-[16px] font-semibold text-white transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
+                >
+                  Get a bulk quote
+                </Link>
+              )}
             </div>
-          </div>
-
-          <div aria-hidden className="hidden shrink-0 gap-3 sm:grid sm:grid-cols-3 xl:w-[24rem] 2xl:w-md">
-            {cat.highlights.map((h, i) => (
-              <div key={i} className={`aspect-3/4 overflow-hidden rounded-md p-3 ${h.tone}`}>
-                <ProductArt kind={h.art} color={h.color} />
-              </div>
-            ))}
           </div>
         </header>
 
@@ -186,15 +205,15 @@ async function CategoryContent({ params }: CategoryContentProps) {
         <div className="row-start-3 flex flex-col gap-14 pt-12 pb-20 lg:col-start-2 lg:row-start-2 lg:pt-14 lg:pb-24">
           {cat.groups.map((g) => (
             <section key={g.slug} id={g.slug} aria-labelledby={`${g.slug}-title`} className="scroll-mt-40">
-              <h2
-                id={`${g.slug}-title`}
-                className="mb-6 font-display text-[clamp(1.4rem,2.4vw,1.9rem)] font-semibold tracking-[-0.02em]"
-              >
+              <h2 id={`${g.slug}-title`} className="mb-6 font-display text-[clamp(1.4rem,2.4vw,1.9rem)] font-semibold tracking-[-0.02em]">
                 {g.name}
               </h2>
               <Carousel labelledBy={`${g.slug}-title`} itemsLabel={g.name.toLowerCase()} inset={false} arrowTop="clamp(5rem, 8vw, 6.5rem)">
                 {g.items.map((item) => (
-                  <li key={item.slug} className="relative w-[42%] shrink-0 snap-start sm:w-[31%] md:w-[23%] xl:w-[calc((100%-4*1.25rem)/5)]">
+                  <li
+                    key={item.slug}
+                    className="relative w-[42%] shrink-0 snap-start sm:w-[31%] md:w-[23%] lg:w-[calc((100%-3*1.25rem)/4)]"
+                  >
                     <Link
                       href={`/shop/${cat.slug}/${item.slug}`}
                       className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-white transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan outline-none"
@@ -204,9 +223,7 @@ async function CategoryContent({ params }: CategoryContentProps) {
                           <ProductArt kind={item.art} color={item.color} />
                         </div>
                       </div>
-                      <span className="flex min-h-15 items-center px-4 py-3 text-[16px] font-semibold leading-snug">
-                        {item.name}
-                      </span>
+                      <span className="flex min-h-15 items-center px-4 py-3 text-[16px] font-semibold leading-snug">{item.name}</span>
                     </Link>
                     <FavouriteButton item={toFavourite(cat, item)} className="absolute top-2.5 right-2.5" />
                   </li>

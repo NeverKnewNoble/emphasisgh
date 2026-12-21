@@ -108,7 +108,7 @@ export default function CardFinishes() {
             return (
               <li
                 key={f.slug}
-                className="w-[72%] shrink-0 snap-start sm:w-[42%] md:w-[31%] lg:w-[calc((100%-5*1.25rem)/5.4)]"
+                className="w-[72%] shrink-0 snap-start sm:w-[42%] md:w-[31%] lg:w-[calc((100%-3*1.25rem)/4)]"
               >
                 <Link
                   href={businessCardHref(f.slug)}

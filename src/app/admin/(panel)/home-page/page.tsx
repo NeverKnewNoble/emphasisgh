@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import HeroSlidesEditor from "@/components/admin/HeroSlidesEditor";
+import List from "@/components/admin/slides/SlidesList";
 
 export const metadata: Metadata = { title: "Home page" };
 
-export default function AdminHomePage() {
-  return <HeroSlidesEditor />;
+export default function Page() {
+  return <List />;
 }

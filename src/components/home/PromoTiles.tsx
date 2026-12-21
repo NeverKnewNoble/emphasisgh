@@ -46,7 +46,7 @@ const PROMO_ART: Record<PromoArt, () => React.JSX.Element> = { tees: TeesArt, mu
 
 export default function PromoTiles() {
   return (
-    <section aria-label="More Cyber Week offers" className="bg-white pb-16 sm:pb-20">
+    <section aria-label="More deals" className="bg-white pb-16 sm:pb-20">
       <div className="mx-auto grid max-w-360 gap-5 px-5 lg:grid-cols-2 lg:px-10">
         {PROMOS.map(({ id, art, ...p }) => {
           const Art = PROMO_ART[art];

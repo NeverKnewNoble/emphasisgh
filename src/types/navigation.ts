@@ -1,23 +1,54 @@
+import type { ReactNode } from "react";
+
 export interface NavLink {
   label: string;
   href: string;
-}
-
-export interface FooterColumn {
-  title: string;
-  links: NavLink[];
 }
 
 export interface SearchFormProps {
   className?: string;
 }
 
-/* A link in the category bar; categories with groups open a panel of their options */
+/* The photo of a category, shown in the drop-down panels */
+export interface CategoryPicture {
+  src: string;
+  /* CSS object-position, to keep the product in frame when the photo is cropped */
+  position?: string;
+}
+
+/* A category tile in the All Products panel */
+export interface CategoryMenuTile {
+  href: string;
+  name: string;
+  picture?: CategoryPicture;
+}
+
+/* A link in the category bar; categories with groups open a panel of their options,
+   and All Products opens a panel of every category */
 export interface CategoryMenuItem extends NavLink {
   slug?: string;
+  picture?: CategoryPicture;
   groups?: { slug: string; name: string; items: { slug: string; name: string }[] }[];
+  categories?: CategoryMenuTile[];
+}
+
+export interface CategoryLabelProps {
+  text: string;
+}
+
+export interface CategoryPictureProps {
+  picture: CategoryPicture;
+  /* next/image sizes, for the width the photo is shown at */
+  sizes: string;
+  className?: string;
 }
 
 export interface CategoryMenuProps {
   items: CategoryMenuItem[];
+}
+
+export interface FooterContactRowProps {
+  label: string;
+  icon: ReactNode;
+  children: ReactNode;
 }

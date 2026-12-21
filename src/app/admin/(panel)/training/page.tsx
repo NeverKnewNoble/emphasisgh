@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import TrainingEditor from "@/components/admin/TrainingEditor";
+import List from "@/components/admin/training/TrainingList";
 
 export const metadata: Metadata = { title: "Training" };
 
 export default function Page() {
-  return <TrainingEditor />;
+  return <List />;
 }

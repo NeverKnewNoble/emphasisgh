@@ -3,7 +3,7 @@
 import Link from "next/link";
 import EmptyAdminOrders from "@/components/empty-state/admin/EmptyAdminOrders";
 import ProductArt from "@/components/products/ProductArt";
-import { useAdminPreview, useAdminSession } from "@/hooks/useAdmin";
+import { useAdminSession } from "@/hooks/useAdmin";
 import type { AdminDashboardProps, AdminOrder } from "@/types/admin";
 import { adminTotal, formatDateTime } from "@/utils/adminOrders";
 import { formatCedi } from "@/utils/format";
@@ -21,9 +21,7 @@ function attentionReason(o: AdminOrder) {
 
 export default function DashboardView({ orders: allOrders, productCount, draftCount, categoryCount }: AdminDashboardProps) {
   const session = useAdminSession();
-  const preview = useAdminPreview();
-  const empty = preview === "empty";
-  const orders = empty ? [] : allOrders;
+  const orders = allOrders;
 
   const figures = [
     { label: "New orders", value: orders.filter((o) => o.status === "new").length, href: "/admin/orders?status=new" },
@@ -139,9 +137,9 @@ export default function DashboardView({ orders: allOrders, productCount, draftCo
             </h2>
             <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
               {[
-                { label: "Live", value: empty ? 0 : productCount - draftCount },
-                { label: "Drafts", value: empty ? 0 : draftCount },
-                { label: "Categories", value: empty ? 0 : categoryCount },
+                { label: "Live", value: productCount - draftCount },
+                { label: "Drafts", value: draftCount },
+                { label: "Categories", value: categoryCount },
               ].map((s) => (
                 <div key={s.label} className="rounded-md bg-paper px-2 py-3">
                   <dd className="text-[23px] font-bold">{s.value}</dd>
@@ -159,11 +157,9 @@ export default function DashboardView({ orders: allOrders, productCount, draftCo
             </div>
           </section>
 
-          {!empty && (
-            <p className="px-1 text-[15px] text-graphite">
-              Paid so far: <span className="font-semibold text-ink">{formatCedi(paid)}</span> across {orders.filter((o) => o.payment.status === "paid").length} orders.
-            </p>
-          )}
+          <p className="px-1 text-[15px] text-graphite">
+            Paid so far: <span className="font-semibold text-ink">{formatCedi(paid)}</span> across {orders.filter((o) => o.payment.status === "paid").length} orders.
+          </p>
         </div>
       </div>
     </>
