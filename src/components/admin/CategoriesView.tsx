@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import EmptyAdminCategories from "@/components/empty-state/admin/EmptyAdminCategories";
 import ProductArt from "@/components/products/ProductArt";
-import { useAdminPreview } from "@/hooks/useAdmin";
 import type { AdminCategoriesViewProps, AdminCategory, CategoryRowProps } from "@/types/admin";
 import { pluralise } from "@/utils/format";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
@@ -131,17 +130,14 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
 }
 
 export default function CategoriesView({ categories }: AdminCategoriesViewProps) {
-  const preview = useAdminPreview();
   // TODO: save categories to the database; changes last for this visit only
   const [cats, setCats] = useState(categories);
-  const [touched, setTouched] = useState(false);
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const list = preview === "empty" && !touched ? [] : cats;
+  const list = cats;
   const update = (next: AdminCategory[]) => {
     setCats(next);
-    setTouched(true);
   };
 
   return (

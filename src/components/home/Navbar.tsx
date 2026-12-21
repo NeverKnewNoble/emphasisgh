@@ -3,16 +3,24 @@ import Link from "next/link";
 import AccountMenu from "@/components/account/AccountMenu";
 import CartButton from "@/components/cart/CartButton";
 import type { CategoryMenuItem, SearchFormProps } from "@/types/navigation";
-import { ACCOUNT_LINKS, CATEGORIES, NAV_CATEGORIES } from "@/utils/sampleData";
+import { ACCOUNT_LINKS, CATEGORIES, CATEGORY_PHOTOS, NAV_CATEGORIES } from "@/utils/sampleData";
 import CategoryMenu from "./CategoryMenu";
 
 /* Category bar entries with each category's groups and items, for the drop-down panels */
 const MENU: CategoryMenuItem[] = NAV_CATEGORIES.map((link) => {
+  if (link.href === "/shop") {
+    return {
+      ...link,
+      picture: CATEGORY_PHOTOS.all,
+      categories: CATEGORIES.map((c) => ({ href: `/shop/${c.slug}`, name: c.name, picture: CATEGORY_PHOTOS[c.slug] })),
+    };
+  }
   const cat = CATEGORIES.find((c) => `/shop/${c.slug}` === link.href);
   return cat
     ? {
         ...link,
         slug: cat.slug,
+        picture: CATEGORY_PHOTOS[cat.slug],
         groups: cat.groups.map((g) => ({ slug: g.slug, name: g.name, items: g.items.map(({ slug, name }) => ({ slug, name })) })),
       }
     : link;

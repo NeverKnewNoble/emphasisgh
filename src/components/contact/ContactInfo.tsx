@@ -24,7 +24,7 @@ const value = `w-fit rounded-sm text-graphite hover:text-ink ${focus}`;
 export function ContactDetails() {
   const { contact } = useSiteContent();
   return (
-    <section aria-labelledby="details-title" className="reveal rounded-md border border-line p-6 shadow-[0_18px_40px_-30px_rgba(17,17,17,0.35)] sm:p-8">
+    <section aria-labelledby="details-title" className="reveal h-full rounded-md border border-line p-6 shadow-[0_18px_40px_-30px_rgba(17,17,17,0.35)] sm:p-8">
       <h2 id="details-title" className="font-display text-[23px] font-bold tracking-[-0.02em]">
         Contact details
       </h2>
@@ -99,9 +99,9 @@ export function ContactDetails() {
 }
 
 /* Google Map of the studio. The admin sets what it searches for (address, business name or GPS code). */
-export function ContactMap({ query, label, className = "aspect-[4/3] lg:aspect-[16/11]" }: ContactMapProps) {
+export function ContactMap({ query, label, className = "aspect-[4/3] lg:aspect-[16/11]", bleed = false }: ContactMapProps) {
   return (
-    <div className="relative overflow-hidden rounded-md border border-line bg-paper">
+    <div className={`relative overflow-hidden bg-paper ${bleed ? "border-y border-line" : "rounded-md border border-line"}`}>
       <iframe
         key={query}
         title={`Map showing ${label}`}
@@ -114,7 +114,7 @@ export function ContactMap({ query, label, className = "aspect-[4/3] lg:aspect-[
         href={mapLinkUrl(query)}
         target="_blank"
         rel="noopener noreferrer"
-        className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-white px-3.5 py-2 text-[15px] font-semibold text-cyan-ink shadow-md transition-colors hover:bg-paper ${focus}`}
+        className={`absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-md bg-white px-3.5 py-2 text-[15px] font-semibold text-cyan-ink shadow-md transition-colors hover:bg-paper ${focus}`}
       >
         Open in Maps
         <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -125,15 +125,15 @@ export function ContactMap({ query, label, className = "aspect-[4/3] lg:aspect-[
   );
 }
 
-/* The map section on the contact page */
+/* The map on the contact page, across the full width of the page under the form and details */
 export function FindUs() {
   const { contact } = useSiteContent();
   return (
-    <section id="find-us" aria-labelledby="map-title" className="reveal scroll-mt-40">
+    <section id="find-us" aria-labelledby="map-title" className="scroll-mt-40">
       <h2 id="map-title" className="sr-only">
         Find us on the map
       </h2>
-      <ContactMap query={contact.mapQuery} label={`EMFARSIS, ${contact.location}`} />
+      <ContactMap query={contact.mapQuery} label={`EMFARSIS, ${contact.location}`} className="h-[24rem] sm:h-[30rem] lg:h-[34rem]" bleed />
     </section>
   );
 }

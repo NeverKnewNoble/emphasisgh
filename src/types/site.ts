@@ -1,4 +1,5 @@
 import type { ArtKind } from "./art";
+import type { PrintSize } from "./product";
 
 /* ---------- Settings the admin can change, shown on the storefront ---------- */
 
@@ -60,6 +61,53 @@ export interface TrainingSession {
   open: boolean;
 }
 
+/* One size of a ready-made item, e.g. "M" or "30 × 40 cm" */
+export interface ReadySize {
+  id: string;
+  /* what the customer sees, e.g. "XL" or "30 × 40 cm (11.8 × 15.7 in)" */
+  label: string;
+  /* measured sizes keep their width × height in inches, like banner sizes */
+  size?: PrintSize;
+  /* added to the price when this size is chosen */
+  priceDelta?: number;
+  soldOut?: boolean;
+}
+
+/* A finished product the studio has made and sells as it is, on /ready-made */
+export interface ReadyItem {
+  id: string;
+  /* web address: /ready-made/{slug} */
+  slug: string;
+  name: string;
+  description: string;
+  price: number;
+  /* earlier price, shown struck through; leave empty for none */
+  was?: number;
+  /* uploaded photos, first is the main one; the drawing is shown when there are none */
+  images: string[];
+  art: ArtKind;
+  color?: string;
+  /* empty when the item comes in one size */
+  sizes: ReadySize[];
+  /* group for the filter chips, e.g. "T-shirts" */
+  tag?: string;
+  /* short note under the price, e.g. "Only 4 left" */
+  stockNote?: string;
+  /* sold out in every size */
+  soldOut?: boolean;
+  active: boolean;
+  /* also shown in the "Ready to buy" row on the home page */
+  featured: boolean;
+}
+
+export interface ReadyItemCardProps {
+  item: ReadyItem;
+}
+
+export interface ReadyItemViewProps {
+  slug: string;
+}
+
 export type PhotoShape = "square" | "portrait" | "landscape";
 export type PhotoFit = "contain" | "cover";
 
@@ -67,4 +115,31 @@ export type PhotoFit = "contain" | "cover";
 export interface PhotoDefaults {
   shape: PhotoShape;
   fit: PhotoFit;
+}
+
+export interface ProductIconProps {
+  kind: ArtKind;
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}
+
+export interface IconBadgeProps {
+  kind: ArtKind;
+  label?: string;
+  size?: "md" | "sm";
+}
+
+/* A photo behind a dark page header band */
+export interface BandPhoto {
+  src: string;
+  /* CSS object-position, to keep the subject in frame */
+  position?: string;
+}
+
+export interface HeaderPhotoProps {
+  photo: BandPhoto;
+  /* "side" darkens the left, where the text is; "even" darkens the whole band */
+  shade?: "side" | "even";
+  priority?: boolean;
 }

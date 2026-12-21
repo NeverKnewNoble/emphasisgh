@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import EmptyAdminOrders from "@/components/empty-state/admin/EmptyAdminOrders";
 import NoResults from "@/components/empty-state/admin/NoResults";
-import { useAdminPreview } from "@/hooks/useAdmin";
 import type { AdminOrderStatus, AdminOrdersViewProps } from "@/types/admin";
 import { ADMIN_STATUSES, adminTotal, formatDateTime, itemCount, STATUS_LABELS } from "@/utils/adminOrders";
 import { formatCedi, pluralise } from "@/utils/format";
@@ -20,7 +19,6 @@ const fieldClass =
 
 export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) {
   const params = useSearchParams();
-  const preview = useAdminPreview();
   const initialStatus = params.get("status");
   const initialPayment = params.get("payment");
   const [status, setStatus] = useState<AdminOrderStatus | "all">(
@@ -29,7 +27,7 @@ export default function OrdersView({ orders: allOrders }: AdminOrdersViewProps) 
   const [payment, setPayment] = useState<PaymentFilter>(initialPayment === "unpaid" ? "unpaid" : "all");
   const [query, setQuery] = useState("");
 
-  const orders = preview === "empty" ? [] : [...allOrders].sort((a, b) => b.placed.localeCompare(a.placed));
+  const orders = [...allOrders].sort((a, b) => b.placed.localeCompare(a.placed));
   const q = query.trim().toLowerCase();
   const shown = orders.filter(
     (o) =>

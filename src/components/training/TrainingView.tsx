@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import { useSiteContent } from "@/hooks/useSiteContent";
+import { HEADER_PHOTOS } from "@/utils/sampleData";
 import { formatCedi } from "@/utils/format";
 import { focus } from "@/utils/ui";
 
@@ -46,7 +48,8 @@ export default function TrainingView() {
 
   return (
     <>
-      <div className="bg-ink text-white">
+      <div className="relative isolate overflow-hidden bg-ink text-white">
+        <HeaderPhoto photo={HEADER_PHOTOS.training} />
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
           <p className="text-[16px] font-semibold text-cyan">Training</p>
           <h1 className="mt-3 max-w-[20ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">

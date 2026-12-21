@@ -5,7 +5,6 @@ import { useState } from "react";
 import EmptyAdminProducts from "@/components/empty-state/admin/EmptyAdminProducts";
 import NoResults from "@/components/empty-state/admin/NoResults";
 import ProductArt from "@/components/products/ProductArt";
-import { useAdminPreview } from "@/hooks/useAdmin";
 import type { AdminProduct, AdminProductsViewProps, PublishState } from "@/types/admin";
 import { formatDay } from "@/utils/adminOrders";
 import { formatCedi, pluralise } from "@/utils/format";
@@ -39,7 +38,6 @@ function DeleteButton({ product, onDelete }: { product: AdminProduct; onDelete: 
 }
 
 export default function ProductsView({ products: initial, categories }: AdminProductsViewProps) {
-  const preview = useAdminPreview();
   // TODO: publish, unpublish and delete through the database; changes last for this visit only
   const [products, setProducts] = useState(initial);
   const [state, setState] = useState<PublishState | "all">("all");
@@ -47,7 +45,7 @@ export default function ProductsView({ products: initial, categories }: AdminPro
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
-  const list = preview === "empty" ? [] : products;
+  const list = products;
   const q = query.trim().toLowerCase();
   const shown = list.filter(
     (p) =>

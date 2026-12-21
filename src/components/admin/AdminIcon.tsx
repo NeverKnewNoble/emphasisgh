@@ -25,6 +25,12 @@ export default function AdminIcon({ icon }: { icon: AdminIconName }) {
           <circle cx="8" cy="8" r="1.5" />
         </>
       )}
+      {icon === "store" && (
+        <>
+          <path d="M4 9h16l-1.2 10.2a1 1 0 0 1-1 .8H6.2a1 1 0 0 1-1-.8L4 9Z" />
+          <path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" />
+        </>
+      )}
       {icon === "categories" && <path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6Z" />}
       {icon === "variations" && (
         <>

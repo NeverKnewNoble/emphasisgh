@@ -7,9 +7,10 @@ import ProductArt from "@/components/products/ProductArt";
 import SearchBox from "@/components/search/SearchBox";
 import SearchResultCard from "@/components/search/SearchResultCard";
 import SearchToolbar from "@/components/search/SearchToolbar";
+import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import type { SearchContentProps } from "@/types/search";
 import { pluralise } from "@/utils/format";
-import { CATEGORIES, CONTACT, POPULAR_SEARCHES } from "@/utils/sampleData";
+import { CATEGORIES, CONTACT, HEADER_PHOTOS, POPULAR_SEARCHES } from "@/utils/sampleData";
 import { readSearchQuery, searchProducts } from "@/utils/search";
 import { focus } from "@/utils/ui";
 
@@ -55,7 +56,8 @@ async function SearchContent({ searchParams }: SearchContentProps) {
 
   return (
     <>
-      <header className="bg-ink text-white">
+      <header className="relative isolate overflow-hidden bg-ink text-white">
+        <HeaderPhoto photo={HEADER_PHOTOS.search} />
         <div className="mx-auto max-w-360 px-5 py-12 lg:px-10 lg:py-14">
           {query.q ? (
             <>
