@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Editor from "@/components/admin/promotions/DealEditor";
-import { EditorSkeleton } from "@/components/admin/SaveBar";
-import { PROMO_DEALS } from "@/utils/sampleData";
+import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
 
 export const metadata: Metadata = { title: "Deal" };
 
-/* the sample items are prebuilt; items the admin adds render on request */
-export function generateStaticParams() {
-  return PROMO_DEALS.map((x) => ({ id: x.id }));
-}
-
 export default function Page({ params, searchParams }: PageProps<"/admin/promotions/[id]">) {
   return (
-    <Suspense fallback={<EditorSkeleton />}>
+    <Suspense fallback={<ItemEditorSkeleton label="Loading deal" />}>
       <Content params={params} searchParams={searchParams} />
     </Suspense>
   );

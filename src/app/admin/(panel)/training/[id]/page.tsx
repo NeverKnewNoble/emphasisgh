@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Editor from "@/components/admin/training/TrainingItemEditor";
-import { EditorSkeleton } from "@/components/admin/SaveBar";
-import { TRAINING_SESSIONS } from "@/utils/sampleData";
+import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
 
 export const metadata: Metadata = { title: "Course" };
 
-/* the sample items are prebuilt; items the admin adds render on request */
-export function generateStaticParams() {
-  return TRAINING_SESSIONS.map((x) => ({ id: x.id }));
-}
-
 export default function Page({ params, searchParams }: PageProps<"/admin/training/[id]">) {
   return (
-    <Suspense fallback={<EditorSkeleton />}>
+    <Suspense fallback={<ItemEditorSkeleton label="Loading course" side="fields" />}>
       <Content params={params} searchParams={searchParams} />
     </Suspense>
   );

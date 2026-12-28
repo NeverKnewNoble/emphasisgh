@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import OrdersSkeleton from "@/components/skeleton/account/OrdersSkeleton";
 import OrdersView from "@/components/account/OrdersView";
-import { CONTACT, SAMPLE_ACCOUNT } from "@/utils/sampleData";
+import { getSiteContent } from "@/app/api/_lib/catalog";
 
 export const metadata: Metadata = { title: "My orders | EMFARSIS" };
 
-export default function OrdersPage() {
-  return <OrdersView account={SAMPLE_ACCOUNT} whatsapp={CONTACT.whatsapp} />;
+/* The orders load in the browser (useQuery under this boundary); the WhatsApp number is cached site content */
+export default async function OrdersPage() {
+  const { contact } = await getSiteContent();
+  return (
+    <Suspense fallback={<OrdersSkeleton />}>
+      <OrdersView whatsapp={contact.whatsapp} />
+    </Suspense>
+  );
 }

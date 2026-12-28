@@ -1,14 +1,20 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import EmptyAdminProducts from "@/components/empty-state/admin/EmptyAdminProducts";
 import NoResults from "@/components/empty-state/admin/NoResults";
 import ProductArt from "@/components/products/ProductArt";
-import type { AdminProduct, AdminProductsViewProps, PublishState } from "@/types/admin";
+import { useProductMutations } from "@/hooks/useAdminCatalog";
+import { adminQueries } from "@/queries/admin";
+import type { ProductBulkAction, ProductDeleteButtonProps, PublishState } from "@/types/admin";
 import { formatDay } from "@/utils/adminOrders";
 import { formatCedi, pluralise } from "@/utils/format";
-import { focus, primaryButton } from "@/utils/ui";
+import { notify } from "@/utils/toast";
+import { focus, ghostButton, primaryButton } from "@/utils/ui";
+import { AdminLoadError } from "./AdminLoadState";
+import ProductsTableSkeleton from "@/components/skeleton/admin/ProductsTableSkeleton";
 import PageHeader from "./PageHeader";
 import Switch from "./Switch";
 
@@ -16,7 +22,7 @@ const fieldClass =
   "h-11 rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
 
 /* Delete asks inline instead of a browser dialog */
-function DeleteButton({ product, onDelete }: { product: AdminProduct; onDelete: (id: string) => void }) {
+function DeleteButton({ product, onDelete }: ProductDeleteButtonProps) {
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (
@@ -37,15 +43,43 @@ function DeleteButton({ product, onDelete }: { product: AdminProduct; onDelete: 
   );
 }
 
-export default function ProductsView({ products: initial, categories }: AdminProductsViewProps) {
-  // TODO: publish, unpublish and delete through the database; changes last for this visit only
-  const [products, setProducts] = useState(initial);
+/* Every product (GET /api/admin/products, up to 200) filtered in the page, so the counts stay right;
+   the category filter lists GET /api/admin/categories */
+const LIST_FILTER = { limit: 200 };
+
+const BULK_LABELS: Record<ProductBulkAction, string> = { publish: "Put live", unpublish: "Make draft", delete: "Delete" };
+
+export default function ProductsView() {
+  const products = useQuery(adminQueries.products.list(LIST_FILTER));
+  const categoryList = useQuery(adminQueries.categories());
+  const { setStatus: saveStatus, remove: removeProduct, bulk } = useProductMutations();
   const [state, setState] = useState<PublishState | "all">("all");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [askBulkDelete, setAskBulkDelete] = useState(false);
 
-  const list = products;
+  const header = (
+    <PageHeader
+      title="Products"
+      description="Add and edit products, set prices and choose which ones customers can see."
+      actions={
+        <Link href="/admin/products/new" className={primaryButton}>
+          Add a product
+        </Link>
+      }
+    />
+  );
+  if (!products.data)
+    return (
+      <>
+        {header}
+        {products.error ? <AdminLoadError error={products.error} onRetry={() => products.refetch()} /> : <ProductsTableSkeleton />}
+      </>
+    );
+
+  const list = products.data.data;
+  const categories = categoryList.data ?? [];
   const q = query.trim().toLowerCase();
   const shown = list.filter(
     (p) =>
@@ -54,28 +88,59 @@ export default function ProductsView({ products: initial, categories }: AdminPro
       (!q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)),
   );
 
+  /* the switch flips at once (optimistic in the list cache) and flips back if the save fails */
   const setStatus = (id: string, status: PublishState) => {
-    setProducts((ps) => ps.map((p) => (p.id === id ? { ...p, status } : p)));
-    const p = products.find((x) => x.id === id);
-    setMessage(`${p?.name} is now ${status === "published" ? "live in the shop" : "a draft, hidden from customers"}.`);
+    const p = list.find((x) => x.id === id);
+    const was = p?.status ?? (status === "published" ? "draft" : "published");
+    saveStatus.mutate(
+      { code: id, status },
+      {
+        onSuccess: () =>
+          notify.success(status === "published" ? "Showing in the shop" : "Hidden from the shop", {
+            id: `product-status-${id}`,
+            description: status === "published" ? p?.name : `${p?.name} is now a draft.`,
+            undo: () => setStatus(id, was),
+          }),
+        onError: (err) => notify.error(err, { id: `product-status-${id}`, title: "Couldn’t change whether it shows", retry: () => setStatus(id, status) }),
+      },
+    );
   };
   const remove = (id: string) => {
-    const p = products.find((x) => x.id === id);
-    setProducts((ps) => ps.filter((x) => x.id !== id));
-    setMessage(`${p?.name} deleted.`);
+    const p = list.find((x) => x.id === id);
+    /* a delete can't be put back, so no undo */
+    removeProduct.mutate(id, {
+      onSuccess: () => {
+        setSelected((s) => s.filter((x) => x !== id));
+        notify.success("Product deleted", { description: p?.name });
+      },
+      onError: (err) => notify.error(err, { title: "Product not deleted", retry: () => remove(id) }),
+    });
   };
+  const runBulk = (action: ProductBulkAction, codes = selected) => {
+    setAskBulkDelete(false);
+    /* the ones that really change, so undo only puts those back */
+    const target: PublishState = action === "publish" ? "published" : "draft";
+    const flipped = action === "delete" ? [] : codes.filter((c) => list.find((p) => p.id === c)?.status !== target);
+    bulk.mutate(
+      { action, codes },
+      {
+        onSuccess: ({ changed }) => {
+          setSelected([]);
+          if (action === "delete") return notify.success(changed === 1 ? "Product deleted" : "Products deleted", { description: `${pluralise(changed, "product")} deleted.` });
+          notify.success(action === "publish" ? "Showing in the shop" : "Hidden from the shop", {
+            description: `${pluralise(changed, "product")} ${action === "publish" ? "put live" : "made drafts"}.`,
+            ...(flipped.length && { undo: () => runBulk(action === "publish" ? "unpublish" : "publish", flipped) }),
+          });
+        },
+        onError: (err) => notify.error(err, { title: action === "delete" ? "Products not deleted" : "Products not changed", retry: () => runBulk(action, codes) }),
+      },
+    );
+  };
+  const toggle = (id: string, on: boolean) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)));
 
   return (
     <>
-      <PageHeader
-        title="Products"
-        description="Add and edit products, set prices and choose which ones customers can see."
-        actions={
-          <Link href="/admin/products/new" className={primaryButton}>
-            Add a product
-          </Link>
-        }
-      />
+      {header}
 
       {list.length === 0 ? (
         <EmptyAdminProducts />
@@ -131,9 +196,36 @@ export default function ProductsView({ products: initial, categories }: AdminPro
             </select>
           </div>
 
-          <p role="status" className="mt-4 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-            {message}
-          </p>
+          {selected.length > 0 && (
+            <div role="group" aria-label="Selected products" className="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-white px-4 py-3 text-[15px] ring-1 ring-line">
+              <span className="font-semibold">{pluralise(selected.length, "product")} selected</span>
+              {askBulkDelete ? (
+                <>
+                  <span className="text-graphite">Delete them?</span>
+                  <button type="button" disabled={bulk.isPending} onClick={() => runBulk("delete")} className={`rounded-sm font-semibold text-[#c8102e] hover:underline ${focus}`}>
+                    Yes, delete
+                  </button>
+                  <button type="button" onClick={() => setAskBulkDelete(false)} autoFocus className={`rounded-sm font-semibold hover:underline ${focus}`}>
+                    No
+                  </button>
+                </>
+              ) : (
+                <>
+                  {(["publish", "unpublish"] as const).map((a) => (
+                    <button key={a} type="button" disabled={bulk.isPending} onClick={() => runBulk(a)} className={`${ghostButton} px-4 py-1.5 text-[15px] disabled:opacity-50`}>
+                      {BULK_LABELS[a]}
+                    </button>
+                  ))}
+                  <button type="button" disabled={bulk.isPending} onClick={() => setAskBulkDelete(true)} className={`rounded-sm font-semibold text-graphite hover:text-[#c8102e] ${focus}`}>
+                    {BULK_LABELS.delete}
+                  </button>
+                  <button type="button" onClick={() => setSelected([])} className={`ml-auto rounded-sm font-semibold text-graphite hover:text-ink ${focus}`}>
+                    Clear selection
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <p className="mt-4 mb-3 text-[15px] text-graphite" aria-live="polite">
             Showing {pluralise(shown.length, "product")}
           </p>
@@ -151,9 +243,16 @@ export default function ProductsView({ products: initial, categories }: AdminPro
             <ul className="divide-y divide-line overflow-hidden rounded-md bg-white ring-1 ring-line">
               {shown.map((p) => (
                 <li key={p.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5 md:grid-cols-[3.5rem_minmax(0,1.6fr)_minmax(0,1fr)_7rem_auto_auto]">
-                  <div aria-hidden className="aspect-square rounded-md bg-paper p-1">
+                  <label className="relative aspect-square cursor-pointer rounded-md bg-paper p-1">
                     <ProductArt kind={p.art} color={p.color} />
-                  </div>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(p.id)}
+                      onChange={(e) => toggle(p.id, e.target.checked)}
+                      aria-label={`Select ${p.name}`}
+                      className="absolute top-0.5 left-0.5 size-4 accent-ink"
+                    />
+                  </label>
                   <div className="min-w-0">
                     <Link href={`/admin/products/${p.id}`} className={`block truncate text-[16px] font-semibold hover:underline hover:underline-offset-4 ${focus}`}>
                       {p.name}

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import EmptyReadyMade from "@/components/empty-state/EmptyReadyMade";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { liveItems, readyTags } from "@/utils/readyItems";
@@ -58,13 +58,7 @@ export default function ReadyMadeView() {
             ))}
           </ul>
         ) : (
-          <div className="mx-auto max-w-md py-10 text-center">
-            <h2 className="font-display text-[23px] font-bold">Nothing here yet</h2>
-            <p className="mt-2 text-[17px] text-graphite">New products are on the way. In the meantime, we can print your own design.</p>
-            <Link href="/shop" className={`mt-6 inline-flex rounded-full bg-ink px-7 py-3.5 text-[16px] font-semibold text-white ${focus}`}>
-              Shop all products
-            </Link>
-          </div>
+          <EmptyReadyMade />
         )}
       </div>
     </>

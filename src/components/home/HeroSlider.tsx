@@ -2,10 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useSiteContent } from "@/hooks/useSiteContent";
-import type { HeroSliderProps } from "@/types/home";
-import HeroBanner from "./HeroBanner";
+import HeroComingSoon from "@/components/empty-state/HeroComingSoon";
 import HeroImageBanner from "./HeroImageBanner";
-import HeroShowcase from "./HeroShowcase";
 
 const SLIDE_SECONDS = 7;
 
@@ -13,11 +11,13 @@ const control =
   "grid size-11 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-black/50 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
 
 /* The home page hero as a slide banner. Slides come from the site content the admin edits.
-   Every slide stays mounted so a logo tried on the shirt is still there when it comes back round.
+   Every slide stays mounted so switching back is instant.
    The progress bar on the current dot is the timer: when its animation ends, the next slide shows.
-   It stops while the pointer or keyboard focus is in the hero, and never runs with reduced motion. */
-export default function HeroSlider({ showcase }: HeroSliderProps) {
-  const slides = useSiteContent().heroSlides.filter((s) => !s.hidden);
+   It stops while the pointer or keyboard focus is in the hero, and never runs with reduced motion.
+   With one slide there is no timer, arrows or dots. */
+export default function HeroSlider() {
+  // only the banners the admin uploaded; one saved without a picture is skipped
+  const slides = useSiteContent().heroSlides.filter((s) => !s.hidden && !!s.image);
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -28,6 +28,8 @@ export default function HeroSlider({ showcase }: HeroSliderProps) {
   const index = count ? current % count : 0;
   const go = (i: number) => setCurrent((i + count) % count);
   const holding = paused || hovered || focused;
+  /* no banner showing yet: keep the dark space with a "coming soon" message (and an "add a banner" note for staff) */
+  if (!count) return <HeroComingSoon />;
 
   return (
     <section
@@ -57,21 +59,14 @@ export default function HeroSlider({ showcase }: HeroSliderProps) {
               key={slide.id}
               role="group"
               aria-roledescription="slide"
-              aria-labelledby={slide.kind === "image" ? undefined : titleId}
-              aria-label={slide.kind === "image" ? slide.alt?.trim() || `Slide ${i + 1} of ${count}` : undefined}
+              aria-label={slide.alt?.trim() || `Slide ${i + 1} of ${count}`}
               inert={!active}
               data-active={active}
               className={`hero-slide col-start-1 row-start-1 transition-opacity duration-700 ease-out motion-reduce:transition-none lg:h-full ${
                 active ? "z-10 opacity-100" : "pointer-events-none opacity-0"
               }`}
             >
-              {slide.kind === "showcase" ? (
-                <HeroShowcase content={showcase} titleId={titleId} />
-              ) : slide.kind === "image" ? (
-                <HeroImageBanner slide={slide} label={`Slide ${i + 1} of ${count}`} />
-              ) : (
-                <HeroBanner slide={slide} titleId={titleId} />
-              )}
+              <HeroImageBanner slide={slide} label={`Slide ${i + 1} of ${count}`} />
             </div>
           );
         })}

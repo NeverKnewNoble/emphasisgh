@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useCart } from "@/hooks/useCart";
-import { cartCount } from "@/utils/cart";
 
 /* Navbar cart link with a live item count */
 export default function CartButton() {
-  const lines = useCart();
-  const count = lines ? cartCount(lines) : 0;
+  const count = useCart()?.count ?? 0;
 
   return (
     <Link

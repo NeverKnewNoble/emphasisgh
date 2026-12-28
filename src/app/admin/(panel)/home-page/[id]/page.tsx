@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Editor from "@/components/admin/slides/SlideEditor";
-import { EditorSkeleton } from "@/components/admin/SaveBar";
-import { HERO_SLIDES } from "@/utils/sampleData";
+import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
 
-export const metadata: Metadata = { title: "Slide" };
-
-/* the sample items are prebuilt; items the admin adds render on request */
-export function generateStaticParams() {
-  return HERO_SLIDES.map((x) => ({ id: x.id }));
-}
+export const metadata: Metadata = { title: "Banner" };
 
 export default function Page({ params, searchParams }: PageProps<"/admin/home-page/[id]">) {
   return (
-    <Suspense fallback={<EditorSkeleton />}>
+    <Suspense fallback={<ItemEditorSkeleton label="Loading banner" />}>
       <Content params={params} searchParams={searchParams} />
     </Suspense>
   );

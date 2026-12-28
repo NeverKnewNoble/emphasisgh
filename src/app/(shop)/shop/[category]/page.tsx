@@ -5,21 +5,24 @@ import { notFound } from "next/navigation";
 import Carousel from "@/components/home/Carousel";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
 import ProductArt from "@/components/products/ProductArt";
+import CategorySkeleton from "@/components/skeleton/shop/CategorySkeleton";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import IconBadge from "@/components/ui/IconBadge";
 import { PRODUCT_ICON_LABELS } from "@/components/ui/ProductIcon";
 import type { CategoryContentProps, CategoryNavProps } from "@/types/catalog";
-import { getCategory } from "@/utils/catalog";
+import { getShopCategory, listShopCategories } from "@/app/api/_lib/catalog";
 import { toFavourite } from "@/utils/product";
-import { CATEGORIES, HEADER_PHOTOS } from "@/utils/sampleData";
+import { HEADER_PHOTOS } from "@/utils/sampleData";
+import { atLeastOne } from "@/utils/staticParams";
 
-export function generateStaticParams() {
-  return CATEGORIES.map((c) => ({ category: c.slug }));
+/* Visible categories are prebuilt; one shown later renders on request */
+export async function generateStaticParams() {
+  return atLeastOne((await listShopCategories()).map((c) => ({ category: c.slug })), { category: "__placeholder__" });
 }
 
 export async function generateMetadata({ params }: PageProps<"/shop/[category]">): Promise<Metadata> {
   const { category } = await params;
-  const cat = getCategory(category);
+  const cat = await getShopCategory(category);
   return cat ? { title: `${cat.title} | EMFARSIS`, description: cat.intro } : {};
 }
 
@@ -72,29 +75,10 @@ export default function CategoryPage({ params }: PageProps<"/shop/[category]">) 
   );
 }
 
-function CategorySkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading category" className="bg-white">
-      <div className="mx-auto h-12 max-w-360 px-5 lg:px-10" />
-      <div className="bg-ink">
-        <div className="mx-auto max-w-360 px-5 py-16 lg:px-10 lg:pl-98">
-          <div className="h-12 w-2/3 max-w-md animate-pulse rounded-md bg-white/10 motion-reduce:animate-none" />
-          <div className="mt-6 h-4 w-full max-w-lg rounded bg-white/10" />
-          <div className="mt-3 h-4 w-4/5 max-w-md rounded bg-white/10" />
-        </div>
-      </div>
-      <div className="mx-auto grid max-w-360 grid-cols-2 gap-5 px-5 py-14 sm:grid-cols-3 lg:grid-cols-5 lg:px-10 lg:pl-98">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="aspect-4/5 rounded-md bg-paper" />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 async function CategoryContent({ params }: CategoryContentProps) {
   const { category } = await params;
-  const cat = getCategory(category);
+  const cat = await getShopCategory(category);
   if (!cat) notFound();
 
   return (

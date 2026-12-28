@@ -4,16 +4,21 @@ import { useId, useRef, useState } from "react";
 import type { ImagePickerProps } from "@/types/admin";
 import type { PhotoFit } from "@/types/site";
 import { FIT_LABELS, fitImage, isPicture } from "@/utils/imageFit";
+import { isPendingPicture } from "@/utils/pictures";
+import { notify } from "@/utils/toast";
 import { focus } from "@/utils/ui";
 
 /* One picture, fitted to a fixed size as soon as it is chosen, with a choice of
-   "fit the whole photo" or "fill and crop". The preview shows the exact shape it will have on the site. */
+   "fit the whole photo" or "fill and crop". The preview shows the exact shape it will have on the site.
+   Nothing is uploaded here: a chosen or re-fitted picture stays in the page (a data: URL) until
+   the form is saved, which uploads it (usePendingPictures). So trying pictures and fits costs no storage. */
 export default function ImagePicker({ value, onChange, width, height, label, hint, defaultFit = "cover", placeholder }: ImagePickerProps) {
   const id = useId();
   const original = useRef<File | null>(null);
   const [fit, setFit] = useState<PhotoFit>(defaultFit);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pending = isPendingPicture(value);
 
   const apply = async (file: File, how: PhotoFit) => {
     setBusy(true);
@@ -33,7 +38,18 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
     if (!file) return;
     if (!isPicture(file)) return setError("Choose a JPG, PNG or WebP picture.");
     original.current = file;
-    apply(file, fit);
+    void apply(file, fit);
+  };
+
+  /* a saved picture was fitted when it was uploaded; refitting needs the original file again */
+  const onFit = (f: PhotoFit) => {
+    setFit(f);
+    if (original.current) return void apply(original.current, f);
+    if (value)
+      notify.info("Choose the picture again to change how it fits", {
+        id: `${id}-fit`,
+        description: `Upload it once more with “${FIT_LABELS[f].label}” picked, then save your changes.`,
+      });
   };
 
   return (
@@ -45,12 +61,16 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
           style={{ aspectRatio: `${width} / ${height}` }}
         >
           {value ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local picture, not uploaded yet
+            // eslint-disable-next-line @next/next/no-img-element -- uploaded picture or local preview
             <img src={value} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="h-full w-full">{placeholder}</div>
           )}
-          {busy && <div className="absolute inset-0 grid place-items-center bg-white/70 text-[14px] font-semibold">Fitting…</div>}
+          {busy && (
+            <div className="absolute inset-0 grid place-items-center bg-white/70 text-[14px] font-semibold">
+              Fitting…
+            </div>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2.5">
@@ -91,10 +111,7 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
                     type="radio"
                     name={`${id}-fit`}
                     checked={fit === f}
-                    onChange={() => {
-                      setFit(f);
-                      if (original.current) apply(original.current, f);
-                    }}
+                    onChange={() => onFit(f)}
                     className="sr-only"
                   />
                   {FIT_LABELS[f].label}
@@ -102,6 +119,11 @@ export default function ImagePicker({ value, onChange, width, height, label, hin
               ))}
             </div>
           </fieldset>
+          {pending && !busy && (
+            <p role="status" className="rounded-md border border-orange/40 bg-orange/10 px-3 py-2 text-[14px] font-semibold text-[#b34700]">
+              Save changes to apply this picture.
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-[14px] font-semibold text-[#c8102e]">
               {error}

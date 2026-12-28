@@ -1,108 +1,127 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import ProductArt from "@/components/products/ProductArt";
+import { useQuery } from "@tanstack/react-query";
+import { useCollectionWrites } from "@/hooks/useAdminContent";
+import { heroSlidesCollection } from "@/queries/admin";
+import { adminHeroSlidesService } from "@/services";
 import type { HeroSlide } from "@/types/home";
 import { move } from "@/utils/adminUi";
+import { slideKindLabel, slideName } from "@/utils/slides";
+import { notify } from "@/utils/toast";
 import { textLink } from "@/utils/ui";
 import { AddButton, TileFallback, TileGrid } from "../collection/AdminTiles";
-import { saveList, useSiteList } from "../collection/ItemPage";
+import { QueryErrorNote } from "../collection/ItemPage";
 import PageHeader from "../PageHeader";
-import { EditorSkeleton } from "../SaveBar";
-import { ACCENT_BG, slideKindLabel, slideName } from "./slideUtils";
+import TileGridSkeleton from "@/components/skeleton/admin/TileGridSkeleton";
+import EmptyAdminBanners from "@/components/empty-state/admin/EmptyAdminBanners";
+import { pluralise } from "@/utils/format";
 
 /* The admin Home page: one tile per hero slide, in the order they play */
 export default function SlidesList() {
-  const slides = useSiteList("heroSlides");
-  const [message, setMessage] = useState<string | null>(null);
-  if (!slides) return <EditorSkeleton />;
+  const { data: slides, error } = useQuery(heroSlidesCollection.list());
+  const writes = useCollectionWrites(
+    heroSlidesCollection.keys,
+    adminHeroSlidesService,
+  );
+  if (error && !slides) return <QueryErrorNote error={error} />;
+  if (!slides)
+    return <TileGridSkeleton label="Loading banners" mediaRatio="16 / 7" />;
 
-  const save = (next: HeroSlide[], note: string) => setMessage(saveList("heroSlides", next) ?? note);
+  /* each write says in a toast once it is saved, or why it wasn't; hiding offers Undo */
+  const viewHome = { label: "View on home page", onClick: () => window.open("/", "_blank", "noopener") };
+  const setShown = (s: HeroSlide, on: boolean) =>
+    writes.toggle.mutate(
+      { id: s.id, patch: { hidden: !on } },
+      {
+        onSuccess: () =>
+          notify.success(on ? "Showing on the home page" : "Hidden from the home page", { description: slideName(s), undo: () => setShown(s, !on) }),
+        onError: (err) => notify.error(err, { title: `Couldn’t ${on ? "show" : "hide"} the banner`, retry: () => setShown(s, on) }),
+      },
+    );
+  const saveOrder = (ids: string[]) =>
+    writes.reorder.mutate(ids, {
+      onSuccess: () => notify.success("Order saved", { description: "The banners play in this order now.", action: viewHome }),
+      onError: (err) => notify.error(err, { title: "Couldn’t save the order", retry: () => saveOrder(ids) }),
+    });
+  /* no Undo: the server deletes the banner's pictures from storage with it */
+  const remove = (s: HeroSlide) =>
+    writes.remove.mutate(s.id, {
+      onSuccess: () => notify.success("Banner deleted", { description: slideName(s) }),
+      onError: (err) => notify.error(err, { title: "Couldn’t delete the banner", retry: () => remove(s) }),
+    });
   const visible = slides.filter((s) => !s.hidden).length;
 
   return (
     <>
       <PageHeader
         title="Home page"
-        description="The slide banner at the top of the home page. Slides play in this order; select one to see and edit it."
+        description="The banners at the top of the home page. They play in this order; select a banner to change its pictures."
         actions={
           <>
-            <Link href="/" target="_blank" className={`${textLink} self-center`}>
+            <Link
+              href="/"
+              target="_blank"
+              className={`${textLink} self-center`}
+            >
               View the home page
             </Link>
-            <AddButton href="/admin/home-page/new?kind=image" label="Add a picture slide" />
-            <AddButton href="/admin/home-page/new?kind=banner" label="Add a text slide" variant="secondary" />
+            <AddButton href="/admin/home-page/new" label="Add a banner" />
           </>
         }
       />
-      <p role="status" className="mb-4 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-        {message}
-      </p>
-      <p className="mb-4 text-[15px] text-graphite">
-        {slides.length} slides, {visible} showing. A picture slide is just your design, with no text added on top. A text slide has a title, words and
-        a button next to a picture.
-      </p>
+      {!slides.length ? (
+        <EmptyAdminBanners />
+      ) : (
+        <>
+          {!visible && (
+            <p
+              role="note"
+              className="mb-4 rounded-md bg-orange/10 px-4 py-3 text-[16px] font-semibold text-ink"
+            >
+              Every banner is hidden, so the top of the home page says “Banners
+              coming soon”. Show a banner, or add a new one.
+            </p>
+          )}
+          <p className="mb-4 text-[15px] text-graphite">
+            {pluralise(slides.length, "banner")}, {visible} showing. A banner is
+            a picture you design with its own words on it: 1920×720 for
+            computers, and an optional 1080×1920 for phones.
+          </p>
 
-      <TileGrid
-        items={slides}
-        noun="slide"
-        mediaRatio="16 / 7"
-        getKey={(s) => s.id}
-        /* the shirt showcase has no details to edit: it can only be moved or hidden */
-        href={(s) => (s.kind === "showcase" ? undefined : `/admin/home-page/${s.id}`)}
-        render={(s, i) => ({
-          media:
-            s.kind === "image" ? (
-              s.image ? (
+          <TileGrid
+            items={slides}
+            noun="banner"
+            mediaRatio="16 / 7"
+            getKey={(s) => s.id}
+            href={(s) => `/admin/home-page/${s.id}`}
+            render={(s, i) => ({
+              media: s.image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- picture uploaded by the admin
-                <img src={s.image} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={s.image}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <TileFallback label="No picture yet" tone="ink" />
-              )
-            ) : s.kind === "banner" ? (
-              s.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- picture uploaded by the admin
-                <img src={s.image} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className={`grid h-full w-full grid-cols-[1.3fr_1fr] items-center gap-2 p-4 ${ACCENT_BG[s.accent]}`}>
-                  <span className="line-clamp-3 font-display text-[19px] leading-tight font-bold text-white">{s.title || "New slide"}</span>
-                  {s.art && (
-                    <span className="h-full">
-                      <ProductArt kind={s.art} color={s.color} />
-                    </span>
-                  )}
-                </div>
-              )
-            ) : (
-              <TileFallback label="Try your logo on a shirt" tone="ink" />
-            ),
-          title: `${i + 1}. ${slideName(s)}`,
-          lines: [slideKindLabel(s), s.kind === "showcase" ? "Set by the developer: move or hide it here." : null],
-          badge: s.hidden ? { label: "Hidden", tone: "ink" } : undefined,
-          dimmed: s.hidden,
-        })}
-        toggle={{
-          label: "Show",
-          checked: (s) => !s.hidden,
-          onChange: (s, on) => {
-            const next = slides.map((x) => (x.id === s.id ? ({ ...x, hidden: !on } as HeroSlide) : x));
-            if (!next.some((x) => !x.hidden)) return setMessage("Keep at least one slide showing.");
-            save(next, `${slideName(s)} is ${on ? "showing" : "hidden"}.`);
-          },
-        }}
-        onMove={(from, to) => save(move(slides, from, to), "Order saved.")}
-        canDelete={(s) => s.kind !== "showcase"}
-        onDelete={(s) => {
-          const next = slides.filter((x) => x.id !== s.id);
-          if (!next.some((x) => !x.hidden)) return setMessage("Keep at least one slide showing.");
-          save(next, `${slideName(s)} deleted.`);
-        }}
-        addTiles={[
-          { label: "Add a picture slide", href: "/admin/home-page/new?kind=image" },
-          { label: "Add a text slide", href: "/admin/home-page/new?kind=banner" },
-        ]}
-      />
+              ),
+              title: `${i + 1}. ${slideName(s)}`,
+              lines: [slideKindLabel(s), s.href ? `Links to ${s.href}` : null],
+              badge: s.hidden ? { label: "Hidden", tone: "ink" } : undefined,
+              dimmed: s.hidden,
+            })}
+            toggle={{
+              label: "Show",
+              checked: (s) => !s.hidden,
+              onChange: setShown,
+            }}
+            onMove={(from, to) => saveOrder(move(slides, from, to).map((x) => x.id))}
+            onDelete={remove}
+            addTiles={[{ label: "Add a banner", href: "/admin/home-page/new" }]}
+          />
+        </>
+      )}
     </>
   );
 }

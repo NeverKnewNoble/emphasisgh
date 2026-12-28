@@ -1,17 +1,8 @@
 "use client";
 
-import { Children, Fragment, cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Children, Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CarouselProps } from "@/types/carousel";
-
-/* Copies of the items placed before and after the real ones, so the row never runs out.
-   They are hidden from screen readers and skipped by the Tab key: the real items are the only ones announced. */
-function copies(children: CarouselProps["children"]) {
-  return Children.map(children, (child) =>
-    isValidElement<{ "aria-hidden"?: boolean; "data-copy"?: boolean }>(child)
-      ? cloneElement(child, { "aria-hidden": true, "data-copy": true })
-      : child,
-  );
-}
+import { copies } from "@/utils/carousel";
 
 /* A sideways-scrolling row with arrow buttons. When the items do not all fit, the row loops:
    scrolling past the last item carries on into the first, so it looks endless. */

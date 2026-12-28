@@ -47,6 +47,11 @@ export interface CategoryMenuProps {
   items: CategoryMenuItem[];
 }
 
+/* the shop layout reads the menu (getMenu() in api/_lib/catalog) and hands it to the navbar */
+export interface NavbarProps {
+  menu: CategoryMenuItem[];
+}
+
 export interface FooterContactRowProps {
   label: string;
   icon: ReactNode;

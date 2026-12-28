@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import CartView from "@/components/cart/CartView";
-import { CONTACT, DELIVERY_OPTIONS } from "@/utils/sampleData";
+import { getDeliveryOptions, getSiteContent } from "@/app/api/_lib/catalog";
 
 export const metadata: Metadata = { title: "Your cart | EMFARSIS" };
 
-export default function CartPage() {
-  return <CartView delivery={DELIVERY_OPTIONS} whatsapp={CONTACT.whatsapp} />;
+export default async function CartPage() {
+  const [{ delivery }, { contact }] = await Promise.all([getDeliveryOptions(), getSiteContent()]);
+  return <CartView delivery={delivery} whatsapp={contact.whatsapp} />;
 }

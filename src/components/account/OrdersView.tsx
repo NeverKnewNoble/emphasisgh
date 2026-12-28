@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import AccountSkeleton from "@/components/account/AccountSkeleton";
+import { useQuery } from "@tanstack/react-query";
+import OrdersSkeleton from "@/components/skeleton/account/OrdersSkeleton";
 import EmptyOrders from "@/components/empty-state/EmptyOrders";
 import SignedOut from "@/components/empty-state/SignedOut";
 import ProductArt from "@/components/products/ProductArt";
 import { useSession } from "@/hooks/useSession";
+import { accountQueries } from "@/queries/account";
+import { errorManager } from "@/services";
 import type { OrderCardProps, OrderProgressProps, OrdersViewProps } from "@/types/account";
 import { formatCedi, formatDate, pluralise } from "@/utils/format";
 import { isOpenOrder, ORDER_STEPS, orderTotal, statusLabel } from "@/utils/orders";
@@ -35,7 +38,7 @@ function OrderProgress({ status, fulfilment }: OrderProgressProps) {
 function OrderCard({ order, whatsapp }: OrderCardProps) {
   const open = isOpenOrder(order);
   const ask = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hello EMFARSIS, I'm asking about order ${order.id}.`)}`;
-  const label = statusLabel(order.status, order.fulfilment);
+  const label = order.cancelled ? "Cancelled" : statusLabel(order.status, order.fulfilment);
 
   return (
     <li className="rounded-md border border-line bg-white">
@@ -70,8 +73,8 @@ function OrderCard({ order, whatsapp }: OrderCardProps) {
         )}
 
         <ul className="divide-y divide-line">
-          {order.lines.map((l) => (
-            <li key={l.name} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-4 py-3 first:pt-0 last:pb-0">
+          {order.lines.map((l, i) => (
+            <li key={`${l.name}-${i}`} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-4 py-3 first:pt-0 last:pb-0">
               <div aria-hidden className="aspect-square rounded-md bg-paper p-1.5">
                 <ProductArt kind={l.art} color={l.color} />
               </div>
@@ -108,15 +111,22 @@ function OrderCard({ order, whatsapp }: OrderCardProps) {
   );
 }
 
-export default function OrdersView({ account, whatsapp }: OrdersViewProps) {
-  const session = useSession();
+export default function OrdersView({ whatsapp }: OrdersViewProps) {
+  const { user, isPending } = useSession();
+  const query = useQuery(accountQueries.orders(!!user));
 
-  if (session === null) return <AccountSkeleton label="Loading your orders" />;
-  if (!session)
+  if (isPending) return <OrdersSkeleton />;
+  if (!user)
     return <SignedOut what="your orders" reason="Follow each order from proof to pickup, and reorder past prints in a couple of clicks." />;
+  if (query.isPending) return <OrdersSkeleton />;
+  if (query.isError)
+    return (
+      <p role="alert" className="text-[17px] text-graphite">
+        {errorManager.message(query.error)}
+      </p>
+    );
 
-  // TODO: fetch the signed-in customer's orders; until then only the sample account has any
-  const orders = session.email.toLowerCase() === account.email ? account.orders : [];
+  const orders = query.data;
   if (orders.length === 0) return <EmptyOrders whatsapp={whatsapp} />;
 
   const current = orders.filter(isOpenOrder);

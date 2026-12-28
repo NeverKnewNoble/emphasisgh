@@ -1,4 +1,4 @@
-import type { PhotoFit, PhotoShape } from "@/types/site";
+import type { FitOptions, PhotoFit, PhotoShape } from "@/types/site";
 
 /* Standard picture sizes, so every upload lands at the same size and shape and nothing
    has to be resized by hand before uploading. */
@@ -12,14 +12,6 @@ export const FIT_LABELS: Record<PhotoFit, { label: string; detail: string }> = {
   contain: { label: "Fit the whole photo", detail: "Nothing is cut off; empty edges are filled with white." },
   cover: { label: "Fill and crop", detail: "Fills the frame; the edges of the photo may be trimmed." },
 };
-
-export interface FitOptions {
-  width: number;
-  height: number;
-  fit: PhotoFit;
-  /* colour behind "contain" photos */
-  background?: string;
-}
 
 function load(file: Blob) {
   return new Promise<HTMLImageElement>((resolve, reject) => {

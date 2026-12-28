@@ -4,14 +4,19 @@ import Link from "next/link";
 import EmptyCart from "@/components/empty-state/EmptyCart";
 import ProductArt from "@/components/products/ProductArt";
 import { useCart } from "@/hooks/useCart";
+import { useCartActions } from "@/hooks/useCartActions";
 import type { CartLineProps, CartViewProps } from "@/types/cart";
-import { cartSubtotal, lineTotal, lineUnitPrice, removeFromCart, setLineQuantity, whatsappOrderUrl } from "@/utils/cart";
+import { errorManager, isApiError } from "@/services";
+import { getCartSnapshot, lineTotal, lineUnitPrice, whatsappOrderUrl } from "@/utils/cart";
+import { lineSummary } from "@/utils/cartToast";
+import { notify } from "@/utils/toast";
 import { formatCedi, pluralise } from "@/utils/format";
+import CartSkeleton from "@/components/skeleton/account/CartSkeleton";
 import PromoCode from "./PromoCode";
 
 const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
 
-function CartLineRow({ line }: CartLineProps) {
+function CartLineRow({ line, onQuantity, onRemove }: CartLineProps) {
   const step = line.minQuantity > 1 ? line.minQuantity : 1;
   const each = lineUnitPrice(line);
   return (
@@ -39,6 +44,11 @@ function CartLineRow({ line }: CartLineProps) {
             </div>
           ))}
         </dl>
+        {line.problem && (
+          <p role="alert" className="mt-2 text-[15px] font-semibold text-[#c8102e]">
+            {line.problem}
+          </p>
+        )}
         {line.files && line.files.length > 0 && (
           <p className="mt-2 flex items-center gap-1.5 text-[15px] text-graphite">
             <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -54,7 +64,7 @@ function CartLineRow({ line }: CartLineProps) {
               type="button"
               aria-label={`Fewer ${line.name}`}
               disabled={line.quantity <= line.minQuantity}
-              onClick={() => setLineQuantity(line.id, line.quantity - step)}
+              onClick={() => onQuantity(line.id, line.quantity - step)}
               className={`grid size-10 place-items-center rounded-full text-[19px] disabled:opacity-30 ${focus}`}
             >
               −
@@ -70,14 +80,14 @@ function CartLineRow({ line }: CartLineProps) {
               value={line.quantity}
               onChange={(e) => {
                 const v = e.target.valueAsNumber;
-                if (Number.isFinite(v)) setLineQuantity(line.id, Math.floor(v));
+                if (Number.isFinite(v)) onQuantity(line.id, Math.floor(v));
               }}
               className="h-10 w-16 bg-transparent text-center text-[16px] font-semibold outline-none [appearance:textfield] focus:ring-2 focus:ring-cyan/30 [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
               type="button"
               aria-label={`More ${line.name}`}
-              onClick={() => setLineQuantity(line.id, line.quantity + step)}
+              onClick={() => onQuantity(line.id, line.quantity + step)}
               className={`grid size-10 place-items-center rounded-full text-[19px] ${focus}`}
             >
               +
@@ -85,7 +95,7 @@ function CartLineRow({ line }: CartLineProps) {
           </div>
           <button
             type="button"
-            onClick={() => removeFromCart(line.id)}
+            onClick={() => onRemove(line.id)}
             className={`rounded-sm text-[15px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
           >
             Remove
@@ -104,31 +114,72 @@ function CartLineRow({ line }: CartLineProps) {
 }
 
 export default function CartView({ delivery, whatsapp }: CartViewProps) {
-  const lines = useCart();
+  const cart = useCart();
+  const actions = useCartActions();
 
-  // still reading the saved cart in the browser
-  if (lines === null) {
+  // still reading the saved cart in the browser, or loading the account's cart
+  if (cart === null) return <CartSkeleton />;
+
+  const { lines, subtotal, dropped, error } = cart;
+  /* a failed quantity change or removal is a toast now (see onRemove and useCartActions) */
+  const notes = [
+    ...dropped.map((d) => d.message),
+    ...(error && lines.length === 0 ? [errorManager.message(error)] : []),
+  ];
+
+  /*
+    "Remove" says so in a toast. A guest line can be put back with "Undo": the device keeps
+    every detail of it. A signed-in line can't be rebuilt exactly (the server cart doesn't send
+    back the chosen options), so it gets a plain toast.
+  */
+  const onRemove = async (id: string) => {
+    const shown = lines.find((l) => l.id === id);
+    const saved = cart.signedIn ? undefined : getCartSnapshot().find((l) => l.id === id);
+    try {
+      await actions.remove(id);
+    } catch (err) {
+      notify.error(err, {
+        title: "Couldn’t remove that item",
+        retry: isApiError(err) && err.retryable ? () => void onRemove(id) : undefined,
+      });
+      return;
+    }
+    notify.success("Removed from cart", {
+      description: shown?.name,
+      undo: saved
+        ? () => {
+            void actions.add(saved);
+            notify.success("Back in your cart", { description: lineSummary(saved) });
+          }
+        : undefined,
+    });
+  };
+  const notice = notes.length > 0 && (
+    <div role="alert" className="mb-6 rounded-md bg-orange/10 px-4 py-3 text-[15px] font-semibold text-ink">
+      {notes.map((n) => (
+        <p key={n}>{n}</p>
+      ))}
+    </div>
+  );
+
+  if (lines.length === 0)
     return (
-      <div aria-busy="true" aria-label="Loading your cart" className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="h-64 animate-pulse rounded-md bg-paper motion-reduce:animate-none" />
-        <div className="h-64 rounded-md bg-paper" />
-      </div>
+      <>
+        {notice}
+        <EmptyCart />
+      </>
     );
-  }
-
-  if (lines.length === 0) return <EmptyCart />;
-
-  const subtotal = cartSubtotal(lines);
 
   return (
     <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-10">
       <div>
+        {notice}
         <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">
           Your cart <span className="text-graphite">({pluralise(lines.length, "item")})</span>
         </h1>
         <ul className="mt-6 divide-y divide-line border-y border-line">
           {lines.map((l) => (
-            <CartLineRow key={l.id} line={l} />
+            <CartLineRow key={l.id} line={l} onQuantity={actions.setQuantity} onRemove={(lineId) => void onRemove(lineId)} />
           ))}
         </ul>
         <Link href="/shop" className={`mt-6 inline-block rounded-sm text-[16px] font-semibold text-cyan-ink underline-offset-4 hover:underline ${focus}`}>
@@ -175,7 +226,7 @@ export default function CartView({ delivery, whatsapp }: CartViewProps) {
           </p>
 
           <div className="mt-6 border-t border-line pt-5">
-            <PromoCode />
+            <PromoCode subtotal={subtotal} />
           </div>
         </div>
       </aside>

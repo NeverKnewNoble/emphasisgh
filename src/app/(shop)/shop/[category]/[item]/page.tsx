@@ -6,19 +6,22 @@ import Carousel from "@/components/home/Carousel";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
 import ProductConfigurator from "@/components/product/ProductConfigurator";
 import ProductArt from "@/components/products/ProductArt";
+import ProductSkeleton from "@/components/skeleton/shop/ProductSkeleton";
 import type { ProductContentProps } from "@/types/product";
 import { formatCedi } from "@/utils/format";
-import { getCategory } from "@/utils/catalog";
-import { allProductParams, getProduct, relatedItems, toFavourite } from "@/utils/product";
-import { DELIVERY_OPTIONS } from "@/utils/sampleData";
+import { getDeliveryOptions, getProductPage, getShopCategory, listShopCategories } from "@/app/api/_lib/catalog";
+import { productParams, relatedItems } from "@/utils/catalog";
+import { toFavourite } from "@/utils/product";
+import { atLeastOne } from "@/utils/staticParams";
 
-export function generateStaticParams() {
-  return allProductParams();
+/* Published products are prebuilt; one published later renders on request */
+export async function generateStaticParams() {
+  return atLeastOne(productParams(await listShopCategories()), { category: "__placeholder__", item: "__placeholder__" });
 }
 
 export async function generateMetadata({ params }: PageProps<"/shop/[category]/[item]">): Promise<Metadata> {
   const { category, item } = await params;
-  const product = getProduct(category, item);
+  const product = await getProductPage(category, item);
   return product ? { title: `${product.name} | EMFARSIS`, description: product.summary } : {};
 }
 
@@ -33,26 +36,13 @@ export default function ProductPage({ params }: PageProps<"/shop/[category]/[ite
   );
 }
 
-function ProductSkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading product" className="mx-auto grid max-w-360 gap-10 px-5 pt-16 pb-24 lg:grid-cols-2 lg:px-10">
-      <div className="aspect-square animate-pulse rounded-md bg-paper motion-reduce:animate-none" />
-      <div>
-        <div className="h-10 w-3/4 rounded-md bg-paper" />
-        <div className="mt-6 h-4 w-full rounded bg-paper" />
-        <div className="mt-3 h-4 w-5/6 rounded bg-paper" />
-        <div className="mt-10 h-24 rounded-md bg-paper" />
-      </div>
-    </div>
-  );
-}
 
 async function ProductContent({ params }: ProductContentProps) {
   const { category, item } = await params;
-  const product = getProduct(category, item);
+  const [product, { delivery }] = await Promise.all([getProductPage(category, item), getDeliveryOptions()]);
   if (!product) notFound();
-  const related = relatedItems(product);
-  const cat = getCategory(product.categorySlug);
+  const cat = await getShopCategory(product.categorySlug);
+  const related = relatedItems(cat, product.groupName, product.slug);
 
   return (
     <div className="bg-white">
@@ -78,7 +68,7 @@ async function ProductContent({ params }: ProductContentProps) {
       </nav>
 
       <div className="mx-auto max-w-360 px-5 pt-4 pb-20 lg:px-10">
-        <ProductConfigurator product={product} delivery={DELIVERY_OPTIONS} />
+        <ProductConfigurator product={product} delivery={delivery} />
       </div>
 
       {/* Details */}

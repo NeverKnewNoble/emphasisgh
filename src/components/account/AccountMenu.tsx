@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useFavourites } from "@/hooks/useFavourites";
 import { useSession } from "@/hooks/useSession";
+import { useMergeAfterGoogle } from "@/hooks/useSignIn";
+import { useSignOut } from "@/hooks/useSignOut";
 import type { AccountMenuProps } from "@/types/account";
-import { initials, signOut } from "@/utils/session";
+import { initials } from "@/utils/session";
+import AccountMenuSkeleton from "@/components/skeleton/account/AccountMenuSkeleton";
 import { AccountIcon } from "./AccountIcon";
 
 const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan";
@@ -28,7 +31,9 @@ function SignInLink() {
 
 /* Navbar account control: "Sign in" when signed out, a dropdown of account pages when signed in */
 export default function AccountMenu({ links }: AccountMenuProps) {
-  const session = useSession();
+  const { user: session, isPending } = useSession();
+  useMergeAfterGoogle(session);
+  const signOut = useSignOut();
   const favourites = useFavourites();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -61,7 +66,7 @@ export default function AccountMenu({ links }: AccountMenuProps) {
   }, [open]);
 
   // unknown during the server render: keep the space so the bar doesn't jump
-  if (session === null) return <div aria-hidden className="h-10.5 w-24 sm:w-28" />;
+  if (isPending) return <AccountMenuSkeleton />;
   if (!session) return <SignInLink />;
 
   const firstName = session.name.split(" ")[0];
@@ -132,7 +137,7 @@ export default function AccountMenu({ links }: AccountMenuProps) {
             type="button"
             onClick={() => {
               setOpen(false);
-              signOut();
+              signOut.mutate();
             }}
             className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-[16px] font-semibold outline-none hover:bg-paper focus-visible:bg-paper focus-visible:underline"
           >

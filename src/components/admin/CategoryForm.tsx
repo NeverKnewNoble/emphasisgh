@@ -1,21 +1,24 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import ProductArt from "@/components/products/ProductArt";
+import { usePendingPictures } from "@/hooks/usePendingPictures";
+import { isApiError } from "@/services";
 import type { CategoryFormProps, SectionDraft } from "@/types/admin";
-import ImagePicker from "./ImagePicker";
+import { newSection } from "@/utils/adminCategories";
 import { pluralise, slugify } from "@/utils/format";
+import { isPendingPicture } from "@/utils/pictures";
+import { notify } from "@/utils/toast";
 import { focus, ghostButton, primaryButton } from "@/utils/ui";
+import ImagePicker from "./ImagePicker";
 
 const input =
   "h-11 w-full rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
 
-let nextKey = 0;
-const newSection = (): SectionDraft => ({ key: `new-${nextKey++}`, slug: "", name: "", productCount: 0 });
-
 /* Name, introduction and sections in one place, for both "Add a category" and "Edit" */
 export default function CategoryForm({ category, others, onSave, onCancel }: CategoryFormProps) {
   const id = useId();
+  const form = useRef<HTMLFormElement>(null);
   const isNew = !category;
   const [name, setName] = useState(category?.name ?? "");
   const [intro, setIntro] = useState(category?.intro ?? "");
@@ -26,6 +29,9 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
   // the row to focus after "Add a section" or Enter
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ name?: string; sections?: string }>({});
+  const [saving, setSaving] = useState(false);
+  // a newly chosen picture stays in the page until Save, then goes to Blob
+  const pictures = usePendingPictures("category_image");
 
   const addSection = (after?: number) => {
     const row = newSection();
@@ -39,7 +45,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
   const rename = (key: string, value: string) => setSections((list) => list.map((s) => (s.key === key ? { ...s, name: value } : s)));
   const remove = (key: string) => setSections((list) => list.filter((s) => s.key !== key));
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = name.trim();
     const slug = category?.slug ?? slugify(trimmed);
@@ -52,23 +58,57 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
     if (kept.some((s) => !s.name)) next.sections = "A section with products needs a name.";
     else if (names.some((n, i) => names.indexOf(n) !== i)) next.sections = "Two sections have the same name.";
     setErrors(next);
-    if (next.name || next.sections) return;
+    if (next.name || next.sections) {
+      notify.warning("Check the highlighted fields", { id: `${id}-save`, description: next.name ?? next.sections });
+      return;
+    }
 
-    onSave({
-      slug,
-      name: trimmed,
-      intro: intro.trim(),
-      art: category?.art ?? "promo-items",
-      color: category?.color,
-      tone: category?.tone ?? "bg-paper",
-      visible: category?.visible ?? false,
-      image,
-      groups: kept.map((s) => ({ slug: s.slug || slugify(s.name), name: s.name, productCount: s.productCount })),
-    });
+    /* the success toast comes from the page (it knows what was saved); problems are shown here */
+    setSaving(true);
+    try {
+      let picture = image;
+      if (isPendingPicture(picture)) {
+        notify.loading("Uploading picture…", { id: `${id}-save` });
+        picture = await pictures.upload(picture, slugify(trimmed) || "category");
+        setImage(picture); // so "Try again" doesn't upload it twice
+      }
+      await save(slug, trimmed, kept, picture);
+    } catch (err) {
+      /* the server's field errors: name/slug clash → the name, groups.* → the sections */
+      const f = isApiError(err) ? err.fields : {};
+      const sectionError = Object.entries(f).find(([k]) => k.startsWith("groups"))?.[1];
+      setErrors({ name: f.name ?? f.slug, sections: sectionError });
+      if (f.name || f.slug || sectionError)
+        notify.warning("Check the highlighted fields", { id: `${id}-save`, description: f.name ?? f.slug ?? sectionError });
+      else
+        notify.error(err, {
+          id: `${id}-save`,
+          title: isNew ? "Category not added" : "Changes not saved",
+          retry: () => form.current?.requestSubmit(),
+        });
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const save = (slug: string, trimmed: string, kept: SectionDraft[], picture: string | undefined) =>
+    onSave(
+      {
+        slug,
+        name: trimmed,
+        intro: intro.trim(),
+        art: category?.art ?? "promo-items",
+        color: category?.color,
+        tone: category?.tone ?? "bg-paper",
+        visible: category?.visible ?? false,
+        image: picture,
+        groups: kept.map((s) => ({ slug: s.slug || slugify(s.name), name: s.name, productCount: s.productCount })),
+      },
+      `${id}-save`,
+    );
+
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+    <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="min-w-0">
           <label htmlFor={`${id}-name`} className="mb-1.5 block text-[15px] font-semibold">
@@ -116,6 +156,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
         onChange={setImage}
         width={800}
         height={800}
+        kind="category_image"
         placeholder={
           <div className={`h-full w-full p-3 ${category?.tone ?? "bg-paper"}`}>
             <ProductArt kind={category?.art ?? "promo-items"} color={category?.color} />
@@ -187,8 +228,8 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
       </fieldset>
 
       <div className="flex flex-wrap gap-3 border-t border-line pt-5">
-        <button type="submit" className={primaryButton}>
-          {isNew ? "Add category" : "Save changes"}
+        <button type="submit" disabled={saving} className={`${primaryButton} disabled:opacity-50`}>
+          {pictures.isUploading ? "Uploading…" : saving ? "Saving…" : isNew ? "Add category" : "Save changes"}
         </button>
         <button type="button" onClick={onCancel} className={ghostButton}>
           Cancel

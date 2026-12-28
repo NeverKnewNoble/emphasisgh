@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ProductEditor from "@/components/admin/ProductEditor";
+import ProductEditorSkeleton from "@/components/skeleton/admin/ProductEditorSkeleton";
 import type { AdminProductContentProps } from "@/types/admin";
-import { adminProducts, categoryOptions, getAdminProduct, variationSets } from "@/utils/admin";
-
-export function generateStaticParams() {
-  return adminProducts().map((p) => ({ id: p.id }));
-}
 
 export async function generateMetadata({ params }: PageProps<"/admin/products/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: getAdminProduct(id)?.name ?? "Product" };
+  return { title: `Product ${id}` };
 }
 
+/* Renders on request; the product loads in the browser (id = product code) */
 export default function AdminProductPage({ params }: PageProps<"/admin/products/[id]">) {
   return (
-    <Suspense fallback={<div aria-busy="true" aria-label="Loading product" className="h-96 animate-pulse rounded-md bg-white motion-reduce:animate-none" />}>
+    <Suspense fallback={<ProductEditorSkeleton />}>
       <ProductContent params={params} />
     </Suspense>
   );
@@ -24,7 +20,5 @@ export default function AdminProductPage({ params }: PageProps<"/admin/products/
 
 async function ProductContent({ params }: AdminProductContentProps) {
   const { id } = await params;
-  const product = getAdminProduct(id);
-  if (!product) notFound();
-  return <ProductEditor product={product} categories={categoryOptions()} variations={variationSets()} />;
+  return <ProductEditor key={id} code={id} />;
 }

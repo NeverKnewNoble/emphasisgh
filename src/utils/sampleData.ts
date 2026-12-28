@@ -5,7 +5,7 @@ import type { AccountLink, SampleAccount } from "@/types/account";
 import type { ArtKind } from "@/types/art";
 import type { AdminNavLink, AdminOrder } from "@/types/admin";
 import type { Category } from "@/types/catalog";
-import type { Bestseller, CategoryTile, Finish, HeroContent, HeroSlide, Promo, Proof, SocialLink } from "@/types/home";
+import type { Bestseller, CategoryTile, Finish, HeroSlide, Promo, Proof, SocialLink } from "@/types/home";
 import type { CategoryPicture, NavLink } from "@/types/navigation";
 import type { BandPhoto, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, TrainingSession } from "@/types/site";
 import type { DeliveryOption, OptionGroup, ProductOverride, ProductTemplate } from "@/types/product";
@@ -99,24 +99,6 @@ export const SEARCH_SYNONYMS: Record<string, string[]> = {
 };
 
 /* ---------- Home page ---------- */
-
-/* Home page hero: our logo printed on the shirt in the photo, and visitors can try their own */
-export const HERO: HeroContent = {
-  title: "Put your logo on it",
-  body: "T-shirts, caps, business cards, banners and mugs, printed in Accra and ready in 2 to 5 working days. Try your own logo on this shirt to see how it looks.",
-  facts: ["Ready in 2 to 5 working days", "Pickup in Accra or delivery across Ghana", "Pay with MoMo or card"],
-  photo: {
-    src: "/brand/herobg.jpg",
-    alt: "",
-    width: 1920,
-    height: 1280,
-    shirtX: 0.492,
-    print: { x: 0.492, y: 0.27, width: 0.135 },
-  },
-  // the wordmark alone is the logo: the client asked for the icon to be dropped
-  logo: [{ src: "/brand/emfarsis-wordmark.svg", scale: 1 }],
-  orderHref: "/shop/apparel/t-shirts",
-};
 
 /* Background photo of the "Ready to put your brand in print?" banner at the foot of the home page.
    Stock photo (Pexels, free licence): replace with a photo of the studio when one is ready. */
@@ -294,45 +276,8 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
 /* Size product photos are fitted to when they are uploaded */
 export const PHOTO_DEFAULTS: PhotoDefaults = { shape: "square", fit: "contain" };
 
-/* Slides in the home page hero, in order. "showcase" is the shirt above; the rest are banners.
-   The admin can edit these; this list is what a new site starts with. */
-export const HERO_SLIDES: HeroSlide[] = [
-  { id: "showcase", kind: "showcase" },
-  {
-    id: "cyber-week",
-    kind: "banner",
-    kicker: "Deals",
-    title: "30% off business cards",
-    body: "Matte, gloss, spot UV and gold foil cards on thick 350gsm board. Sale ends 8 December.",
-    cta: "Shop business cards",
-    href: "/shop/business-cards",
-    art: "cards",
-    accent: "cyan",
-  },
-  {
-    id: "stickers",
-    kind: "banner",
-    kicker: "New",
-    title: "Stickers from just 10",
-    body: "Send us your logo, photo or design and we cut every sticker to shape. Waterproof vinyl, foil and holographic.",
-    cta: "Make stickers",
-    href: "/shop/stickers/single",
-    art: "stickers",
-    accent: "orange",
-  },
-  {
-    id: "banners",
-    kind: "banner",
-    kicker: "Events and churches",
-    title: "Banners ready this week",
-    body: "Roll-ups, flex banners and backdrops for launches, programmes and services. Rush printing available.",
-    cta: "Shop banners",
-    href: "/shop/large-format",
-    art: "rollup",
-    color: "#07aaf7",
-    accent: "ink",
-  },
-];
+/* No default slides: the hero shows only the banners uploaded on the admin Home page */
+export const HERO_SLIDES: HeroSlide[] = [];
 
 export const FINISH_DISCOUNT = 0.3;
 

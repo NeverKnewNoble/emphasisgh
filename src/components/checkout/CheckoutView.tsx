@@ -2,19 +2,34 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import PromoCode from "@/components/cart/PromoCode";
 import EmptyCart from "@/components/empty-state/EmptyCart";
+import PaymentNotFound from "@/components/empty-state/PaymentNotFound";
+import CheckoutSkeleton from "@/components/skeleton/account/CheckoutSkeleton";
 import ProductArt from "@/components/products/ProductArt";
 import { useBuyNow } from "@/hooks/useBuyNow";
-import { useCart } from "@/hooks/useCart";
+import { useCart, useQuotedLines, useSavedPromo } from "@/hooks/useCart";
+import { goToPayment, useOrderStatus, usePayOrder, usePlaceOrder } from "@/hooks/useCheckout";
 import { useSession } from "@/hooks/useSession";
 import { useSiteContent } from "@/hooks/useSiteContent";
-import type { CartLine } from "@/types/cart";
-import type { CheckoutViewProps, PaymentMethod, PlacedOrder, RadioCardProps, SectionProps } from "@/types/checkout";
+import { errorManager, isApiError, type CheckoutInput } from "@/services";
+import type { CartDisplayLine } from "@/types/cart";
+import type {
+  CheckoutViewProps,
+  ConfirmationProps,
+  FieldErrorProps,
+  PaymentMethod,
+  PaymentReturnProps,
+  PlacedState,
+  RadioCardProps,
+  RetryPaymentProps,
+  SectionProps,
+} from "@/types/checkout";
 import type { DeliveryMethod } from "@/types/product";
-import { setBuyNow } from "@/utils/buyNow";
-import { cartSubtotal, clearCart, lineTotal } from "@/utils/cart";
+import { buyableSubtotal, lineTotal, promoDiscount, readPendingPayment, toLineInputs } from "@/utils/cart";
 import { formatCedi, pluralise } from "@/utils/format";
+import { notify } from "@/utils/toast";
 import { focus } from "@/utils/ui";
 
 const input =
@@ -23,9 +38,62 @@ const label = "mb-1.5 block text-[16px] font-semibold";
 
 const PAYMENTS: { id: PaymentMethod; label: string; detail: string; pickupOnly?: boolean }[] = [
   { id: "momo", label: "Mobile Money", detail: "MTN MoMo, Telecel Cash or AT Money. We send a payment prompt to your phone." },
-  { id: "card", label: "Visa or Mastercard", detail: "Pay securely by card once we confirm your artwork." },
+  { id: "card", label: "Visa or Mastercard", detail: "Pay securely by card with Paystack." },
   { id: "cash", label: "Pay at pickup", detail: "Pay with cash or MoMo when you collect.", pickupOnly: true },
 ];
+
+/* how long the return page waits for Paystack to confirm before saying so */
+const CONFIRM_FOR_MS = 2 * 60_000;
+
+/* a message from the API under the input it belongs to */
+function FieldError({ id, message }: FieldErrorProps) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1.5 text-[15px] font-semibold text-[#c8102e]">
+      {message}
+    </p>
+  );
+}
+
+/* "Try payment again" on an order whose online payment didn't start or didn't go through */
+function RetryPayment({ number, phone, email }: RetryPaymentProps) {
+  const pay = usePayOrder();
+  const [error, setError] = useState<string | null>(null);
+  const onClick = async () => {
+    setError(null);
+    const toast = `pay-${number}`;
+    notify.loading("Opening payment…", { id: toast, description: `Order ${number}` });
+    try {
+      const payment = await pay.mutateAsync({ number, phone, email });
+      notify.loading("Taking you to payment…", { id: toast, description: "Paystack opens in a moment." });
+      goToPayment({ number, phone: phone ?? "" }, payment);
+    } catch (err) {
+      setError(errorManager.message(err));
+      notify.error(err, {
+        id: toast,
+        title: "Payment didn’t start",
+        retry: isApiError(err) && err.retryable ? () => void onClick() : undefined,
+      });
+    }
+  };
+  return (
+    <div className="mt-6">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={pay.isPending || pay.isSuccess}
+        className={`inline-flex items-center justify-center rounded-full bg-orange px-7 py-3.5 text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] disabled:opacity-60 ${focus}`}
+      >
+        {pay.isPending || pay.isSuccess ? "Opening payment…" : "Try payment again"}
+      </button>
+      {error && (
+        <p role="alert" className="mt-3 text-[15px] font-semibold text-[#c8102e]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function Section({ step, title, children }: SectionProps) {
   return (
@@ -71,7 +139,7 @@ function RadioCard({ name, value, checked, onChange, title, detail, aside, badge
   );
 }
 
-function Confirmation({ order, whatsapp }: { order: PlacedOrder; whatsapp: string }) {
+function Confirmation({ order, whatsapp, paymentError, email }: ConfirmationProps) {
   const message = [
     `Hello EMFARSIS, I just placed order ${order.number}.`,
     "",
@@ -94,9 +162,17 @@ function Confirmation({ order, whatsapp }: { order: PlacedOrder; whatsapp: strin
       </p>
       <p className="mx-auto mt-4 max-w-[48ch] text-[17px] leading-relaxed text-graphite">
         We will check your artwork and contact you on {order.phone} to confirm the details
-        {order.payment === "momo" ? " and send a MoMo payment prompt" : order.payment === "card" ? " and send a card payment link" : ""}.
+        {paymentError ? ", or you can pay online below" : ""}.
         {order.rush ? " Your order is marked as rush and goes to the front of the queue." : ""}
       </p>
+      {paymentError && (
+        <>
+          <p role="alert" className="mx-auto mt-4 max-w-[48ch] rounded-md bg-orange/10 px-4 py-3 text-[16px] font-semibold">
+            {paymentError}
+          </p>
+          <RetryPayment number={order.number} phone={order.phone} email={email} />
+        </>
+      )}
 
       <dl className="mx-auto mt-8 max-w-sm divide-y divide-line rounded-md border border-line text-left text-[16px]">
         <div className="flex justify-between gap-4 px-5 py-3">
@@ -130,61 +206,189 @@ function Confirmation({ order, whatsapp }: { order: PlacedOrder; whatsapp: strin
   );
 }
 
+/* The page Paystack sends the shopper back to (/checkout?placed={number}): polls the order's
+   payment status, then says paid, failed (with "Try payment again") or "still confirming". */
+function PaymentReturn({ number, whatsapp }: PaymentReturnProps) {
+  const [pending] = useState(() => readPendingPayment(number));
+  const status = useOrderStatus(number, pending?.phone || undefined);
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGaveUp(true), CONFIRM_FOR_MS);
+    return () => clearTimeout(t);
+  }, []);
+
+  const state = status.data?.paymentStatus;
+  const help = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hello EMFARSIS, I just paid for order ${number}.`)}`;
+  const waiting = status.isPending || (state === "pending" && !gaveUp);
+  const notFound = status.error && isApiError(status.error) && status.error.is("NOT_FOUND", "UNAUTHENTICATED", "FORBIDDEN");
+
+  const title = waiting
+    ? "Checking your payment…"
+    : state === "paid"
+      ? "Thank you, payment received"
+      : state === "failed"
+        ? "Your payment didn't go through"
+        : status.error
+          ? "We couldn't check your payment"
+          : "We're still confirming your payment";
+  const detail = waiting
+    ? "This only takes a moment. Please keep this page open."
+    : state === "paid"
+      ? "We will check your artwork and contact you to confirm the details."
+      : state === "failed"
+        ? "Your order is saved. You can try paying again, or message us on WhatsApp."
+        : status.error
+          ? notFound
+            ? "Open the order from your account, or message us on WhatsApp with your order number."
+            : errorManager.message(status.error)
+          : "Paystack hasn't told us the result yet. We will confirm by SMS or WhatsApp; you don't need to pay again.";
+
+  return (
+    <div className="mx-auto max-w-2xl py-10 text-center" aria-busy={waiting || undefined}>
+      <span
+        aria-hidden
+        className={`animate-pop-in mx-auto grid size-20 place-items-center rounded-full ${state === "paid" ? "bg-cyan/15 text-cyan-ink" : "bg-paper text-graphite"}`}
+      >
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          {state === "paid" ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />}
+        </svg>
+      </span>
+      <h1 className="mt-6 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold tracking-[-0.02em]" aria-live="polite">
+        {title}
+      </h1>
+      <p className="mt-3 text-[18px] text-ink/80">
+        Your order number is <strong className="font-bold text-ink">{number}</strong>.
+      </p>
+      <p className="mx-auto mt-4 max-w-[48ch] text-[17px] leading-relaxed text-graphite">{detail}</p>
+      {state === "failed" && <RetryPayment number={number} phone={pending?.phone || undefined} />}
+      {!waiting && (
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <a
+            href={help}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center justify-center rounded-full bg-[#25d366] px-7 py-3.5 text-[16px] font-semibold text-white transition-colors hover:bg-[#1ebe5b] ${focus}`}
+          >
+            {state === "paid" ? "Send your design files on WhatsApp" : "Message us on WhatsApp"}
+          </a>
+          <Link href="/shop" className={`inline-flex items-center justify-center rounded-full border border-ink/20 px-7 py-3.5 text-[16px] font-semibold transition-colors hover:border-ink ${focus}`}>
+            Keep shopping
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* Checkout for the whole cart, or for one item when it came from "Buy now" (?buy=now).
-   Payment is not taken here yet: the order is confirmed and paid for by phone or WhatsApp. */
-export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
+   After Paystack the shopper comes back to ?placed={number} and sees the payment result. */
+export default function CheckoutView(props: CheckoutViewProps) {
+  const params = useSearchParams();
+  const { contact } = useSiteContent();
+  const placed = params.get("placed");
+  if (placed) return <PaymentReturn key={placed} number={placed} whatsapp={contact.whatsapp} />;
+  if (params.get("payment") === "unknown") return <PaymentNotFound whatsapp={contact.whatsapp} />;
+  return <CheckoutForm {...props} buyMode={params.get("buy") === "now"} />;
+}
+
+function CheckoutForm({ delivery, rush, buyMode }: CheckoutViewProps & { buyMode: boolean }) {
   const id = useId();
-  const buyMode = useSearchParams().get("buy") === "now";
   const cart = useCart();
   const buyNow = useBuyNow();
-  const session = useSession();
+  const { user, isPending: sessionPending } = useSession();
   const { contact: studio } = useSiteContent();
   const { whatsapp } = studio;
+  const quotedBuyNow = useQuotedLines(buyNow?.line ? [buyNow.line] : buyNow ? [] : null, buyMode);
+  const promo = useSavedPromo();
+  const place = usePlaceOrder();
 
   const [method, setMethod] = useState<DeliveryMethod>("pickup");
   const [isRush, setRush] = useState(false);
   const [payment, setPayment] = useState<PaymentMethod>("momo");
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [placed, setPlaced] = useState<PlacedState | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
-  if (placed) return <Confirmation order={placed} whatsapp={whatsapp} />;
+  if (placed) return <Confirmation order={placed.order} whatsapp={whatsapp} paymentError={placed.paymentError} email={placed.email} />;
 
-  const loading = cart === null || buyNow === null || session === null;
-  if (loading) {
-    return (
-      <div aria-busy="true" aria-label="Loading checkout" className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="h-96 animate-pulse rounded-md bg-paper motion-reduce:animate-none" />
-        <div className="h-72 rounded-md bg-paper" />
-      </div>
-    );
-  }
+  const loading = sessionPending || (buyMode ? buyNow === null || quotedBuyNow.lines === null : cart === null);
+  if (loading) return <CheckoutSkeleton />;
 
-  const lines: CartLine[] = buyMode ? (buyNow.line ? [buyNow.line] : []) : cart;
-  if (lines.length === 0) return <EmptyCart />;
+  const lines: CartDisplayLine[] = (buyMode ? quotedBuyNow.lines : cart?.lines) ?? [];
+  if (lines.length === 0 || delivery.length === 0) return <EmptyCart />;
 
   const option = delivery.find((d) => d.id === method) ?? delivery[0];
   const isPickup = option.id === "pickup";
   const pay = !isPickup && payment === "cash" ? "momo" : payment;
-  const subtotal = cartSubtotal(lines);
+  const subtotal = buyableSubtotal(lines);
+  const discount = Math.min(subtotal, promoDiscount(promo, subtotal));
   const rushFee = isRush ? Math.round(subtotal * rush.rate * 100) / 100 : 0;
-  const total = Math.round((subtotal + rushFee + option.fee) * 100) / 100;
-  const me = session || undefined;
+  const total = Math.max(0, Math.round((subtotal - discount + rushFee + option.fee) * 100) / 100);
+  const me = user ?? undefined;
+  const err = (name: string) => fields[name];
+  const invalid = (name: string) => (fields[name] ? { "aria-invalid": true as const, "aria-describedby": `${id}-${name}-error` } : {});
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    setPlaced({
-      number: `EMF-${Math.floor(10000 + Math.random() * 90000)}`,
-      lines,
-      phone: String(data.get("phone") ?? ""),
-      deliveryLabel: option.label,
+    const text = (name: string) => String(data.get(name) ?? "").trim();
+    const phone = text("phone");
+    const email = text("email");
+    /* a signed-in cart is read on the server; device lines (guest cart, buy now) are sent */
+    const sendLines = buyMode || !cart?.signedIn;
+    const input: CheckoutInput = {
+      ...(sendLines ? { lines: toLineInputs(lines) } : {}),
+      buyNow: buyMode,
+      customer: { name: text("name"), phone, ...(email ? { email } : {}), ...(text("business") ? { business: text("business") } : {}) },
+      delivery: isPickup
+        ? { method: option.id }
+        : { method: option.id, street: text("street"), city: text("city"), gps: text("gps"), landmark: text("landmark") },
       rush: isRush,
       payment: pay,
-      total,
-    });
-    if (buyMode) setBuyNow(null);
-    else clearCart();
-    window.scrollTo({ top: 0 });
+      ...(discount > 0 && promo ? { promoCode: promo.code } : {}),
+      ...(text("notes") ? { notes: text("notes") } : {}),
+    };
+
+    await submit(input, phone, email);
   };
+
+  /*
+    One toast follows the order: "Placing your order…", then "Taking you to payment…" when it
+    goes on to Paystack, "Order placed" when it doesn't, or the reason it failed. Field problems
+    still show under their inputs; "Try again" is only offered when sending it again is safe.
+  */
+  const submit = async (input: CheckoutInput, phone: string, email: string) => {
+    const toast = "place-order";
+    setFields({});
+    setFormError(null);
+    notify.loading("Placing your order…", { id: toast });
+    try {
+      const result = await place.mutateAsync(input);
+      if (result.payment) {
+        notify.loading("Taking you to payment…", { id: toast, description: `Order ${result.order.number} is saved. Paystack opens in a moment.` });
+        goToPayment({ number: result.order.number, phone }, result.payment);
+        return;
+      }
+      if (result.paymentError)
+        notify.warning("Order placed, but payment didn’t start", { id: toast, description: `Order ${result.order.number}. You can try paying again below.` });
+      else notify.success("Order placed", { id: toast, description: `Order ${result.order.number}. We’ll contact you to confirm.` });
+      setPlaced({ order: result.order, paymentError: result.paymentError, email: email || undefined });
+      window.scrollTo({ top: 0 });
+    } catch (error) {
+      setFormError(errorManager.message(error));
+      if (isApiError(error)) setFields(error.fields);
+      const fieldsWrong = isApiError(error) && error.hasFieldErrors;
+      notify.error(error, {
+        id: toast,
+        title: fieldsWrong ? "Please check your details" : "Couldn’t place your order",
+        description: fieldsWrong ? "We’ve marked what needs changing." : undefined,
+        /* no connection or too many tries: the order didn't go in. Not after a server error, which may have saved it. */
+        retry: isApiError(error) && error.is("NETWORK", "RATE_LIMITED") ? () => void submit(input, phone, email) : undefined,
+      });
+    }
+  };
+
+  const busy = place.isPending || (place.isSuccess && !placed);
 
   return (
     <form onSubmit={onSubmit} className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-10">
@@ -206,25 +410,29 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
               <label htmlFor={`${id}-name`} className={label}>
                 Full name
               </label>
-              <input id={`${id}-name`} name="name" required autoComplete="name" defaultValue={me?.name} className={input} />
+              <input id={`${id}-name`} name="name" required autoComplete="name" defaultValue={me?.name} className={input} {...invalid("customer.name")} />
+              <FieldError id={`${id}-customer.name-error`} message={err("customer.name")} />
             </div>
             <div>
               <label htmlFor={`${id}-phone`} className={label}>
                 Phone or WhatsApp number
               </label>
-              <input id={`${id}-phone`} name="phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="024 123 4567" defaultValue={me?.phone} className={input} />
+              <input id={`${id}-phone`} name="phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="024 123 4567" defaultValue={me?.phone} className={input} {...invalid("customer.phone")} />
+              <FieldError id={`${id}-customer.phone-error`} message={err("customer.phone")} />
             </div>
             <div>
               <label htmlFor={`${id}-email`} className={label}>
                 Email <span className="font-normal text-graphite">(optional)</span>
               </label>
-              <input id={`${id}-email`} name="email" type="email" autoComplete="email" defaultValue={me?.email} className={input} />
+              <input id={`${id}-email`} name="email" type="email" autoComplete="email" defaultValue={me?.email} className={input} {...invalid("customer.email")} />
+              <FieldError id={`${id}-customer.email-error`} message={err("customer.email")} />
             </div>
             <div>
               <label htmlFor={`${id}-business`} className={label}>
                 Business or church <span className="font-normal text-graphite">(optional)</span>
               </label>
-              <input id={`${id}-business`} name="business" autoComplete="organization" defaultValue={me?.business} className={input} />
+              <input id={`${id}-business`} name="business" autoComplete="organization" defaultValue={me?.business} className={input} {...invalid("customer.business")} />
+              <FieldError id={`${id}-customer.business-error`} message={err("customer.business")} />
             </div>
           </div>
         </Section>
@@ -261,7 +469,8 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
                 <label htmlFor={`${id}-street`} className={label}>
                   Street address or area
                 </label>
-                <input id={`${id}-street`} name="street" required autoComplete="street-address" placeholder="e.g. 12 Boundary Road, East Legon" defaultValue={me?.address} className={input} />
+                <input id={`${id}-street`} name="street" required autoComplete="street-address" placeholder="e.g. 12 Boundary Road, East Legon" defaultValue={me?.address} className={input} {...invalid("delivery.street")} />
+                <FieldError id={`${id}-delivery.street-error`} message={err("delivery.street")} />
               </div>
               <div>
                 <label htmlFor={`${id}-city`} className={label}>
@@ -275,19 +484,23 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
                   defaultValue={option.id === "accra" ? "Accra" : ""}
                   key={option.id}
                   className={input}
+                  {...invalid("delivery.city")}
                 />
+                <FieldError id={`${id}-delivery.city-error`} message={err("delivery.city")} />
               </div>
               <div>
                 <label htmlFor={`${id}-gps`} className={label}>
                   Ghana Post GPS <span className="font-normal text-graphite">(optional)</span>
                 </label>
-                <input id={`${id}-gps`} name="gps" placeholder="e.g. GA-123-4567" className={`${input} uppercase placeholder:normal-case`} />
+                <input id={`${id}-gps`} name="gps" placeholder="e.g. GA-123-4567" className={`${input} uppercase placeholder:normal-case`} {...invalid("delivery.gps")} />
+                <FieldError id={`${id}-delivery.gps-error`} message={err("delivery.gps")} />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor={`${id}-landmark`} className={label}>
                   Nearest landmark or directions <span className="font-normal text-graphite">(optional)</span>
                 </label>
-                <input id={`${id}-landmark`} name="landmark" placeholder="e.g. Opposite the Shell station" className={input} />
+                <input id={`${id}-landmark`} name="landmark" placeholder="e.g. Opposite the Shell station" className={input} {...invalid("delivery.landmark")} />
+                <FieldError id={`${id}-delivery.landmark-error`} message={err("delivery.landmark")} />
               </div>
             </div>
           )}
@@ -343,7 +556,7 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
             Order summary
           </h2>
           <ul className="mt-5 flex flex-col gap-4">
-            {lines.map((l) => (
+            {lines.map((l, i) => (
               <li key={l.id} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-start gap-3">
                 <span className={`block aspect-square overflow-hidden rounded-md bg-paper ${l.image ? "" : "p-[12%]"}`}>
                   {l.image ? (
@@ -359,6 +572,11 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
                   {l.files && l.files.length > 0 && (
                     <span className="block text-[15px] text-cyan-ink">{pluralise(l.files.length, "design file")}</span>
                   )}
+                  {(l.problem ?? err(`lines.${i}`)) && (
+                    <span role="alert" className="block text-[15px] font-semibold text-[#c8102e]">
+                      {l.problem ?? err(`lines.${i}`)}
+                    </span>
+                  )}
                 </span>
                 <span className="text-[16px] font-semibold">{formatCedi(lineTotal(l))}</span>
               </li>
@@ -370,6 +588,12 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
               <dt>Subtotal</dt>
               <dd className="font-semibold">{formatCedi(subtotal)}</dd>
             </div>
+            {discount > 0 && promo && (
+              <div className="flex justify-between gap-4">
+                <dt>Promo {promo.code}</dt>
+                <dd className="font-semibold">−{formatCedi(discount)}</dd>
+              </div>
+            )}
             {isRush && (
               <div className="animate-pop-in flex justify-between gap-4">
                 <dt>Rush order ({Math.round(rush.rate * 100)}%)</dt>
@@ -388,15 +612,28 @@ export default function CheckoutView({ delivery, rush }: CheckoutViewProps) {
             </span>
           </div>
 
+          {formError && (
+            <p role="alert" className="mt-5 rounded-md bg-orange/10 px-4 py-3 text-[15px] font-semibold">
+              {formError}
+              {err("payment") && err("payment") !== formError ? ` ${err("payment")}` : ""}
+            </p>
+          )}
           <button
             type="submit"
-            className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-orange text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+            disabled={busy}
+            className="mt-6 flex h-13 w-full disabled:opacity-60 items-center justify-center gap-2 rounded-full bg-orange text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
           >
-            Place order
+            {busy ? (pay === "cash" ? "Placing order…" : "Opening payment…") : "Place order"}
           </button>
           <p className="mt-3 text-[15px] leading-relaxed text-graphite">
-            Nothing is charged yet. We check your artwork first, then confirm the price and payment with you.
+            {pay === "cash"
+              ? "Nothing is charged now. You pay when you collect your order."
+              : "Next you pay securely with Paystack. We check your artwork before printing."}
           </p>
+
+          <div className="mt-6 border-t border-line pt-5">
+            <PromoCode subtotal={subtotal} />
+          </div>
         </div>
       </aside>
     </form>

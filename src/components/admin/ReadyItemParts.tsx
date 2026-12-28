@@ -1,11 +1,13 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { ReadyItem, ReadySize } from "@/types/site";
+import type { PhotoStripProps, SizeListProps } from "@/types/admin";
+import type { ReadySize } from "@/types/site";
 import { adminError, adminInput, adminLabel, move } from "@/utils/adminUi";
-import { slugify } from "@/utils/format";
 import { fitImage, isPicture } from "@/utils/imageFit";
 import { sizeLabel } from "@/utils/pricing";
+import { isPendingPicture } from "@/utils/pictures";
+import { sizeId, toInches } from "@/utils/readyItems";
 import { focus } from "@/utils/ui";
 
 /* Pieces of the "Products for sale" item editor: its photos and its sizes */
@@ -15,22 +17,13 @@ const PHOTO = { width: 1000, height: 1000 };
 const MAX_PHOTOS = 6;
 const CLOTHING_SIZES = ["S", "M", "L", "XL", "XXL"];
 
-/* measured sizes are kept in inches, like the banner sizes; cm are worked out for the label */
-const toInches = (n: number, unit: "cm" | "in") => (unit === "in" ? n : Math.round((n / 2.54) * 10) / 10);
-
-const sizeId = (label: string, taken: ReadySize[]) => {
-  const base = slugify(label) || "size";
-  let id = base;
-  for (let n = 2; taken.some((s) => s.id === id); n++) id = `${base}-${n}`;
-  return id;
-};
-
 /* Photos of one item: the first is the main photo on the site */
-export function PhotoStrip({ item, onChange }: { item: ReadyItem; onChange: (images: string[]) => void }) {
+export function PhotoStrip({ item, onChange }: PhotoStripProps) {
   const id = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const room = MAX_PHOTOS - item.images.length;
+  const pending = item.images.some(isPendingPicture);
 
   const add = async (files: File[]) => {
     const pictures = files.filter(isPicture).slice(0, room);
@@ -43,12 +36,15 @@ export function PhotoStrip({ item, onChange }: { item: ReadyItem; onChange: (ima
     );
     if (!pictures.length) return;
     setBusy(true);
+    /* each photo is only fitted here and kept in the page; the editor's Save uploads it */
+    const fitted: string[] = [];
     try {
-      const fitted = await Promise.all(pictures.map((f) => fitImage(f, { ...PHOTO, fit: "cover" })));
-      onChange([...item.images, ...fitted]);
+      for (const f of pictures) fitted.push(await fitImage(f, { ...PHOTO, fit: "cover" }));
     } catch {
       setError("A photo couldn't be used. Try another one.");
     } finally {
+      /* the photos fitted before a failure are kept */
+      if (fitted.length) onChange([...item.images, ...fitted]);
       setBusy(false);
     }
   };
@@ -92,7 +88,9 @@ export function PhotoStrip({ item, onChange }: { item: ReadyItem; onChange: (ima
                 "Fitting…"
               ) : (
                 <>
-                  <span aria-hidden className="text-[24px] leading-none">+</span>
+                  <span aria-hidden className="text-[24px] leading-none">
+                    +
+                  </span>
                   Add photos
                 </>
               )}
@@ -113,6 +111,11 @@ export function PhotoStrip({ item, onChange }: { item: ReadyItem; onChange: (ima
         )}
       </ul>
       <p className="mt-2 text-[14px] text-graphite">Up to {MAX_PHOTOS} photos, cropped to a square. The first is the main photo.</p>
+      {pending && !busy && (
+        <p role="status" className="mt-2 rounded-md border border-orange/40 bg-orange/10 px-3 py-2 text-[14px] font-semibold text-[#b34700]">
+          Save changes to apply the new photos.
+        </p>
+      )}
       {error && (
         <p role="alert" className={adminError}>
           {error}
@@ -125,7 +128,7 @@ export function PhotoStrip({ item, onChange }: { item: ReadyItem; onChange: (ima
 /* The sizes an item comes in. Sizes are either a name (S, XL, 11oz) or a measured
    width × height, shown in cm and inches like the banner sizes. Each can cost extra and
    can be marked sold out. */
-export function SizeList({ item, onChange }: { item: ReadyItem; onChange: (sizes: ReadySize[]) => void }) {
+export function SizeList({ item, onChange }: SizeListProps) {
   const id = useId();
   const [kind, setKind] = useState<"name" | "measured">("name");
   const [label, setLabel] = useState("");
@@ -257,7 +260,14 @@ export function SizeList({ item, onChange }: { item: ReadyItem; onChange: (sizes
               <label htmlFor={`${id}-size`} className={adminLabel}>
                 Size
               </label>
-              <input id={`${id}-size`} value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={onEnter} placeholder="e.g. M" className={`${adminInput} w-48`} />
+              <input
+                id={`${id}-size`}
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                onKeyDown={onEnter}
+                placeholder="e.g. M"
+                className={`${adminInput} w-48`}
+              />
             </div>
           ) : (
             <>
@@ -265,14 +275,36 @@ export function SizeList({ item, onChange }: { item: ReadyItem; onChange: (sizes
                 <label htmlFor={`${id}-w`} className={adminLabel}>
                   Width
                 </label>
-                <input id={`${id}-w`} type="number" min={0} step="0.1" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} onKeyDown={onEnter} className={`${adminInput} w-24`} />
+                <input
+                  id={`${id}-w`}
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  inputMode="decimal"
+                  value={w}
+                  onChange={(e) => setW(e.target.value)}
+                  onKeyDown={onEnter}
+                  className={`${adminInput} w-24`}
+                />
               </div>
-              <span aria-hidden className="pb-2.5 text-[18px] text-graphite">×</span>
+              <span aria-hidden className="pb-2.5 text-[18px] text-graphite">
+                ×
+              </span>
               <div>
                 <label htmlFor={`${id}-h`} className={adminLabel}>
                   Height
                 </label>
-                <input id={`${id}-h`} type="number" min={0} step="0.1" inputMode="decimal" value={h} onChange={(e) => setH(e.target.value)} onKeyDown={onEnter} className={`${adminInput} w-24`} />
+                <input
+                  id={`${id}-h`}
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  inputMode="decimal"
+                  value={h}
+                  onChange={(e) => setH(e.target.value)}
+                  onKeyDown={onEnter}
+                  className={`${adminInput} w-24`}
+                />
               </div>
               <div>
                 <label htmlFor={`${id}-unit`} className={adminLabel}>
@@ -291,10 +323,7 @@ export function SizeList({ item, onChange }: { item: ReadyItem; onChange: (sizes
         </div>
         {kind === "measured" && Number(w) > 0 && Number(h) > 0 && (
           <p className="mt-2 text-[15px] text-graphite">
-            Customers will see:{" "}
-            <span className="font-semibold text-ink">
-              {sizeLabel({ w: toInches(Number(w), unit), h: toInches(Number(h), unit) })}
-            </span>
+            Customers will see: <span className="font-semibold text-ink">{sizeLabel({ w: toInches(Number(w), unit), h: toInches(Number(h), unit) })}</span>
           </p>
         )}
         {error && (

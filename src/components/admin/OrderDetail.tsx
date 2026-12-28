@@ -1,13 +1,19 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 import ProductArt from "@/components/products/ProductArt";
-import { useAdminSession } from "@/hooks/useAdmin";
-import type { AdminOrder, AdminOrderDetailProps, AdminOrderStatus } from "@/types/admin";
-import { ADMIN_STATUSES, adminLineTotal, adminSubtotal, adminTotal, formatDateTime, isOpen, STATUS_LABELS } from "@/utils/adminOrders";
+import { useAdminOrderActions } from "@/hooks/useAdminOrders";
+import { adminQueries } from "@/queries/admin";
+import { errorManager } from "@/services";
+import type { AdminOrderDetailProps, AdminOrderStatus, AdminOrderView } from "@/types/admin";
+import { ADMIN_STATUSES, formatDateTime, formatDay, isOpen, paymentMethodValue, STATUS_LABELS, waLink } from "@/utils/adminOrders";
 import { formatCedi, pluralise } from "@/utils/format";
+import { notify } from "@/utils/toast";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
+import { AdminLoadError } from "./AdminLoadState";
+import OrderDetailSkeleton from "@/components/skeleton/admin/OrderDetailSkeleton";
 import { PaymentBadge, StatusBadge } from "./Badges";
 import PageHeader from "./PageHeader";
 
@@ -17,40 +23,113 @@ const panelTitle = "border-b border-line px-5 py-4 text-[17px] font-bold";
 /* The next step in the agreed workflow, offered as a one-click button */
 const NEXT: Partial<Record<AdminOrderStatus, AdminOrderStatus>> = { new: "proof", proof: "printing", printing: "ready", ready: "completed" };
 
-const waLink = (phone: string, text: string) => `https://wa.me/233${phone.replace(/\D/g, "").replace(/^0/, "")}?text=${encodeURIComponent(text)}`;
+/* GET /api/admin/orders/[number]; every change below is saved straight away and answers with the updated order */
+export default function OrderDetail({ number }: AdminOrderDetailProps) {
+  const { data, error, refetch } = useQuery(adminQueries.orders.detail(number));
+  if (data) return <OrderPanel order={data} />;
+  if (error)
+    return <AdminLoadError error={error} onRetry={() => refetch()} missing={{ back: { href: "/admin/orders", label: "Orders" }, noun: "order" }} />;
+  return <OrderDetailSkeleton />;
+}
 
-export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
+function OrderPanel({ order }: { order: AdminOrderView }) {
   const id = useId();
-  const session = useAdminSession();
-  // TODO: save status, payment and notes to the database; changes here last for this visit only
-  const [order, setOrder] = useState<AdminOrder>(initial);
-  const [nextStatus, setNextStatus] = useState<AdminOrderStatus>(NEXT[initial.status] ?? initial.status);
+  const actions = useAdminOrderActions(order.id);
+  const [nextStatus, setNextStatus] = useState<AdminOrderStatus>(NEXT[order.status] ?? order.status);
   const [note, setNote] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const staff = session ? session.name : "Staff";
+  const [due, setDue] = useState(order.dueOn ?? "");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [payLink, setPayLink] = useState<string | null>(null);
+  const busy =
+    actions.changeStatus.isPending || actions.addNote.isPending || actions.recordPayment.isPending || actions.setDueDate.isPending || actions.createPaymentLink.isPending;
 
-  const updateStatus = (status: AdminOrderStatus, text = note.trim()) => {
-    if (status === order.status && !text) {
-      setMessage("Choose a different status or add a note.");
-      return;
+  /* runs one save; a toast says what happened, and the red note under the title keeps why the server refused */
+  const run = async (save: () => Promise<unknown>, done: () => void, failed: { title: string; retry?: () => void }) => {
+    setProblem(null);
+    try {
+      await save();
+      done();
+      return true;
+    } catch (err) {
+      setProblem(errorManager.message(err));
+      notify.error(err, failed);
+      return false;
     }
-    setOrder((o) => ({
-      ...o,
-      status,
-      history: [...o.history, { status, at: new Date().toISOString(), by: staff, note: text || undefined }],
-    }));
-    setNextStatus(NEXT[status] ?? status);
-    setNote("");
-    setMessage(status === order.status ? "Note added." : `Status changed to ${STATUS_LABELS[status]}.`);
   };
 
-  const markPaid = () => {
-    setOrder((o) => ({
-      ...o,
-      payment: { ...o.payment, status: "paid", reference: o.payment.reference ?? "Recorded by staff" },
-      history: [...o.history, { status: o.status, at: new Date().toISOString(), by: staff, note: "Payment recorded as received." }],
-    }));
-    setMessage("Payment recorded.");
+  /* one step forward can go back one step (the API allows that for any staff); reopening a
+     completed or cancelled order is for the owner only, so those get no Undo */
+  const canUndo = (from: AdminOrderStatus, to: AdminOrderStatus) => NEXT[from] === to && to !== "completed";
+
+  const moveTo = (status: AdminOrderStatus, text?: string, undoOf?: AdminOrderStatus) => {
+    const from = order.status;
+    return run(
+      () => actions.changeStatus.mutateAsync({ status, note: text || undefined }),
+      () =>
+        notify.success(undoOf ? `Order ${order.id} moved back to ${STATUS_LABELS[status].toLowerCase()}` : `Order ${order.id} marked as ${STATUS_LABELS[status].toLowerCase()}`, {
+          description: text || undefined,
+          undo: !undoOf && canUndo(from, status) ? () => void moveTo(from, undefined, status) : undefined,
+        }),
+      { title: `Couldn’t update order ${order.id}`, retry: () => void (undoOf ? moveTo(status, text, undoOf) : updateStatus(status, text ?? "")) },
+    );
+  };
+
+  const updateStatus = async (status: AdminOrderStatus, text = note.trim()) => {
+    if (status === order.status && !text) {
+      setProblem(null);
+      notify.info("Nothing to save", { description: "Choose a different status or add a note." });
+      return;
+    }
+    const ok =
+      status === order.status
+        ? await run(
+            () => actions.addNote.mutateAsync(text),
+            () => notify.success("Note added", { description: `Order ${order.id}` }),
+            { title: "Couldn’t add the note", retry: () => void updateStatus(status, text) },
+          )
+        : await moveTo(status, text);
+    if (!ok) return;
+    setNextStatus(NEXT[status] ?? status);
+    setNote("");
+  };
+
+  const markPaid = () =>
+    run(
+      () => actions.recordPayment.mutateAsync({ method: paymentMethodValue(order.payment.method) }),
+      () => notify.success("Payment recorded", { description: `Order ${order.id}, ${formatCedi(order.total)}` }),
+      { title: "Couldn’t record the payment", retry: () => void markPaid() },
+    );
+
+  const saveDue = (value = due) =>
+    run(
+      () => actions.setDueDate.mutateAsync(value || null),
+      () =>
+        value
+          ? notify.success("Due date set", { description: `Order ${order.id}, due ${formatDay(`${value}T12:00:00Z`)}` })
+          : notify.success("Due date cleared", { description: `Order ${order.id}` }),
+      { title: "Couldn’t save the due date", retry: () => void saveDue(value) },
+    );
+
+  /* Paystack link for the customer, sent through WhatsApp; the tab opens first so the browser doesn't block it */
+  const sendPaymentLink = async () => {
+    const tab = window.open("", "_blank");
+    setProblem(null);
+    try {
+      const link = await actions.createPaymentLink.mutateAsync(order.customer.email || undefined);
+      setPayLink(link.authorizationUrl);
+      notify.success("Payment link created", {
+        description: "Send it from the WhatsApp tab.",
+        action: { label: "Copy link", onClick: () => void navigator.clipboard?.writeText(link.authorizationUrl).then(() => notify.success("Link copied")) },
+      });
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = link.whatsappUrl;
+      } else window.open(link.whatsappUrl, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      tab?.close();
+      setProblem(errorManager.message(err));
+      notify.error(err, { title: "Couldn’t create the payment link", retry: () => void sendPaymentLink() });
+    }
   };
 
   const quickNext = NEXT[order.status];
@@ -70,9 +149,11 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
         }
       />
 
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-        {message}
-      </p>
+      {problem && (
+        <p role="alert" className="mb-5 rounded-md bg-[#c8102e]/5 px-4 py-3 text-[16px] font-semibold text-[#c8102e]">
+          {problem}
+        </p>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -88,15 +169,19 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
               Items <span className="font-normal text-graphite">({order.lines.length})</span>
             </h2>
             <ul className="divide-y divide-line">
-              {order.lines.map((l) => (
-                <li key={l.productId + l.product} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 px-5 py-4 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]">
+              {order.lines.map((l, i) => (
+                <li key={`${i}-${l.productId}-${l.product}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 px-5 py-4 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]">
                   <div aria-hidden className="aspect-square rounded-md bg-paper p-1.5">
                     <ProductArt kind={l.art} color={l.color} />
                   </div>
                   <div className="min-w-0">
-                    <Link href={`/admin/products/${l.productId}`} className={`text-[16px] font-semibold hover:underline hover:underline-offset-4 ${focus}`}>
-                      {l.product}
-                    </Link>
+                    {l.productId ? (
+                      <Link href={`/admin/products/${l.productId}`} className={`text-[16px] font-semibold hover:underline hover:underline-offset-4 ${focus}`}>
+                        {l.product}
+                      </Link>
+                    ) : (
+                      <p className="text-[16px] font-semibold">{l.product}</p>
+                    )}
                     <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[15px]">
                       {l.options.map((o) => (
                         <div key={o.label} className="contents">
@@ -105,9 +190,20 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                         </div>
                       ))}
                     </dl>
+                    {l.files.length > 0 && (
+                      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
+                        {l.files.map((f) => (
+                          <li key={f.id}>
+                            <a href={f.url} target="_blank" rel="noopener noreferrer" className={`break-all ${textLink}`}>
+                              {f.filename}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                   <div className="col-start-2 text-[15px] sm:col-start-3 sm:text-right">
-                    <p className="text-[16px] font-semibold">{formatCedi(adminLineTotal(l))}</p>
+                    <p className="text-[16px] font-semibold">{formatCedi(l.lineTotal)}</p>
                     <p className="text-graphite">
                       {pluralise(l.quantity, l.unitLabel)} at {formatCedi(l.unitPrice)}
                     </p>
@@ -118,15 +214,27 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
             <dl className="flex flex-col gap-2 border-t border-line px-5 py-4 text-[16px]">
               <div className="flex justify-between">
                 <dt className="text-graphite">Subtotal</dt>
-                <dd>{formatCedi(adminSubtotal(order))}</dd>
+                <dd>{formatCedi(order.subtotal)}</dd>
               </div>
+              {order.rushFee > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-graphite">Rush</dt>
+                  <dd>{formatCedi(order.rushFee)}</dd>
+                </div>
+              )}
+              {order.discount > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-graphite">Discount{order.promoCode ? ` (${order.promoCode})` : ""}</dt>
+                  <dd>−{formatCedi(order.discount)}</dd>
+                </div>
+              )}
               <div className="flex justify-between">
                 <dt className="text-graphite">{order.fulfilment === "pickup" ? "Pickup" : "Delivery"}</dt>
                 <dd>{order.delivery ? formatCedi(order.delivery) : "Free"}</dd>
               </div>
               <div className="flex justify-between border-t border-line pt-2 text-[17px] font-bold">
                 <dt>Total</dt>
-                <dd>{formatCedi(adminTotal(order))}</dd>
+                <dd>{formatCedi(order.total)}</dd>
               </div>
             </dl>
           </section>
@@ -162,7 +270,7 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
             </h2>
             <div className="flex flex-col gap-4 px-5 py-5">
               {isOpen(order) && quickNext && (
-                <button type="button" onClick={() => updateStatus(quickNext, "")} className={`${primaryButton} w-full`}>
+                <button type="button" disabled={busy} onClick={() => updateStatus(quickNext, "")} className={`${primaryButton} w-full disabled:opacity-50`}>
                   Mark as {STATUS_LABELS[quickNext].toLowerCase()}
                 </button>
               )}
@@ -199,9 +307,32 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
                   onChange={(e) => setNote(e.target.value)}
                   className="rounded-md border border-line px-3 py-2.5 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 />
-                <button type="submit" className={ghostButton}>
+                <button type="submit" disabled={busy} className={`${ghostButton} disabled:opacity-50`}>
                   Save update
                 </button>
+              </form>
+              <form
+                className="flex flex-col gap-3 border-t border-line pt-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void saveDue();
+                }}
+              >
+                <label htmlFor={`${id}-due`} className="text-[15px] font-semibold">
+                  Due date <span className="font-normal text-graphite">(shown to the customer)</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id={`${id}-due`}
+                    type="date"
+                    value={due}
+                    onChange={(e) => setDue(e.target.value)}
+                    className="h-11 min-w-0 flex-1 rounded-md border border-line bg-white px-3 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                  />
+                  <button type="submit" disabled={busy || due === (order.dueOn ?? "")} className={`${ghostButton} px-4 py-2 text-[15px] disabled:opacity-50`}>
+                    Save
+                  </button>
+                </div>
               </form>
             </div>
           </section>
@@ -220,21 +351,24 @@ export default function OrderDetail({ order: initial }: AdminOrderDetailProps) {
               <dt className="text-graphite">Reference</dt>
               <dd className="break-all">{order.payment.reference ?? "None yet"}</dd>
               <dt className="text-graphite">Amount</dt>
-              <dd className="font-semibold">{formatCedi(adminTotal(order))}</dd>
+              <dd className="font-semibold">{formatCedi(order.total)}</dd>
             </dl>
             {unpaid && order.status !== "cancelled" && (
               <div className="flex flex-wrap gap-3 border-t border-line px-5 py-4">
-                <a
-                  href={waLink(order.customer.phone, `Hello ${order.customer.name.split(" ")[0]}, this is EMFARSIS about order ${order.id}. Your payment of ${formatCedi(adminTotal(order))} hasn't come through yet. Could you try again?`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${ghostButton} px-4 py-2 text-[15px]`}
-                >
-                  Send a reminder
-                </a>
-                <button type="button" onClick={markPaid} className={`${ghostButton} px-4 py-2 text-[15px]`}>
+                <button type="button" disabled={busy} onClick={sendPaymentLink} className={`${ghostButton} px-4 py-2 text-[15px] disabled:opacity-50`}>
+                  {actions.createPaymentLink.isPending ? "Creating link…" : "Send a payment link"}
+                </button>
+                <button type="button" disabled={busy} onClick={markPaid} className={`${ghostButton} px-4 py-2 text-[15px] disabled:opacity-50`}>
                   Record payment
                 </button>
+                {payLink && (
+                  <p className="w-full text-[14px] text-graphite">
+                    Link:{" "}
+                    <a href={payLink} target="_blank" rel="noopener noreferrer" className={`break-all ${textLink}`}>
+                      {payLink}
+                    </a>
+                  </p>
+                )}
               </div>
             )}
           </section>

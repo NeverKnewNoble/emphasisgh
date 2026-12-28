@@ -3,16 +3,38 @@
 import Link from "next/link";
 import EmptyFavourites from "@/components/empty-state/EmptyFavourites";
 import ProductArt from "@/components/products/ProductArt";
-import { useFavourites } from "@/hooks/useFavourites";
+import { useFavourites, useFavouriteActions } from "@/hooks/useFavourites";
 import { useSession } from "@/hooks/useSession";
+import { isApiError } from "@/services";
 import type { FavouriteCardProps } from "@/types/favourites";
-import { removeFavourite } from "@/utils/favourites";
 import { formatCedi, pluralise } from "@/utils/format";
+import { notify } from "@/utils/toast";
+import FavouritesSkeleton from "@/components/skeleton/account/FavouritesSkeleton";
 import FavouriteButton from "./FavouriteButton";
 
 const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
 
 function FavouriteCard({ item }: FavouriteCardProps) {
+  const { remove, toggle } = useFavouriteActions();
+
+  /* "Remove", with "Undo" on the toast to save it again */
+  const onRemove = async () => {
+    try {
+      await remove(item.id);
+    } catch (err) {
+      notify.error(err, {
+        title: "Couldn’t remove from favourites",
+        retry: isApiError(err) && err.retryable ? () => void onRemove() : undefined,
+      });
+      return;
+    }
+    notify.success("Removed from favourites", {
+      description: item.name,
+      undo: () =>
+        void toggle(item).catch((err: unknown) => notify.error(err, { title: "Couldn’t save it again", retry: () => void toggle(item) })),
+    });
+  };
+
   return (
     <li className="relative flex flex-col">
       <Link href={item.href} className={`group block rounded-md ${focus}`}>
@@ -33,7 +55,7 @@ function FavouriteCard({ item }: FavouriteCardProps) {
         </Link>
         <button
           type="button"
-          onClick={() => removeFavourite(item.id)}
+          onClick={() => void onRemove()}
           className={`rounded-sm text-[15px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
         >
           Remove
@@ -45,19 +67,11 @@ function FavouriteCard({ item }: FavouriteCardProps) {
 
 export default function FavouritesView() {
   const items = useFavourites();
-  const session = useSession();
+  const signedIn = !!useSession().user;
 
-  if (items === null) {
-    return (
-      <div aria-busy="true" aria-label="Loading your favourites" className="grid grid-cols-2 gap-5 md:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="aspect-square animate-pulse rounded-md bg-paper motion-reduce:animate-none" />
-        ))}
-      </div>
-    );
-  }
+  if (items === null) return <FavouritesSkeleton />;
 
-  if (items.length === 0) return <EmptyFavourites signedIn={!!session} />;
+  if (items.length === 0) return <EmptyFavourites signedIn={signedIn} />;
 
   return (
     <>
@@ -67,7 +81,7 @@ export default function FavouritesView() {
             Favourites <span className="text-graphite">({pluralise(items.length, "product")})</span>
           </h1>
           <p className="mt-2 text-[16px] text-graphite">
-            {session ? "Saved on this device." : "Saved on this device. Sign in to keep them when you switch phones or computers."}
+            {signedIn ? "Saved to your account." : "Saved on this device. Sign in to keep them when you switch phones or computers."}
           </p>
         </div>
         <Link href="/shop" className={`rounded-sm text-[16px] font-semibold text-cyan-ink underline-offset-4 hover:underline ${focus}`}>

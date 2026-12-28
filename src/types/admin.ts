@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import type { ArtKind } from "./art";
+import type { HeroImageSlide, HeroSlide, SocialLink } from "./home";
 import type { OptionChoice, OptionDisplay, QuantityTier } from "./product";
-import type { PhotoFit } from "./site";
+import type { ContactSettings, PhotoFit, PromoDeal, PromoPage, ReadyItem, ReadySize, TrainingSession } from "./site";
 
 /* ---------- Staff session and shell ---------- */
 
@@ -22,6 +23,15 @@ export interface AdminNavLink {
 export interface AdminShellProps {
   links: AdminNavLink[];
   children: ReactNode;
+}
+
+export interface CurrentAdminNavLinksProps {
+  links: AdminNavLink[];
+  onNavigate: () => void;
+}
+
+export interface AdminNavLinksProps extends CurrentAdminNavLinksProps {
+  pathname: string;
 }
 
 export interface AdminPageHeaderProps {
@@ -67,19 +77,19 @@ export interface AdminOrder {
   delivery: number;
   fulfilment: "pickup" | "delivery";
   address?: string;
-  payment: { status: PaymentStatus; method: "Mobile money" | "Card"; reference?: string };
+  payment: { status: PaymentStatus; method: "Mobile money" | "Card" | "Cash"; reference?: string };
   status: AdminOrderStatus;
   history: AdminOrderEvent[];
   /* note the customer left at checkout */
   customerNote?: string;
 }
 
-export interface AdminOrdersViewProps {
-  orders: AdminOrder[];
-}
+/* GET /api/admin/orders[/number] row: AdminOrder plus line totals, money, due date and payments */
+export type AdminOrderView = import("@/types/api/orders").AdminOrderDto;
 
 export interface AdminOrderDetailProps {
-  order: AdminOrder;
+  /* order number, e.g. "EMF-24201" (the [id] route segment) */
+  number: string;
 }
 
 export interface StatusBadgeProps {
@@ -120,17 +130,35 @@ export interface AdminProduct {
   updated: string;
 }
 
-export interface AdminProductsViewProps {
-  products: AdminProduct[];
-  categories: AdminCategoryOption[];
+export interface ProductEditorProps {
+  /* product code (the [id] route segment); leave out when adding a new product */
+  code?: string;
 }
 
-export interface ProductEditorProps {
+/* The product form once its data has loaded */
+export interface ProductFormProps {
   /* undefined when adding a new product */
-  product?: AdminProduct;
+  product?: import("@/types/api/admin-catalog").AdminProductDetail;
   categories: AdminCategoryOption[];
-  variations: VariationSet[];
+  variations: import("@/types/api/admin-catalog").AdminVariationSet[];
+  /* just created: show the "added" note */
+  added?: boolean;
 }
+
+/* A product photo in the editor: saved already (url only), or chosen here and fitted (file kept so it can be refitted) */
+export interface EditorPhoto {
+  key: string;
+  /* fitted preview (data URL) or the saved picture's address */
+  url: string;
+  name: string;
+  /* the original file, for photos chosen in this visit */
+  file?: File;
+  /* set once the fitted picture has been uploaded */
+  uploadId?: string;
+}
+
+/* Products list bulk actions bar */
+export type ProductBulkAction = "publish" | "unpublish" | "delete";
 
 export type AdminProductPageParams = PageProps<"/admin/products/[id]">["params"];
 
@@ -166,18 +194,17 @@ export interface AdminCategoryOption {
   groups: string[];
 }
 
-export interface AdminCategoriesViewProps {
-  categories: AdminCategory[];
-}
-
 export interface CategoryRowProps {
   category: AdminCategory;
   index: number;
   total: number;
   others: Pick<AdminCategory, "slug" | "name">[];
   onMove: (from: number, to: number) => void;
-  onChange: (category: AdminCategory) => void;
-  onRemove: (slug: string) => void;
+  /* saves the edit form; throws an ApiError the form shows. toastId: the form's save toast, for the result */
+  onSave: (category: AdminCategory, toastId: string) => Promise<void>;
+  onToggle: (visible: boolean) => void;
+  /* moveProductsTo: slug of the category that takes its products */
+  onRemove: (slug: string, moveProductsTo?: string) => Promise<void>;
 }
 
 /* The one form for adding and editing a category, sections included */
@@ -186,7 +213,9 @@ export interface CategoryFormProps {
   category?: AdminCategory;
   /* the other categories, so two can't share a name or web address */
   others: Pick<AdminCategory, "slug" | "name">[];
-  onSave: (category: AdminCategory) => void;
+  /* throws an ApiError when the server refuses; the form shows it. Show the success on toastId
+     (it replaces the form's "Uploading picture…" toast). */
+  onSave: (category: AdminCategory, toastId: string) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -213,23 +242,23 @@ export interface VariationSet {
   categories: string[];
 }
 
-export interface AdminVariationsViewProps {
-  variations: VariationSet[];
-}
-
 export interface VariationCardProps {
   variation: VariationSet;
-  onChange: (variation: VariationSet) => void;
-  onRemove: (id: string) => void;
+  /* not saved yet: Save creates it, Delete only drops the draft */
+  isDraft?: boolean;
+  /* throws an ApiError the card shows */
+  onSave: (variation: VariationSet) => Promise<void>;
+  onRemove: (id: string) => Promise<void>;
 }
 
-/* ---------- Dashboard ---------- */
+/* ---------- Loading and errors (admin pages that read the API in the browser) ---------- */
 
-export interface AdminDashboardProps {
-  orders: AdminOrder[];
-  productCount: number;
-  draftCount: number;
-  categoryCount: number;
+export interface AdminLoadErrorProps {
+  /* a query's error: always an ApiError at run time (the services throw errorManager.handle) */
+  error: Error;
+  onRetry?: () => void;
+  /* shown instead when the record doesn't exist (404) */
+  missing?: { back: { href: string; label: string }; noun: string };
 }
 
 export interface AdminSwitchProps {
@@ -252,6 +281,9 @@ export interface ImagePickerProps {
   defaultFit?: PhotoFit;
   /* shown in the frame before a picture is chosen */
   placeholder?: ReactNode;
+  /* upload kind the form uses when it is saved. The picker itself never uploads: a newly chosen
+     or re-fitted picture is a data: URL until the form's save sends it (usePendingPictures). */
+  kind?: import("@/types/api/uploads").UploadKind;
 }
 
 /* ---------- Storefront content editors ---------- */
@@ -263,8 +295,184 @@ export interface SaveBarProps {
   onDiscard: () => void;
   /* go back to the content the site launched with */
   onReset?: () => void;
+  /* while set (e.g. "Uploading picture… 40%"), the save button shows it and can't be pressed */
+  busy?: string | null;
 }
 
 export interface EditorProps<T> {
   initial: T;
+}
+
+export interface AdminIconProps {
+  icon: AdminIcon;
+}
+
+export interface AdminPanelLayoutProps {
+  children: ReactNode;
+}
+
+/* ---------- Orders, products and variations pages ---------- */
+
+export type PaymentFilter = "all" | "paid" | "unpaid" | "refunded";
+
+export interface ProductDeleteButtonProps {
+  product: AdminProduct;
+  onDelete: (id: string) => void;
+}
+
+export interface ChoicePreviewProps {
+  choice: OptionChoice;
+  display: OptionDisplay;
+}
+
+/* ---------- Settings page ---------- */
+
+export interface Draft {
+  contact: ContactSettings;
+  socials: SocialLink[];
+}
+
+/* ---------- Item lists and item pages (courses, promotions, slides, products for sale) ---------- */
+
+/* The parts of the site content that are lists of items, each with an id */
+export type ListKey = "training" | "promos" | "heroSlides" | "readyItems";
+
+export interface ItemPageProps {
+  back: { href: string; label: string };
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  dirty: boolean;
+  message: string | null;
+  onSubmit: (e: FormEvent) => void;
+  onDiscard: () => void;
+  /* leave out for new items and items that can't be deleted */
+  onDelete?: () => void;
+  noun: string;
+  /* passed to the save bar: what the save is doing while it can't be pressed */
+  busy?: string | null;
+  children: ReactNode;
+}
+
+export interface AddedNoteProps {
+  show?: boolean;
+  noun: string;
+}
+
+/* a read that failed, shown inline in place of the list or form */
+export interface QueryErrorNoteProps {
+  error: unknown;
+}
+
+/* What one tile shows */
+export interface TileContent {
+  /* picture area: a photo, drawing or coloured panel */
+  media: ReactNode;
+  title: string;
+  /* short lines under the title, e.g. price and dates */
+  lines?: ReactNode[];
+  /* tag over the picture, e.g. "Sold out" or "30% off" */
+  badge?: { label: string; tone: "ink" | "orange" | "cyan" };
+  /* faded when hidden from the site */
+  dimmed?: boolean;
+}
+
+export interface TileGridProps<T> {
+  items: T[];
+  getKey: (item: T) => string;
+  /* page that opens when the tile is selected; leave undefined for tiles with no details */
+  href: (item: T) => string | undefined;
+  render: (item: T, index: number) => TileContent;
+  /* on/off switch on each tile, saved straight away */
+  toggle?: { label: string; checked: (item: T) => boolean; onChange: (item: T, on: boolean) => void };
+  /* leave out for lists that can't be reordered (training) */
+  onMove?: (from: number, to: number) => void;
+  onDelete?: (item: T) => void;
+  canDelete?: (item: T) => boolean;
+  /* dashed "add" tiles at the end of the grid */
+  addTiles: { label: string; href: string }[];
+  /* name for one item in labels, e.g. "course" */
+  noun: string;
+  /* picture shape, e.g. "4 / 3" or "1 / 1" */
+  mediaRatio?: string;
+}
+
+export interface DeleteControlProps {
+  name: string;
+  onDelete: () => void;
+}
+
+export interface TileFallbackProps {
+  label: string;
+  tone?: "cyan" | "ink" | "orange";
+}
+
+export interface AddButtonProps {
+  href: string;
+  label: string;
+  variant?: "primary" | "secondary";
+}
+
+/* Products for sale */
+export interface FormProps {
+  initial: ReadyItem;
+  isNew: boolean;
+  /* every product, so web addresses stay unique and saving updates the list */
+  all: ReadyItem[];
+}
+
+export interface ReadyItemEditorProps {
+  itemId?: string;
+  added?: boolean;
+}
+
+export interface PhotoStripProps {
+  item: ReadyItem;
+  onChange: (images: string[]) => void;
+}
+
+export interface SizeListProps {
+  item: ReadyItem;
+  onChange: (sizes: ReadySize[]) => void;
+}
+
+/* Promotions */
+export interface DealFormProps {
+  initial: PromoDeal;
+  isNew: boolean;
+}
+
+export interface DealEditorProps {
+  dealId?: string;
+  added?: boolean;
+}
+
+export interface SalePageSettingsProps {
+  initial: PromoPage;
+}
+
+/* Training courses */
+export interface CourseFormProps {
+  initial: TrainingSession;
+  isNew: boolean;
+}
+
+export interface TrainingItemEditorProps {
+  courseId?: string;
+  added?: boolean;
+}
+
+/* Home page slides */
+export type Editable = HeroImageSlide;
+export type SlidePatch = Partial<Omit<HeroImageSlide, "kind">>;
+
+export interface SlideFormProps {
+  initial: Editable;
+  isNew: boolean;
+  all: HeroSlide[];
+}
+
+export interface SlideEditorProps {
+  slideId?: string;
+  added?: boolean;
 }

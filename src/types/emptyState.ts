@@ -43,3 +43,12 @@ export interface AdminEmptyProps {
   /* optional primary action, e.g. opening the "add" form */
   onAdd?: () => void;
 }
+
+/* An admin item page opened for an item that no longer exists */
+export interface ItemNotFoundProps {
+  back: { href: string; label: string };
+  /* the heading, e.g. "This deal wasn't found" */
+  title: string;
+  /* the link back to the list; defaults to back.label */
+  linkLabel?: string;
+}

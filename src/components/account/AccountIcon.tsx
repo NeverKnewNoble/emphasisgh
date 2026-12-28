@@ -1,9 +1,9 @@
-import type { AccountLinkIcon } from "@/types/account";
+import type { AccountIconProps } from "@/types/account";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
 /* Icons for the account links, shared by the navbar menu and the account side nav */
-export function AccountIcon({ icon }: { icon: AccountLinkIcon }) {
+export function AccountIcon({ icon }: AccountIconProps) {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" {...stroke} aria-hidden>
       {icon === "profile" && (

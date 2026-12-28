@@ -1,93 +1,28 @@
-import type { AdminCategory, AdminCategoryOption, AdminProduct, VariationSet } from "@/types/admin";
-import type { OptionGroup } from "@/types/product";
-import { allProductParams, getProduct } from "./product";
-import { ADMIN_DRAFT_IDS, ADMIN_ORDERS, CATEGORIES } from "./sampleData";
+import type { AdminCategoryOption, EditorPhoto, VariationSet } from "@/types/admin";
+import type { AdminCategoryDetail, AdminProductDetail, ProductInput } from "@/types/services";
 
-/* Server-side builders that shape the storefront catalogue into admin records.
-   TODO: read these from the database once the admin saves real data. */
+/* Client-safe helpers for the admin product pages (data comes from /api/admin through src/queries/admin.ts). */
 
-const signature = (g: OptionGroup) => `${g.label}|${g.display}|${g.required ? "required" : ""}|${g.choices.map((c) => c.label).join(",")}`;
-
-function buildVariations() {
-  const sets = new Map<string, VariationSet>();
-  const idsBySignature = new Map<string, string>();
-  const usedIds = new Set<string>();
-
-  for (const { category, item } of allProductParams()) {
-    const product = getProduct(category, item);
-    if (!product) continue;
-    for (const g of product.options) {
-      const sig = signature(g);
-      let id = idsBySignature.get(sig);
-      if (!id) {
-        id = g.id;
-        for (let n = 2; usedIds.has(id); n++) id = `${g.id}-${n}`;
-        usedIds.add(id);
-        idsBySignature.set(sig, id);
-        sets.set(id, { id, name: g.label, display: g.display, required: g.required, choices: g.choices, productCount: 0, categories: [] });
-      }
-      const set = sets.get(id)!;
-      set.productCount++;
-      if (!set.categories.includes(product.categoryName)) set.categories.push(product.categoryName);
-    }
-  }
-  return { sets: [...sets.values()], idsBySignature };
+/* "data:image/jpeg;base64,…" (what fitImage returns) → a File ready for useUpload */
+export function dataUrlToFile(dataUrl: string, name: string) {
+  const [head, body = ""] = dataUrl.split(",");
+  const type = /data:([^;]+)/.exec(head)?.[1] ?? "image/jpeg";
+  const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+  const base = name.replace(/\.[^.]+$/, "") || "photo";
+  return new File([bytes], `${base}.${type === "image/png" ? "png" : "jpg"}`, { type });
 }
 
-let cache: { products: AdminProduct[]; variations: VariationSet[] } | undefined;
+/* the admin categories list as the product editor's category and section selects */
+export const toCategoryOptions = (list: AdminCategoryDetail[]): AdminCategoryOption[] =>
+  list.map((c) => ({ slug: c.slug, name: c.name, groups: c.groups.map((g) => g.name) }));
 
-function build() {
-  if (cache) return cache;
-  const { sets, idsBySignature } = buildVariations();
-  const products = allProductParams().flatMap(({ category, item }, i) => {
-    const p = getProduct(category, item);
-    if (!p) return [];
-    const product: AdminProduct = {
-      id: p.id,
-      name: p.name,
-      slug: p.slug,
-      categorySlug: p.categorySlug,
-      categoryName: p.categoryName,
-      groupName: p.groupName,
-      art: p.art,
-      color: p.color,
-      description: p.summary,
-      price: p.unitPrice,
-      unitLabel: p.unitLabel,
-      tiers: p.tiers,
-      variationIds: p.options.map((g) => idsBySignature.get(signature(g))!),
-      status: ADMIN_DRAFT_IDS.includes(p.id) ? "draft" : "published",
-      // sample "last edited" dates spread over the past few weeks
-      updated: `2026-${i % 3 === 0 ? "11" : "12"}-${String(((i * 7) % 5) + 1).padStart(2, "0")}`,
-    };
-    return [product];
-  });
-  cache = { products, variations: sets };
-  return cache;
-}
+/* variations a product can use: sets still without choices are left out */
+export const usableVariations = (list: VariationSet[]) => list.filter((v) => v.choices.length > 0);
 
-export const adminProducts = () => build().products;
-export const getAdminProduct = (id: string) => build().products.find((p) => p.id === id);
-export const variationSets = () => build().variations;
+/* saved photos as editor photos */
+export const toEditorPhotos = (product?: AdminProductDetail): EditorPhoto[] =>
+  (product?.photos ?? []).map((p, i) => ({ key: `saved-${i}-${p.url}`, url: p.url, name: p.alt || `Photo ${i + 1}` }));
 
-export const adminCategories = (): AdminCategory[] =>
-  CATEGORIES.map((c) => ({
-    slug: c.slug,
-    name: c.name,
-    intro: c.intro,
-    art: c.highlights[0].art,
-    color: c.highlights[0].color,
-    tone: c.highlights[0].tone,
-    visible: true,
-    groups: c.groups.map((g) => ({
-      slug: g.slug,
-      name: g.name,
-      productCount: build().products.filter((p) => p.categorySlug === c.slug && p.groupName === g.name).length,
-    })),
-  }));
-
-export const categoryOptions = (): AdminCategoryOption[] =>
-  CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, groups: c.groups.map((g) => g.name) }));
-
-export const adminOrders = () => ADMIN_ORDERS;
-export const getAdminOrder = (id: string) => ADMIN_ORDERS.find((o) => o.id === id);
+/* editor photos as the API's picture list: an upload id for new ones, the address for saved ones */
+export const toPhotoInput = (photos: EditorPhoto[]): ProductInput["photos"] =>
+  photos.map((p) => (p.uploadId ? { uploadId: p.uploadId, alt: p.name } : { url: p.url, alt: p.name }));

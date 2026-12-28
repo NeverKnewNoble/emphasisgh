@@ -1,23 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCollectionWrites } from "@/hooks/useAdminContent";
+import { trainingCollection } from "@/queries/admin";
+import { adminTrainingService } from "@/services";
 import type { TrainingSession } from "@/types/site";
-import { move } from "@/utils/adminUi";
+import { toCourseInput } from "@/utils/adminContent";
+import { addBack } from "@/utils/adminRestore";
 import { formatCedi, pluralise } from "@/utils/format";
+import { notify } from "@/utils/toast";
 import { textLink } from "@/utils/ui";
 import { AddButton, TileFallback, TileGrid } from "../collection/AdminTiles";
-import { saveList, useSiteList } from "../collection/ItemPage";
+import { QueryErrorNote } from "../collection/ItemPage";
 import PageHeader from "../PageHeader";
-import { EditorSkeleton } from "../SaveBar";
+import TileGridSkeleton from "@/components/skeleton/admin/TileGridSkeleton";
 
 /* The admin Training page: one tile per course; selecting a tile opens the course */
 export default function TrainingList() {
-  const courses = useSiteList("training");
-  const [message, setMessage] = useState<string | null>(null);
-  if (!courses) return <EditorSkeleton />;
+  const { data: courses, error } = useQuery(trainingCollection.list());
+  const writes = useCollectionWrites(trainingCollection.keys, adminTrainingService);
+  if (error && !courses) return <QueryErrorNote error={error} />;
+  if (!courses) return <TileGridSkeleton label="Loading courses" mediaRatio="16 / 7" />;
 
-  const save = (next: TrainingSession[], note: string) => setMessage(saveList("training", next) ?? note);
+  /* each write says in a toast once it is saved, or why it wasn't; the switch and delete offer Undo */
+  const setOpen = (c: TrainingSession, on: boolean) =>
+    writes.toggle.mutate(
+      { id: c.id, patch: { open: on } },
+      {
+        onSuccess: () => notify.success(on ? "Taking applications" : "Applications closed", { description: c.title, undo: () => setOpen(c, !on) }),
+        onError: (err) => notify.error(err, { title: `Couldn’t ${on ? "open" : "close"} applications`, retry: () => setOpen(c, on) }),
+      },
+    );
+  /* Undo adds the course again (courses have no order to put it back in) */
+  const restore = (c: TrainingSession) =>
+    addBack({ writes: { create: writes.create }, input: toCourseInput(c), index: -1, current: () => undefined }).then(
+      () => notify.success("Course restored", { description: c.title }),
+      (err) => notify.error(err, { title: "Couldn’t restore the course" }),
+    );
+  const remove = (c: TrainingSession) =>
+    writes.remove.mutate(c.id, {
+      onSuccess: () => notify.success("Course deleted", { description: c.title, undo: () => void restore(c) }),
+      onError: (err) => notify.error(err, { title: `Couldn’t delete ${c.title}`, retry: () => remove(c) }),
+    });
   const open = courses.filter((c) => c.open).length;
 
   return (
@@ -34,9 +59,6 @@ export default function TrainingList() {
           </>
         }
       />
-      <p role="status" className="mb-4 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-        {message}
-      </p>
       <p className="mb-4 text-[15px] text-graphite">
         {pluralise(courses.length, "course")}, {open} taking applications.
       </p>
@@ -63,14 +85,10 @@ export default function TrainingList() {
         toggle={{
           label: "Taking applications",
           checked: (c) => c.open,
-          onChange: (c, on) =>
-            save(
-              courses.map((x) => (x.id === c.id ? { ...x, open: on } : x)),
-              `${c.title} is ${on ? "taking applications" : "closed"}.`,
-            ),
+          onChange: setOpen,
         }}
-        onMove={(from, to) => save(move(courses, from, to), "Order saved.")}
-        onDelete={(c) => save(courses.filter((x) => x.id !== c.id), `${c.title} deleted.`)}
+        /* the API has no reorder for courses yet (no PUT /api/admin/training/order), so the move arrows are left out */
+        onDelete={remove}
         addTiles={[{ label: "Add a course", href: "/admin/training/new" }]}
       />
     </>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useState } from "react";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
@@ -8,11 +7,11 @@ import ProductArt from "@/components/products/ProductArt";
 import DesignUpload from "./DesignUpload";
 import { MaterialSample, ShapeIcon, StickerPreview } from "./StickerVisuals";
 import type { CartLine } from "@/types/cart";
-import type { OptionChoice, OptionFieldProps, PickedFile, ProductConfiguratorProps, Selection } from "@/types/product";
+import type { OptionFieldProps, PickedFile, PresetFromUrlProps, ProductConfiguratorProps, Selection } from "@/types/product";
+import { useAddToCart } from "@/hooks/useAddToCart";
 import { setBuyNow } from "@/utils/buyNow";
-import { addToCart } from "@/utils/cart";
 import { formatCedi, pluralise } from "@/utils/format";
-import { basePrice, choiceLabel, defaultSelection, missingOptions, priceEach, selectedColour, tierFor } from "@/utils/pricing";
+import { basePrice, choiceLabel, defaultSelection, extraText, missingOptions, priceEach, selectedColour, tierFor } from "@/utils/pricing";
 
 /* Gallery views of the one product drawing: on different backgrounds and a close-up */
 const VIEWS = [
@@ -30,13 +29,6 @@ const box = `relative cursor-pointer rounded-md border border-line bg-white tran
 
 /* Sticker items whose shape is fixed rather than chosen */
 const FIXED_SHAPES: Record<string, string> = { "die-cut": "die-cut", "round-stickers": "circle" };
-
-/* What a choice adds to the price, e.g. "+GH₵ 20" or "+60%" */
-function extraText(c: OptionChoice) {
-  if (c.priceDelta) return `+${formatCedi(c.priceDelta)}`;
-  if (c.priceFactor && c.priceFactor > 1) return `+${Math.round((c.priceFactor - 1) * 100)}%`;
-  return null;
-}
 
 function RecommendedTag() {
   return (
@@ -221,7 +213,7 @@ function OptionField({ group, value, onChange, selection }: OptionFieldProps) {
 
 /* Applies choices named in the URL once, e.g. ?type=foil opens business cards with Gold foil selected.
    It reads the URL in its own Suspense boundary so the rest of the page still prerenders. */
-function PresetFromUrl({ product, onPreset }: { product: ProductConfiguratorProps["product"]; onPreset: (s: Selection) => void }) {
+function PresetFromUrl({ product, onPreset }: PresetFromUrlProps) {
   const params = useSearchParams();
   useEffect(() => {
     const preset: Selection = {};
@@ -243,9 +235,10 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const [quantity, setQuantity] = useState(minQty);
   const [customQty, setCustomQty] = useState(false);
   const [guide, setGuide] = useState(false);
-  const [added, setAdded] = useState<string | null>(null);
   const [files, setFiles] = useState<PickedFile[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
   const router = useRouter();
+  const cart = useAddToCart();
   const isSticker = product.categorySlug === "stickers";
 
   const qty = Math.max(minQty, Number.isFinite(quantity) ? Math.floor(quantity) : minQty);
@@ -270,21 +263,29 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
 
   const choose = (groupId: string, choiceId: string) => {
     setSelection((s) => ({ ...s, [groupId]: choiceId }));
-    setAdded(null);
     /* show the sticker change straight away */
     if (preview && ["shape", "size", "material"].includes(groupId)) setView(0);
   };
 
   /* both buttons submit the form: "Buy now" goes straight to checkout with this item alone,
      "Add to cart" keeps the shopper on the page to add more */
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const buyNow = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "buy";
+    setProblem(null);
     /* the browser stops the form while a required dropdown is empty; this covers browsers that don't */
     const missing = missingOptions(product, selection);
     if (missing.length > 0) {
-      setAdded(null);
       document.querySelector<HTMLSelectElement>(`select[name="option-${missing[0].id}"]`)?.reportValidity();
+      return;
+    }
+    /* design files go on the line by their upload id, so they must have finished uploading */
+    if (files.some((f) => f.uploadError)) {
+      setProblem("A design file didn't upload. Try it again or remove it.");
+      return;
+    }
+    if (files.some((f) => !f.uploadId)) {
+      setProblem("Your design files are still uploading. Please wait a moment.");
       return;
     }
     const options = product.options.map((g) => {
@@ -305,14 +306,17 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
       unitLabel: product.unitLabel,
       minQuantity: minQty,
       files: files.map(({ file }) => ({ name: file.name, type: file.type, size: file.size })),
+      kind: "product",
+      selection,
+      fileIds: files.flatMap((f) => (f.uploadId ? [f.uploadId] : [])),
     };
     if (buyNow) {
       setBuyNow(line);
       router.push("/checkout?buy=now");
       return;
     }
-    addToCart(line);
-    setAdded(`Added ${pluralise(qty, product.unitLabel)} to your cart.`);
+    /* the toast says "Added to cart" (with "View cart") or why it couldn't be added */
+    await cart.add(line);
   };
 
   return (
@@ -466,7 +470,6 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
                 id={`${id}-qty-pick`}
                 value={customQty || !product.tiers.some((t) => t.qty === qty) ? "custom" : String(qty)}
                 onChange={(e) => {
-                  setAdded(null);
                   if (e.target.value === "custom") {
                     setCustomQty(true);
                     return;
@@ -502,7 +505,6 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
                   value={quantity}
                   onChange={(e) => {
                     setQuantity(e.target.valueAsNumber);
-                    setAdded(null);
                   }}
                   className="mt-2 h-12 w-40 rounded-md border border-line px-4 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 />
@@ -541,7 +543,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             files={files}
             onChange={(f) => {
               setFiles(f);
-              setAdded(null);
+              setProblem(null);
             }}
             title={isSticker ? "Upload what goes on your stickers" : "Upload your design (optional)"}
             hint={
@@ -586,6 +588,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             <button
               type="submit"
               value="cart"
+              disabled={cart.isAdding}
               className="flex h-13 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white text-[17px] font-semibold text-ink transition-[background-color,color,translate] hover:-translate-y-0.5 hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
             >
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -596,16 +599,11 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             </button>
           </div>
           <p className="mt-3 text-center text-[15px] text-graphite">Buy just this item now, or add it to your cart and keep shopping.</p>
-          <p role="status" className="text-[15px] empty:hidden">
-            {added && (
-              <span className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-cyan/10 px-4 py-3">
-                <span className="font-semibold">{added}</span>
-                <Link href="/account/cart" className="font-semibold text-cyan-ink underline underline-offset-4">
-                  View cart
-                </Link>
-              </span>
-            )}
-          </p>
+          {problem && (
+            <p role="alert" className="mt-4 text-[15px] font-semibold text-[#c8102e]">
+              {problem}
+            </p>
+          )}
         </div>
       </form>
     </div>

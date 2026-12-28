@@ -22,6 +22,35 @@ body {
   font-family: var(--font-sharp-sans), system-ui, sans-serif;
 }
 
+/* Tailwind v4 leaves buttons with the arrow cursor. Everything you can click gets the hand,
+   and anything switched off gets "not allowed". In the base layer, so a cursor-* class still wins. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  input[type="color"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  label:has(> input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+}
+
 /* Hero shirt: the logo goes down like a screen print, top to bottom, when it first shows */
 @keyframes print-in {
   from {
@@ -75,18 +104,6 @@ body {
   from {
     transform: scale(1.06);
   }
-}
-.hero-slide[data-active="true"] .hero-copy > * {
-  animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.hero-slide[data-active="true"] .hero-copy > :nth-child(2) {
-  animation-delay: 0.08s;
-}
-.hero-slide[data-active="true"] .hero-copy > :nth-child(3) {
-  animation-delay: 0.16s;
-}
-.hero-slide[data-active="true"] .hero-copy > :nth-child(4) {
-  animation-delay: 0.24s;
 }
 .hero-slide[data-active="true"] .hero-art {
   animation: settle-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -143,16 +160,66 @@ body {
     animation: none;
     transform: scaleX(0);
   }
-  .hero-slide[data-active="true"] .hero-copy > *,
-  .hero-slide[data-active="true"] .hero-art,
-  .reveal,
-  .animate-nudge,
-  .animate-pop-in {
-    animation: none;
-  }
-  .lift,
+    .lift,
   .lift:hover {
     transition: none;
     translate: none;
   }
 }
+
+/* Toasts (components/providers/Toaster.tsx). Success: green with white text. Error: red with
+   white text. Info, warning and loading stay white with a coloured strip on the left. */
+[data-sonner-toast] {
+  --toast-bg: #ffffff;
+  --toast-text: var(--color-ink);
+  --toast-soft: rgb(17 17 17 / 0.65);
+  --toast-border: var(--color-line);
+  --toast-strip: rgb(17 17 17 / 0.15);
+  --toast-icon: var(--color-ink);
+  --toast-button-bg: var(--color-ink);
+  --toast-button-text: #ffffff;
+  --toast-button-hover: var(--color-ink-soft);
+  --toast-close: rgb(17 17 17 / 0.45);
+  --toast-close-hover: var(--color-paper);
+  --toast-focus: var(--color-cyan);
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  border-color: var(--toast-border);
+}
+[data-sonner-toast]::before { background: var(--toast-strip); }
+[data-sonner-toast] [data-description] { color: var(--toast-soft); }
+[data-sonner-toast] [data-icon] { color: var(--toast-icon); }
+[data-sonner-toast] [data-button] {
+  background: var(--toast-button-bg);
+  color: var(--toast-button-text);
+  outline-color: var(--toast-focus);
+}
+[data-sonner-toast] [data-button]:hover { background: var(--toast-button-hover); }
+[data-sonner-toast] [data-close-button] { color: var(--toast-close); outline-color: var(--toast-focus); }
+[data-sonner-toast] [data-close-button]:hover { background: var(--toast-close-hover); color: var(--toast-text); }
+
+[data-sonner-toast][data-type="success"],
+[data-sonner-toast][data-type="error"] {
+  --toast-text: #ffffff;
+  --toast-soft: rgb(255 255 255 / 0.88);
+  --toast-border: transparent;
+  --toast-strip: transparent;
+  --toast-icon: #ffffff;
+  --toast-button-bg: #ffffff;
+  --toast-close: rgb(255 255 255 / 0.8);
+  --toast-close-hover: rgb(255 255 255 / 0.18);
+  --toast-focus: #ffffff;
+}
+[data-sonner-toast][data-type="success"] {
+  --toast-bg: #15803d;
+  --toast-button-text: #15803d;
+  --toast-button-hover: #ecfdf3;
+}
+[data-sonner-toast][data-type="error"] {
+  --toast-bg: #c62828;
+  --toast-button-text: #c62828;
+  --toast-button-hover: #fdecec;
+}
+[data-sonner-toast][data-type="warning"] { --toast-strip: var(--color-orange); --toast-icon: var(--color-orange); }
+[data-sonner-toast][data-type="info"],
+[data-sonner-toast][data-type="loading"] { --toast-strip: var(--color-cyan); --toast-icon: var(--color-cyan-ink); }
