@@ -23,3 +23,15 @@ export interface FavouriteButtonProps {
 export interface FavouriteCardProps {
   item: FavouriteItem;
 }
+
+export interface HeartProps {
+  filled: boolean;
+  size?: number;
+}
+
+/* useFavouriteActions(): the account's favourites when signed in, this device's otherwise */
+export interface UseFavouriteActionsResult {
+  /* resolves true when the item is now saved, false when it was removed; throws an ApiError when the server refuses */
+  toggle: (item: FavouriteItem) => Promise<boolean>;
+  remove: (id: string) => Promise<void>;
+}

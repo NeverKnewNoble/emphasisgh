@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import EmptyDeals from "@/components/empty-state/EmptyDeals";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { formatDate } from "@/utils/format";
-import { focus } from "@/utils/ui";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import { DEALS_PHOTO } from "@/utils/sampleData";
 import DealCard from "./DealCard";
@@ -16,7 +15,7 @@ export default function SaleView() {
   return (
     <>
       <div className="relative isolate overflow-hidden bg-ink text-white">
-        <HeaderPhoto photo={DEALS_PHOTO} />
+        <HeaderPhoto photo={promoPage.image ? { src: promoPage.image } : DEALS_PHOTO} />
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
           {promoPage.endsOn && (
             <p className="inline-flex rounded-full bg-orange px-3.5 py-1.5 text-[15px] font-bold text-white">Ends {formatDate(promoPage.endsOn)}</p>
@@ -38,13 +37,7 @@ export default function SaleView() {
             ))}
           </ul>
         ) : (
-          <div className="mx-auto max-w-md py-10 text-center">
-            <h2 className="font-display text-[23px] font-bold">No deals right now</h2>
-            <p className="mt-2 text-[17px] text-graphite">Check back soon, or browse everything we print.</p>
-            <Link href="/shop" className={`mt-6 inline-flex rounded-full bg-ink px-7 py-3.5 text-[16px] font-semibold text-white ${focus}`}>
-              Shop all products
-            </Link>
-          </div>
+          <EmptyDeals />
         )}
       </div>
     </>

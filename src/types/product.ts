@@ -143,6 +143,10 @@ export interface PickedFile {
   id: string;
   file: File;
   url: string;
+  /* set once the file has finished uploading (uploads row id, sent as the cart line's fileIds) */
+  uploadId?: string;
+  /* set when the upload failed */
+  uploadError?: string;
 }
 
 export interface DesignUploadProps {
@@ -150,6 +154,13 @@ export interface DesignUploadProps {
   onChange: (files: PickedFile[]) => void;
   title: string;
   hint: string;
+}
+
+/* one picked file in DesignUpload: uploads itself and reports the result */
+export interface DesignFileTileProps {
+  file: PickedFile;
+  onUploaded: (pickedId: string, result: { uploadId?: string; uploadError?: string }) => void;
+  onRemove: (pickedId: string) => void;
 }
 
 export interface ShapeIconProps {
@@ -165,4 +176,16 @@ export interface StickerPreviewProps {
   /* the chosen size's label, e.g. "7.5cm": the width shown on the picture */
   size: string;
   material: string;
+}
+
+/* Material looks: surface fill, edge and how strongly the sheen shows */
+export type Look = { fill: string; stroke: string; dash?: string; sheen: number };
+
+export interface GradientsProps {
+  uid: string;
+}
+
+export interface PresetFromUrlProps {
+  product: ProductConfiguratorProps["product"];
+  onPreset: (s: Selection) => void;
 }

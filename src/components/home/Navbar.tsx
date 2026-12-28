@@ -1,30 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import AccountMenu from "@/components/account/AccountMenu";
 import CartButton from "@/components/cart/CartButton";
-import type { CategoryMenuItem, SearchFormProps } from "@/types/navigation";
-import { ACCOUNT_LINKS, CATEGORIES, CATEGORY_PHOTOS, NAV_CATEGORIES } from "@/utils/sampleData";
+import AccountMenuSkeleton from "@/components/skeleton/account/AccountMenuSkeleton";
+import type { NavbarProps, SearchFormProps } from "@/types/navigation";
+import { ACCOUNT_LINKS } from "@/utils/sampleData";
 import CategoryMenu from "./CategoryMenu";
-
-/* Category bar entries with each category's groups and items, for the drop-down panels */
-const MENU: CategoryMenuItem[] = NAV_CATEGORIES.map((link) => {
-  if (link.href === "/shop") {
-    return {
-      ...link,
-      picture: CATEGORY_PHOTOS.all,
-      categories: CATEGORIES.map((c) => ({ href: `/shop/${c.slug}`, name: c.name, picture: CATEGORY_PHOTOS[c.slug] })),
-    };
-  }
-  const cat = CATEGORIES.find((c) => `/shop/${c.slug}` === link.href);
-  return cat
-    ? {
-        ...link,
-        slug: cat.slug,
-        picture: CATEGORY_PHOTOS[cat.slug],
-        groups: cat.groups.map((g) => ({ slug: g.slug, name: g.name, items: g.items.map(({ slug, name }) => ({ slug, name })) })),
-      }
-    : link;
-});
 
 const iconProps = {
   width: 22,
@@ -70,7 +52,27 @@ function SearchForm({ className = "" }: SearchFormProps) {
 const focusRing =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan";
 
-export default function Navbar() {
+/* the cart link without its count, until the cart has loaded */
+function CartIconFallback() {
+  return (
+    <Link
+      href="/account/cart"
+      aria-label="Cart"
+      className={`relative flex items-center gap-2 rounded-lg px-2.5 py-2 text-[15px] font-medium transition-colors hover:text-cyan-deep sm:px-3 ${focusRing}`}
+    >
+      <svg {...iconProps}>
+        <path d="M6 8h12l-1 12H7L6 8Z" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+      </svg>
+      <span className="hidden sm:inline">Cart</span>
+      <span className="absolute right-0.5 top-0.5 grid size-4.5 place-items-center rounded-full bg-graphite/60 text-[11px] font-bold text-white sm:static">
+        0
+      </span>
+    </Link>
+  );
+}
+
+export default function Navbar({ menu }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-360 items-center gap-3 px-4 py-4 sm:gap-6 sm:px-5 lg:gap-10 lg:px-10">
@@ -104,9 +106,14 @@ export default function Navbar() {
             <span className="hidden sm:inline">Contact</span>
           </Link>
 
-          <AccountMenu links={ACCOUNT_LINKS} />
+          {/* each reads a query on its first render, so each waits behind its own small boundary */}
+          <Suspense fallback={<AccountMenuSkeleton />}>
+            <AccountMenu links={ACCOUNT_LINKS} />
+          </Suspense>
 
-          <CartButton />
+          <Suspense fallback={<CartIconFallback />}>
+            <CartButton />
+          </Suspense>
         </nav>
       </div>
 
@@ -114,7 +121,7 @@ export default function Navbar() {
         <SearchForm />
       </div>
 
-      <CategoryMenu items={MENU} />
+      <CategoryMenu items={menu} />
     </header>
   );
 }

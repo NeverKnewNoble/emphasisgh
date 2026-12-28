@@ -1,57 +1,61 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import EmptyAdminOrders from "@/components/empty-state/admin/EmptyAdminOrders";
+import NothingNeedsAttention from "@/components/empty-state/admin/NothingNeedsAttention";
 import ProductArt from "@/components/products/ProductArt";
 import { useAdminSession } from "@/hooks/useAdmin";
-import type { AdminDashboardProps, AdminOrder } from "@/types/admin";
-import { adminTotal, formatDateTime } from "@/utils/adminOrders";
+import { adminQueries } from "@/queries/admin";
+import { attentionReason, formatDateTime } from "@/utils/adminOrders";
 import { formatCedi } from "@/utils/format";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
+import { AdminLoadError } from "./AdminLoadState";
+import DashboardSkeleton from "@/components/skeleton/admin/DashboardSkeleton";
 import { PaymentBadge, StatusBadge } from "./Badges";
 import PageHeader from "./PageHeader";
 
-function attentionReason(o: AdminOrder) {
-  if (o.payment.status === "failed") return "Payment failed. Contact the customer to pay again.";
-  if (o.payment.status === "pending") return "Waiting for payment before printing.";
-  if (o.status === "new") return "New order. Check the artwork and send a proof.";
-  if (o.status === "ready") return o.fulfilment === "pickup" ? "Ready. Waiting for the customer to collect." : "Ready. Book the delivery.";
-  return null;
-}
-
-export default function DashboardView({ orders: allOrders, productCount, draftCount, categoryCount }: AdminDashboardProps) {
+/* GET /api/admin/dashboard: tile numbers worked out by the server, open orders for "Needs attention", latest five for "Recent orders" */
+export default function DashboardView() {
   const session = useAdminSession();
-  const orders = allOrders;
+  const { data, error, refetch } = useQuery(adminQueries.dashboard());
 
+  const header = (
+    <PageHeader
+      title={`Welcome back${session ? `, ${session.name.split(" ")[0]}` : ""}`}
+      description="What needs doing today across orders and the catalogue."
+      actions={
+        <Link href="/admin/products/new" className={primaryButton}>
+          Add a product
+        </Link>
+      }
+    />
+  );
+  if (!data)
+    return (
+      <>
+        {header}
+        {error ? <AdminLoadError error={error} onRetry={() => refetch()} /> : <DashboardSkeleton />}
+      </>
+    );
+
+  const { orders, byStatus, productCount, draftCount, categoryCount } = data;
   const figures = [
-    { label: "New orders", value: orders.filter((o) => o.status === "new").length, href: "/admin/orders?status=new" },
-    { label: "Proof sent", value: orders.filter((o) => o.status === "proof").length, href: "/admin/orders?status=proof" },
-    { label: "Printing", value: orders.filter((o) => o.status === "printing").length, href: "/admin/orders?status=printing" },
-    { label: "Ready to hand over", value: orders.filter((o) => o.status === "ready").length, href: "/admin/orders?status=ready" },
-    {
-      label: "Awaiting payment",
-      value: orders.filter((o) => (o.payment.status === "pending" || o.payment.status === "failed") && o.status !== "cancelled").length,
-      href: "/admin/orders?payment=unpaid",
-    },
+    { label: "New orders", value: byStatus.new, href: "/admin/orders?status=new" },
+    { label: "Proof sent", value: byStatus.proof, href: "/admin/orders?status=proof" },
+    { label: "Printing", value: byStatus.printing, href: "/admin/orders?status=printing" },
+    { label: "Ready to hand over", value: byStatus.ready, href: "/admin/orders?status=ready" },
+    { label: "Awaiting payment", value: data.awaitingPayment, href: "/admin/orders?payment=unpaid" },
   ];
-  const paid = orders.filter((o) => o.payment.status === "paid").reduce((s, o) => s + adminTotal(o), 0);
   const attention = orders.flatMap((o) => {
     const reason = o.status === "cancelled" || o.status === "completed" ? null : attentionReason(o);
     return reason ? [{ order: o, reason }] : [];
   });
-  const recent = [...orders].sort((a, b) => b.placed.localeCompare(a.placed)).slice(0, 5);
+  const recent = data.latestOrders;
 
   return (
     <>
-      <PageHeader
-        title={`Welcome back${session ? `, ${session.name.split(" ")[0]}` : ""}`}
-        description="What needs doing today across orders and the catalogue."
-        actions={
-          <Link href="/admin/products/new" className={primaryButton}>
-            Add a product
-          </Link>
-        }
-      />
+      {header}
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {figures.map((f) => (
@@ -86,7 +90,7 @@ export default function DashboardView({ orders: allOrders, productCount, draftCo
                 <li key={o.id}>
                   <Link href={`/admin/orders/${o.id}`} className={`grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-4 px-5 py-3.5 hover:bg-paper/70 ${focus}`}>
                     <span aria-hidden className="aspect-square rounded-md bg-paper p-1">
-                      <ProductArt kind={o.lines[0].art} color={o.lines[0].color} />
+                      {o.lines[0] && <ProductArt kind={o.lines[0].art} color={o.lines[0].color} />}
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-[16px] font-semibold">
@@ -98,7 +102,7 @@ export default function DashboardView({ orders: allOrders, productCount, draftCo
                       </span>
                     </span>
                     <span className="flex flex-col items-end gap-1.5">
-                      <span className="text-[16px] font-semibold">{formatCedi(adminTotal(o))}</span>
+                      <span className="text-[16px] font-semibold">{formatCedi(o.total)}</span>
                       <StatusBadge status={o.status} />
                     </span>
                   </Link>
@@ -114,7 +118,7 @@ export default function DashboardView({ orders: allOrders, productCount, draftCo
               Needs attention <span className="font-normal text-graphite">({attention.length})</span>
             </h2>
             {attention.length === 0 ? (
-              <p className="px-5 py-6 text-[16px] text-graphite">Nothing waiting on you. New orders and payment problems will show up here.</p>
+              <NothingNeedsAttention />
             ) : (
               <ul className="divide-y divide-line">
                 {attention.map(({ order, reason }) => (
@@ -158,7 +162,7 @@ export default function DashboardView({ orders: allOrders, productCount, draftCo
           </section>
 
           <p className="px-1 text-[15px] text-graphite">
-            Paid so far: <span className="font-semibold text-ink">{formatCedi(paid)}</span> across {orders.filter((o) => o.payment.status === "paid").length} orders.
+            Paid this week: <span className="font-semibold text-ink">{formatCedi(data.revenueThisWeek)}</span>.
           </p>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import type { SocialNetwork } from "@/types/home";
+import type { SocialGlyphProps, SocialNetwork } from "@/types/home";
 
 export const NETWORK_NAMES: Record<SocialNetwork, string> = {
   facebook: "Facebook",
@@ -11,7 +11,7 @@ export const NETWORK_NAMES: Record<SocialNetwork, string> = {
 };
 
 /* Simple single-colour brand marks, drawn in a 24 × 24 box */
-export function SocialGlyph({ network, size = 20 }: { network: SocialNetwork; size?: number }) {
+export function SocialGlyph({ network, size = 20 }: SocialGlyphProps) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": true } as const;
   switch (network) {
     case "facebook":

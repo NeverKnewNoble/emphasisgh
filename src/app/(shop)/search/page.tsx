@@ -7,11 +7,13 @@ import ProductArt from "@/components/products/ProductArt";
 import SearchBox from "@/components/search/SearchBox";
 import SearchResultCard from "@/components/search/SearchResultCard";
 import SearchToolbar from "@/components/search/SearchToolbar";
+import SearchSkeleton from "@/components/skeleton/shop/SearchSkeleton";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import type { SearchContentProps } from "@/types/search";
 import { pluralise } from "@/utils/format";
-import { CATEGORIES, CONTACT, HEADER_PHOTOS, POPULAR_SEARCHES } from "@/utils/sampleData";
-import { readSearchQuery, searchProducts } from "@/utils/search";
+import { listShopCategories, getSiteContent, search } from "@/app/api/_lib/catalog";
+import { HEADER_PHOTOS, POPULAR_SEARCHES } from "@/utils/sampleData";
+import { readSearchQuery } from "@/utils/search";
 import { focus } from "@/utils/ui";
 
 export const metadata: Metadata = {
@@ -32,27 +34,14 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
   );
 }
 
-function SearchSkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading search results">
-      <div className="bg-ink">
-        <div className="mx-auto max-w-360 px-5 py-12 lg:px-10 lg:py-14">
-          <div className="h-10 w-72 max-w-full rounded-md bg-white/10" />
-          <div className="mt-8 h-15 max-w-3xl rounded-full bg-white/10" />
-        </div>
-      </div>
-      <ul className="mx-auto grid max-w-360 grid-cols-2 gap-4 px-5 py-12 sm:grid-cols-3 lg:grid-cols-4 lg:px-10 xl:grid-cols-5">
-        {Array.from({ length: 10 }, (_, i) => (
-          <li key={i} className="aspect-[4/5] animate-pulse rounded-md bg-paper motion-reduce:animate-none" />
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 async function SearchContent({ searchParams }: SearchContentProps) {
   const query = readSearchQuery(await searchParams);
-  const { results, total, filters, categories, suggestions } = searchProducts(query);
+  const [{ results, total, filters, categories, suggestions }, shop, { contact }] = await Promise.all([
+    search(query),
+    listShopCategories(),
+    getSiteContent(),
+  ]);
 
   return (
     <>
@@ -81,9 +70,9 @@ async function SearchContent({ searchParams }: SearchContentProps) {
 
       <div className="mx-auto max-w-360 px-5 pt-10 pb-24 lg:px-10">
         {!query.q ? (
-          <StartSearch popular={POPULAR_SEARCHES} categories={CATEGORIES.map(({ slug, name }) => ({ slug, name }))} />
+          <StartSearch popular={POPULAR_SEARCHES} categories={shop.map(({ slug, name }) => ({ slug, name }))} />
         ) : total === 0 ? (
-          <NoSearchResults query={query.q} suggestions={suggestions} popular={POPULAR_SEARCHES} whatsapp={CONTACT.whatsapp} />
+          <NoSearchResults query={query.q} suggestions={suggestions} popular={POPULAR_SEARCHES} whatsapp={contact.whatsapp} />
         ) : (
           <>
             {categories.length > 0 && (

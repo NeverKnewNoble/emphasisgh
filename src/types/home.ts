@@ -1,43 +1,6 @@
 import type { ArtKind } from "./art";
 import type { ContactSettings, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, TrainingSession } from "./site";
 
-/* Where the chest print sits on the hero photo, as fractions of the photo's width and height */
-export interface HeroPrintArea {
-  /* centre of the print, across */
-  x: number;
-  /* top edge of the print, down */
-  y: number;
-  /* print width as a share of the photo width */
-  width: number;
-}
-
-export interface HeroContent {
-  title: string;
-  body: string;
-  /* short facts: turnaround, delivery, payment */
-  facts: string[];
-  photo: {
-    src: string;
-    alt: string;
-    /* intrinsic size, for the aspect ratio */
-    width: number;
-    height: number;
-    /* centre of the shirt across the photo, used to place it on screen */
-    shirtX: number;
-    print: HeroPrintArea;
-  };
-  /* artwork printed on the shirt until someone tries their own, stacked top to bottom;
-     scale is each piece's width as a share of the print width */
-  logo: { src: string; scale: number }[];
-  /* where "Order printed T-shirts" goes */
-  orderHref: string;
-}
-
-export interface HeroShowcaseProps {
-  content: HeroContent;
-  titleId: string;
-}
-
 export type FinishEffect = "gloss" | "foil" | "spot" | "kraft" | "linen";
 
 /* A business card finish in the "Business cards by finish" row */
@@ -100,33 +63,7 @@ export interface Proof {
   className: string;
 }
 
-/* One slide in the home page hero. The first slide is normally the shirt showcase;
-   the others are banners the admin can add, edit, reorder and hide. */
-export interface HeroBannerSlide {
-  id: string;
-  kind: "banner";
-  /* small line above the title, e.g. "Deals" */
-  kicker?: string;
-  title: string;
-  body: string;
-  cta: string;
-  href: string;
-  /* uploaded photo; when empty the product drawing below is shown */
-  image?: string;
-  art?: ArtKind;
-  color?: string;
-  /* accent colour behind the picture */
-  accent: "cyan" | "orange" | "ink";
-  hidden?: boolean;
-}
-
-export interface HeroShowcaseSlide {
-  id: string;
-  kind: "showcase";
-  hidden?: boolean;
-}
-
-/* A slide that is only a picture: the design already carries its own words.
+/* One slide in the home page hero: a banner picture the admin uploads, which carries its own words.
    The whole picture links somewhere when a link is set. */
 export interface HeroImageSlide {
   id: string;
@@ -141,21 +78,12 @@ export interface HeroImageSlide {
   hidden?: boolean;
 }
 
-export type HeroSlide = HeroShowcaseSlide | HeroBannerSlide | HeroImageSlide;
-
-export interface HeroSliderProps {
-  showcase: HeroContent;
-}
+export type HeroSlide = HeroImageSlide;
 
 export interface HeroImageBannerProps {
   slide: HeroImageSlide;
   /* accessible name for the slide when it has no description */
   label: string;
-}
-
-export interface HeroBannerProps {
-  slide: HeroBannerSlide;
-  titleId: string;
 }
 
 export type SocialNetwork = "facebook" | "instagram" | "tiktok" | "x" | "youtube" | "linkedin" | "whatsapp";
@@ -182,4 +110,9 @@ export interface SocialIconsProps {
   /* "dark" for the footer, "light" for white pages */
   tone?: "dark" | "light";
   className?: string;
+}
+
+export interface SocialGlyphProps {
+  network: SocialNetwork;
+  size?: number;
 }

@@ -3,8 +3,9 @@ import Link from "next/link";
 import ProductArt from "@/components/products/ProductArt";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import ProductIcon from "@/components/ui/ProductIcon";
-import { allProductParams } from "@/utils/product";
-import { CATEGORIES, CATEGORY_ICONS, HEADER_PHOTOS } from "@/utils/sampleData";
+import { listShopCategories } from "@/app/api/_lib/catalog";
+import { productParams } from "@/utils/catalog";
+import { CATEGORY_ICONS, HEADER_PHOTOS } from "@/utils/sampleData";
 
 export const metadata: Metadata = {
   title: "All products | EMFARSIS",
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
 
 const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
 
-export default function AllProductsPage() {
-  const productCount = allProductParams().length;
+export default async function AllProductsPage() {
+  const categories = await listShopCategories();
+  const productCount = productParams(categories).length;
 
   return (
     <div className="overflow-x-clip bg-white">
@@ -40,14 +42,14 @@ export default function AllProductsPage() {
       <header className="relative isolate overflow-hidden bg-ink text-white">
         <HeaderPhoto photo={HEADER_PHOTOS.shop} />
         <div className="mx-auto flex max-w-360 flex-col gap-10 px-5 py-12 lg:flex-row lg:items-end lg:justify-between lg:px-10 lg:py-16">
-          <div className="max-w-[34rem]">
-            <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.025em]">All products</h1>
+          <div className="max-w-136">
+            <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] font-semibold leading-[1.02] tracking-tight">All products</h1>
             <p className="mt-5 text-[clamp(1rem,1.3vw,1.125rem)] leading-relaxed text-white/75">
-              {productCount} things we can print for you, in {CATEGORIES.length} categories. Pick a category to see every option, or jump straight to a product.
+              {productCount} things we can print for you, in {categories.length} categories. Pick a category to see every option, or jump straight to a product.
             </p>
           </div>
-          <ul className="grid grid-cols-4 gap-x-2 gap-y-5 sm:grid-cols-7 lg:w-[36rem] lg:shrink-0">
-            {CATEGORIES.map((cat) => (
+          <ul className="grid grid-cols-4 gap-x-2 gap-y-5 sm:grid-cols-7 lg:w-xl lg:shrink-0">
+            {categories.map((cat) => (
               <li key={cat.slug}>
                 <a href={`#${cat.slug}`} className={`group flex flex-col items-center gap-2 rounded-md text-center focus-visible:outline-white ${focus}`}>
                   <span className="grid size-16 place-items-center rounded-2xl bg-ink/40 text-white ring-1 ring-white/30 backdrop-blur-md transition-[background-color,translate] group-hover:-translate-y-1 group-hover:bg-ink/60 motion-reduce:group-hover:translate-y-0">
@@ -63,7 +65,7 @@ export default function AllProductsPage() {
 
       {/* One block per category: its groups and every item */}
       <div className="mx-auto max-w-360 divide-y divide-line px-5 pb-24 lg:px-10">
-        {CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const h = cat.highlights[1] ?? cat.highlights[0];
           return (
             <section
@@ -73,7 +75,7 @@ export default function AllProductsPage() {
               className="grid scroll-mt-40 gap-8 py-14 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-14"
             >
               <Link href={`/shop/${cat.slug}`} className={`group flex items-center gap-5 rounded-md lg:block ${focus}`} tabIndex={-1} aria-hidden>
-                <span className={`block aspect-square w-24 shrink-0 overflow-hidden rounded-md p-3 sm:w-28 lg:aspect-[4/5] lg:w-full lg:p-8 ${h.tone}`}>
+                <span className={`block aspect-square w-24 shrink-0 overflow-hidden rounded-md p-3 sm:w-28 lg:aspect-4/5 lg:w-full lg:p-8 ${h.tone}`}>
                   <span className="block h-full w-full transition-transform duration-300 group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
                     <ProductArt kind={h.art} color={h.color} />
                   </span>

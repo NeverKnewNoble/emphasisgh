@@ -1,22 +1,4 @@
-import type { Session } from "@/types/account";
-import { createLocalStore } from "./localStore";
-
-/* Front-end stand-in for sign-in so the signed-in screens can be built and reviewed.
-   TODO: replace with the accounts backend; nothing here checks a password. */
-const store = createLocalStore<Session | false>("emfarsis-session", false);
-
-export const subscribeSession = store.subscribe;
-export const getSessionSnapshot = store.get;
-export const getSessionServerSnapshot = store.getServer;
-
-export const signIn = (session: Session) => store.set(session);
-export const signOut = () => store.set(false);
-
-/* Saves profile changes for the signed-in person */
-export function updateSession(changes: Partial<Session>) {
-  const current = store.get();
-  if (current) store.set({ ...current, ...changes });
-}
+/* Display helpers for the signed-in person. The session itself comes from the API (hooks/useSession). */
 
 /* "kofi.mensah@…" → "Kofi Mensah" when no name was given */
 export function nameFromEmail(email: string) {
@@ -35,3 +17,8 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join("");
+
+/* "/account/orders" from ?next=, only when it is a path on this site (no open redirects) */
+export function safeNext(next: string | null | undefined, fallback: string) {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+}

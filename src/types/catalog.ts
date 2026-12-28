@@ -44,3 +44,21 @@ export interface CategoryContentProps {
 export interface CategoryNavProps {
   cat: Category;
 }
+
+/* ---------- shop pages read from the database (_lib/catalog.ts listShopCategories) ---------- */
+
+/* A product card on the shop pages: the catalogue item plus its starting price */
+export interface ShopItem extends CatalogItem {
+  /* price for one unit before options and quantity discounts */
+  price: number;
+  unitLabel: string;
+}
+
+export interface ShopGroup extends Omit<CatalogGroup, "items"> {
+  items: ShopItem[];
+}
+
+/* A visible category with its groups and published products; fits wherever a Category does */
+export interface ShopCategory extends Omit<Category, "groups"> {
+  groups: ShopGroup[];
+}

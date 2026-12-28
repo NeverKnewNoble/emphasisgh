@@ -1,9 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import ProductArt from "@/components/products/ProductArt";
-import { AUTH_PROOFS, CONTACT } from "@/utils/sampleData";
+import { getSiteContent } from "@/app/api/_lib/catalog";
+import { AUTH_PROOFS } from "@/utils/sampleData";
+import { telHref } from "@/utils/siteContent";
 
-export default function AuthLayout({ children }: LayoutProps<"/auth">) {
+export default async function AuthLayout({ children }: LayoutProps<"/auth">) {
+  /* cached ("use cache", tag site), so the layout still prerenders; admin contact edits show here */
+  const { contact } = await getSiteContent();
   return (
     <div className="grid min-h-dvh flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="flex flex-col px-5 py-6 sm:px-10 lg:px-16">
@@ -29,8 +33,8 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
 
         <p className="text-[14px] text-graphite">
           Need help? Call or WhatsApp{" "}
-          <a href={CONTACT.phoneHref} className="font-semibold text-ink underline-offset-4 hover:underline">
-            {CONTACT.phone}
+          <a href={telHref(contact.phone)} className="font-semibold text-ink underline-offset-4 hover:underline">
+            {contact.phone}
           </a>
         </p>
       </div>

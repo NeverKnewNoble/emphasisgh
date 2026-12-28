@@ -1,7 +1,10 @@
-import type { CatalogItem, Category } from "@/types/catalog";
+import type { Category, ShopItem } from "@/types/catalog";
 import type { FavouriteItem } from "@/types/favourites";
 import type { Product } from "@/types/product";
 import { CATEGORIES, PRODUCT_OVERRIDES, PRODUCT_TEMPLATES } from "./sampleData";
+
+/* Sample catalogue helpers below (allProductParams, getProduct, relatedItems, startingPrice) feed the
+   database seed and the admin sample views; the shop pages read the database through _lib/catalog.ts */
 
 /* Every category/item pair, for prebuilding product pages */
 export const allProductParams = () =>
@@ -68,13 +71,13 @@ export function relatedItems(product: Product) {
 export const startingPrice = (categorySlug: string, itemSlug: string) =>
   PRODUCT_OVERRIDES[`${categorySlug}/${itemSlug}`]?.price ?? PRODUCT_TEMPLATES[categorySlug]?.defaultPrice ?? 0;
 
-/* What a favourites button saves for a catalogue item */
-export const toFavourite = (cat: Category, item: CatalogItem): FavouriteItem => ({
+/* What a favourites button saves for a shop item (id "category/item", as FavouriteItem.id expects) */
+export const toFavourite = (cat: Pick<Category, "slug" | "name">, item: ShopItem): FavouriteItem => ({
   id: `${cat.slug}/${item.slug}`,
   href: `/shop/${cat.slug}/${item.slug}`,
-  name: PRODUCT_OVERRIDES[`${cat.slug}/${item.slug}`]?.name ?? item.name,
+  name: item.name,
   categoryName: cat.name,
   art: item.art,
   color: item.color,
-  price: startingPrice(cat.slug, item.slug),
+  price: item.price,
 });

@@ -1,7 +1,8 @@
 import type { FavouriteItem } from "@/types/favourites";
 import { createLocalStore } from "./localStore";
 
-/* Favourites saved on this device. Move to the account once sign-in is connected. */
+/* Guest favourites saved on this device. Signed-in favourites live on the account (useFavourites);
+   these are moved there by the sign-in merge. */
 const store = createLocalStore<FavouriteItem[]>("emfarsis-favourites", []);
 
 export const subscribeFavourites = store.subscribe;
@@ -18,3 +19,8 @@ export function toggleFavourite(item: FavouriteItem) {
 export function removeFavourite(id: string) {
   store.set(store.get().filter((i) => i.id !== id));
 }
+
+/* for the sign-in merge: the device ids to send, then forget them */
+export const deviceFavouriteIds = () => store.get().map((i) => i.id);
+export const clearDeviceFavourites = () => store.set([]);
+export const clearFavourites = clearDeviceFavourites;

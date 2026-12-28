@@ -25,3 +25,10 @@ export const slugify = (s: string) =>
     .replace(/&/g, "and")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+
+/* money field: empty stays undefined so "no normal price" is possible; never below 0 */
+export const toNumber = (v: string) => (v.trim() === "" ? undefined : Math.max(0, Number(v)));
+
+/* File size for people, e.g. "2.4 MB" or "340 KB" */
+export const fileSizeLabel = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

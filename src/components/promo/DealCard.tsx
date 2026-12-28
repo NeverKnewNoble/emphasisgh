@@ -1,11 +1,11 @@
 import Link from "next/link";
 import ProductArt from "@/components/products/ProductArt";
-import type { PromoDeal } from "@/types/site";
+import type { DealCardProps } from "@/types/site";
 import { formatCedi } from "@/utils/format";
 import { dealLabel } from "@/utils/siteContent";
 
 /* A deal tile: picture, name, was/now price, what it buys and the offer */
-export default function DealCard({ deal }: { deal: PromoDeal }) {
+export default function DealCard({ deal }: DealCardProps) {
   const label = dealLabel(deal);
   return (
     <Link

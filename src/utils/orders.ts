@@ -18,6 +18,9 @@ export function statusLabel(status: OrderStatus, fulfilment: Order["fulfilment"]
   }
 }
 
-export const isOpenOrder = (order: Order) => order.status !== "completed";
+/* Cancelled orders count as past ones */
+export const isOpenOrder = (order: Order & { cancelled?: boolean }) => order.status !== "completed" && !order.cancelled;
 
-export const orderTotal = (order: Order) => order.lines.reduce((sum, l) => sum + l.total, 0) + order.delivery;
+/* The server's total (rush fee and discount included) when there is one */
+export const orderTotal = (order: Order & { total?: number }) =>
+  order.total ?? order.lines.reduce((sum, l) => sum + l.total, 0) + order.delivery;

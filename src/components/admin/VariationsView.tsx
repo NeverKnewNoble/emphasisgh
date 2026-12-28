@@ -1,14 +1,21 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useRef, useState } from "react";
 import EmptyAdminVariations from "@/components/empty-state/admin/EmptyAdminVariations";
-import { useAdminVariations } from "@/hooks/useAdmin";
-import type { AdminVariationsViewProps, VariationCardProps, VariationSet } from "@/types/admin";
+import { useVariationMutations } from "@/hooks/useAdminCatalog";
+import { adminQueries } from "@/queries/admin";
+import { errorManager, isApiError } from "@/services";
+import { notify } from "@/utils/toast";
+import type { ChoicePreviewProps, VariationCardProps, VariationSet } from "@/types/admin";
 import type { OptionChoice, OptionDisplay } from "@/types/product";
-import { saveAdminVariations } from "@/utils/adminVariations";
+import { toVariationInput } from "@/utils/adminVariations";
 import { isLight } from "@/utils/color";
-import { formatCedi, pluralise, slugify } from "@/utils/format";
+import { priceText } from "@/utils/pricing";
+import { pluralise, slugify } from "@/utils/format";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
+import { AdminLoadError } from "./AdminLoadState";
+import VariationsSkeleton from "@/components/skeleton/admin/VariationsSkeleton";
 import PageHeader from "./PageHeader";
 import Switch from "./Switch";
 
@@ -24,11 +31,9 @@ const DISPLAY_LABELS: Record<OptionDisplay, string> = {
   select: "Dropdown list (for long lists like sizes)",
 };
 
-const priceText = (d?: number) => (d ? `+${formatCedi(d)}` : null);
-
 const recommendedTag = <span className="ml-1.5 rounded-full bg-cyan/15 px-1.5 py-0.5 text-[12px] font-semibold text-cyan-ink">Recommended</span>;
 
-function ChoicePreview({ choice, display }: { choice: OptionChoice; display: OptionDisplay }) {
+function ChoicePreview({ choice, display }: ChoicePreviewProps) {
   if (display === "swatch")
     return (
       <li className="inline-flex items-center gap-2 rounded-full bg-paper py-1 pr-3 pl-1 text-[14px]">
@@ -47,11 +52,61 @@ function ChoicePreview({ choice, display }: { choice: OptionChoice; display: Opt
   );
 }
 
-function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps) {
+function VariationCard({ variation: v, isDraft, onSave, onRemove }: VariationCardProps) {
   const id = useId();
+  const form = useRef<HTMLFormElement>(null);
+  const client = useQueryClient();
   const [editing, setEditing] = useState(v.choices.length === 0);
   const [draft, setDraft] = useState<VariationSet>(v);
   const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  /* the products using it, read when the delete question opens (GET /api/admin/variations/[id]) */
+  const usage = useQuery({ ...adminQueries.variations.detail(v.id), enabled: confirm && !isDraft && v.productCount > 0 });
+  const [blockedBy, setBlockedBy] = useState<string | null>(null);
+
+  const open = () => {
+    if (!isDraft) void client.prefetchQuery(adminQueries.variations.detail(v.id));
+    setEditing(true);
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const choices = draft.choices.filter((c) => c.label.trim()).map((c) => ({ ...c, id: c.id || slugify(c.label) }));
+    if (!draft.name.trim() || choices.length === 0) {
+      setProblem("Give the variation a name and at least one choice.");
+      notify.warning("Variation not saved", { id: `${id}-save`, description: "Give it a name and at least one choice." });
+      return;
+    }
+    setBusy(true);
+    setProblem(null);
+    /* the success toast comes from the page; problems are shown here */
+    try {
+      await onSave({ ...draft, name: draft.name.trim(), choices });
+      setEditing(false);
+    } catch (err) {
+      notify.error(err, { id: `${id}-save`, title: "Variation not saved", retry: () => form.current?.requestSubmit() });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await onRemove(v.id);
+    } catch (err) {
+      /* 409 while products still use it: fields.products lists their codes, kept in the question; trying again won't help */
+      const blocked = isApiError(err) && err.is("CONFLICT");
+      if (blocked) {
+        if (err.fields.products) setBlockedBy(err.fields.products);
+        setProblem(errorManager.message(err));
+      }
+      notify.error(err, { id: `${id}-remove`, title: "Variation not deleted", ...(!blocked && { retry: () => void remove() }) });
+      setBusy(false);
+    }
+  };
 
   const setChoice = (i: number, changes: Partial<OptionChoice>) =>
     setDraft((d) => ({ ...d, choices: d.choices.map((c, j) => (j === i ? { ...c, ...changes } : c)) }));
@@ -59,16 +114,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
   return (
     <li className="rounded-md bg-white ring-1 ring-line">
       {editing ? (
-        <form
-          className="p-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const choices = draft.choices.filter((c) => c.label.trim()).map((c) => ({ ...c, id: c.id || slugify(c.label) }));
-            if (!draft.name.trim() || choices.length === 0) return;
-            onChange({ ...draft, name: draft.name.trim(), choices });
-            setEditing(false);
-          }}
-        >
+        <form ref={form} className="p-5" onSubmit={submit}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor={`${id}-name`} className="mb-1 block text-[14px] font-semibold">
@@ -163,9 +209,14 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
           </button>
           <p className="mt-2 text-[14px] text-graphite">Extra price is added to each unit when the choice is picked. Leave it empty for no change.</p>
 
+          {problem && !confirm && (
+            <p role="alert" className="mt-3 text-[14px] font-semibold text-[#c8102e]">
+              {problem}
+            </p>
+          )}
           <div className="mt-5 flex gap-3">
-            <button type="submit" className={`${primaryButton} px-5 py-2.5 text-[15px]`}>
-              Save variation
+            <button type="submit" disabled={busy} className={`${primaryButton} px-5 py-2.5 text-[15px] disabled:opacity-50`}>
+              {busy ? "Saving…" : "Save variation"}
             </button>
             {v.choices.length > 0 && (
               <button
@@ -193,7 +244,7 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
               </p>
             </div>
             <div className="flex items-center gap-4 text-[15px]">
-              <button type="button" onClick={() => setEditing(true)} className={`font-semibold ${textLink}`}>
+              <button type="button" onClick={open} className={`font-semibold ${textLink}`}>
                 Edit<span className="sr-only"> {v.name}</span>
               </button>
               <button type="button" onClick={() => setConfirm(true)} className={`rounded-sm font-semibold text-graphite hover:text-[#c8102e] ${focus}`}>
@@ -213,13 +264,30 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#c8102e]/30 bg-[#c8102e]/5 px-5 py-3 text-[15px]">
           <p>
             <span className="font-semibold">Delete {v.name}?</span>{" "}
-            {v.productCount > 0 ? `It will be removed from ${pluralise(v.productCount, "product")}.` : "No products use it."}
+            {v.productCount > 0
+              ? `It is used on ${usage.data ? usage.data.products.map((p) => p.name).join(", ") : pluralise(v.productCount, "product")}. Take it off ${v.productCount === 1 ? "that product" : "those products"} first.`
+              : "No products use it."}
           </p>
+          {problem && (
+            <p className="w-full font-semibold text-[#c8102e]">
+              {problem}
+              {blockedBy && <span className="block font-normal text-ink/80">Products using it: {blockedBy.split(",").map((s) => s.trim()).join(", ")}</span>}
+            </p>
+          )}
           <div className="flex gap-3">
-            <button type="button" onClick={() => onRemove(v.id)} className={`rounded-full bg-[#c8102e] px-4 py-1.5 font-semibold text-white ${focus}`}>
+            <button type="button" disabled={busy} onClick={remove} className={`rounded-full bg-[#c8102e] px-4 py-1.5 font-semibold text-white disabled:opacity-50 ${focus}`}>
               Delete
             </button>
-            <button type="button" onClick={() => setConfirm(false)} autoFocus className={`${ghostButton} px-4 py-1.5 text-[15px]`}>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirm(false);
+                setProblem(null);
+                setBlockedBy(null);
+              }}
+              autoFocus
+              className={`${ghostButton} px-4 py-1.5 text-[15px]`}
+            >
               Keep it
             </button>
           </div>
@@ -229,18 +297,19 @@ function VariationCard({ variation: v, onChange, onRemove }: VariationCardProps)
   );
 }
 
-export default function VariationsView({ variations }: AdminVariationsViewProps) {
-  // saved in this browser so the product editor can offer new variations too
-  const sets = useAdminVariations(variations);
-  const [message, setMessage] = useState<string | null>(null);
-  const list = sets;
+/* GET /api/admin/variations; a new set stays in the page until it has choices and is saved (POST needs at least one) */
+export default function VariationsView() {
+  const { data, error, refetch } = useQuery(adminQueries.variations.list());
+  const m = useVariationMutations();
+  const [drafts, setDrafts] = useState<VariationSet[]>([]);
+  const list = [...drafts, ...(data ?? [])];
 
-  const update = (next: VariationSet[]) => saveAdminVariations(next);
   const add = () => {
     const blank: VariationSet = { id: `new-${Date.now()}`, name: "New variation", display: "pill", choices: [], productCount: 0, categories: [] };
-    update([blank, ...list]);
-    setMessage("New variation added at the top. Give it a name and some choices.");
+    setDrafts((d) => [blank, ...d]);
+    notify.info("New variation added at the top", { id: "variation-draft", description: "Give it a name and some choices, then save it." });
   };
+  const isDraft = (vid: string) => drafts.some((d) => d.id === vid);
 
   return (
     <>
@@ -254,11 +323,9 @@ export default function VariationsView({ variations }: AdminVariationsViewProps)
         }
       />
 
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-        {message}
-      </p>
-
-      {list.length === 0 ? (
+      {!data ? (
+        error ? <AdminLoadError error={error} onRetry={() => refetch()} /> : <VariationsSkeleton />
+      ) : list.length === 0 ? (
         <EmptyAdminVariations onAdd={add} />
       ) : (
         <ul className="flex flex-col gap-4">
@@ -266,13 +333,25 @@ export default function VariationsView({ variations }: AdminVariationsViewProps)
             <VariationCard
               key={v.id}
               variation={v}
-              onChange={(changed) => {
-                update(list.map((x) => (x.id === v.id ? changed : x)));
-                setMessage(`${changed.name} saved.`);
+              isDraft={isDraft(v.id)}
+              onSave={async (changed) => {
+                if (isDraft(v.id)) {
+                  const created = await m.create.mutateAsync(toVariationInput(changed));
+                  setDrafts((d) => d.filter((x) => x.id !== v.id));
+                  notify.success("Variation created", {
+                    description: `${created.name}, ready to pick on any product.`,
+                    action: { label: "Add another", onClick: add },
+                  });
+                } else {
+                  const saved = await m.update.mutateAsync({ id: v.id, patch: toVariationInput(changed) });
+                  notify.success("Changes saved", { description: saved.name });
+                }
               }}
-              onRemove={(vid) => {
-                update(list.filter((x) => x.id !== vid));
-                setMessage(`${v.name} deleted.`);
+              onRemove={async (vid) => {
+                /* an unsaved one is only dropped from the page: nothing to tell */
+                if (isDraft(vid)) return setDrafts((d) => d.filter((x) => x.id !== vid));
+                await m.remove.mutateAsync(vid);
+                notify.success("Variation deleted", { description: v.name });
               }}
             />
           ))}

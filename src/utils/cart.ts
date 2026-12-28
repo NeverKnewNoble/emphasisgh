@@ -1,9 +1,14 @@
-import type { CartLine } from "@/types/cart";
+import type { CartDisplayLine, CartLine, SavedPromo } from "@/types/cart";
+import type { PendingPayment } from "@/types/checkout";
+import type { CartLineInput, CartQuote, CartView } from "@/types/services";
 import { formatCedi, pluralise } from "./format";
+import { deviceLineInput } from "./deviceMerge";
+import { createLocalStore } from "./localStore";
 import { tierFor } from "./pricing";
 
-/* A tiny cart store saved in the browser, shared by every component that reads it.
-   Replace with a server-side cart once accounts and checkout exist. */
+/* The guest cart, saved in the browser and shared by every component that reads it.
+   Signed-in shoppers use the server cart (useCart / useCartActions); this store is moved
+   to the account by the sign-in merge. */
 
 const KEY = "emfarsis-cart";
 const listeners = new Set<() => void>();
@@ -56,7 +61,7 @@ export function addToCart(line: CartLine) {
   write(
     existing
       ? lines.map((l) =>
-            l.id === line.id ? { ...l, quantity: l.quantity + line.quantity, files: [...(l.files ?? []), ...(line.files ?? [])] } : l,
+            l.id === line.id ? mergeLines(l, line) : l,
           )
       : [...lines, line],
   );
@@ -95,4 +100,97 @@ export function whatsappOrderUrl(lines: CartLine[], phone: string) {
   );
   const text = ["Hello EMFARSIS, I'd like to place this order:", "", ...items, "", `Subtotal: ${formatCedi(cartSubtotal(lines))}`].join("\n");
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+}
+
+/* the same line added twice: quantities add up, design files are kept together */
+function mergeLines(a: CartLine, b: CartLine): CartLine {
+  const fileIds = [...new Set([...(a.fileIds ?? []), ...(b.fileIds ?? [])])];
+  return {
+    ...a,
+    quantity: a.quantity + b.quantity,
+    files: [...(a.files ?? []), ...(b.files ?? [])],
+    ...(fileIds.length ? { fileIds } : {}),
+  };
+}
+
+/* ---------- device line → API line ---------- */
+
+/* What POST /api/cart/quote, /api/cart/merge and /api/checkout expect for a device line
+   (the same mapping the sign-in merge uses) */
+export const toLineInput = (line: CartLine): CartLineInput => deviceLineInput(line);
+
+export const toLineInputs = (lines: CartLine[]) => lines.map(toLineInput);
+
+/*
+  Device lines with the server's prices from POST /api/cart/quote. The quote's `lines` hold only the
+  lines that can be bought, in order; `problems[].index` points into the lines that were sent.
+  A quote for a different set of lines (kept while the next one loads) is ignored.
+*/
+export function withQuote(lines: CartLine[], quote: CartQuote | undefined): CartDisplayLine[] {
+  if (!quote || quote.lines.length + quote.problems.length !== lines.length) return lines;
+  const problems = new Map(quote.problems.map((p) => [p.index, p.message]));
+  let next = 0;
+  return lines.map((line, i) => {
+    const problem = problems.get(i);
+    if (problem) return { ...line, problem };
+    const q = quote.lines[next++];
+    if (!q) return line;
+    return {
+      ...line,
+      name: q.name,
+      options: q.options,
+      basePrice: q.basePrice,
+      tiers: q.tiers,
+      minQuantity: q.minQuantity,
+      unitLabel: q.unitLabel,
+    };
+  });
+}
+
+/* subtotal of the lines that can be bought */
+export const buyableSubtotal = (lines: CartDisplayLine[]) => cartSubtotal(lines.filter((l) => !l.problem));
+
+/* ---------- server cart helpers ---------- */
+
+export const EMPTY_CART_VIEW: CartView = { lines: [], subtotal: 0, dropped: [] };
+
+/* the server cart with one line's quantity changed, for the optimistic stepper */
+export function withQuantity(view: CartView, id: string, quantity: number): CartView {
+  const lines = view.lines.map((l) => (l.id === id ? { ...l, quantity: Math.max(l.minQuantity, quantity) } : l));
+  return { ...view, lines, subtotal: cartSubtotal(lines) };
+}
+
+/* ---------- promo code kept until checkout ---------- */
+
+const promoStore = createLocalStore<{ promo: SavedPromo | null }>("emfarsis-promo", { promo: null });
+
+export const subscribePromo = promoStore.subscribe;
+export const getPromoSnapshot = promoStore.get;
+export const getPromoServerSnapshot = promoStore.getServer;
+export const savePromo = (promo: SavedPromo | null) => promoStore.set({ promo });
+
+/* the discount for this subtotal, or 0 when the code was checked against another one */
+export const promoDiscount = (promo: SavedPromo | null | undefined, subtotal: number) =>
+  promo && Math.abs(promo.subtotal - subtotal) < 0.005 ? promo.discount : 0;
+
+/* ---------- order waiting for its Paystack payment (this tab only) ---------- */
+
+const PENDING_KEY = "emfarsis-pending-payment";
+
+/* guests need the phone on the order to read its status when Paystack sends them back */
+export function savePendingPayment(pending: PendingPayment) {
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+  } catch {
+    // storage blocked: signed-in shoppers can still see the status, guests are offered WhatsApp
+  }
+}
+
+export function readPendingPayment(number: string): PendingPayment | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as PendingPayment | null;
+    return saved?.number === number ? saved : null;
+  } catch {
+    return null;
+  }
 }

@@ -44,6 +44,8 @@ export interface PromoPage {
   intro: string;
   /* ISO date the deals end; empty for no end date */
   endsOn: string;
+  /* banner picture at the top of /sale and on the home page Deals block; empty for the stock photo */
+  image?: string;
 }
 
 /* A training course people can apply for on /training */
@@ -142,4 +144,27 @@ export interface HeaderPhotoProps {
   /* "side" darkens the left, where the text is; "even" darkens the whole band */
   shade?: "side" | "even";
   priority?: boolean;
+}
+
+/* How utils/imageFit resizes a picture */
+export interface FitOptions {
+  width: number;
+  height: number;
+  fit: PhotoFit;
+  /* colour behind "contain" photos */
+  background?: string;
+}
+
+export interface ReadyItemDetailsProps {
+  item: ReadyItem;
+}
+
+export type ReadyItemPageParams = PageProps<"/ready-made/[slug]">["params"];
+
+export interface ReadyItemContentProps {
+  params: ReadyItemPageParams;
+}
+
+export interface DealCardProps {
+  deal: PromoDeal;
 }

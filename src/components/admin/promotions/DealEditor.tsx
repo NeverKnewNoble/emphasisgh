@@ -1,36 +1,38 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import ProductArt from "@/components/products/ProductArt";
+import { useCollectionWrites } from "@/hooks/useAdminContent";
+import { usePendingPictures } from "@/hooks/usePendingPictures";
+import { promotionsCollection } from "@/queries/admin";
+import { adminPromotionsService } from "@/services";
+import type { DealEditorProps, DealFormProps } from "@/types/admin";
 import type { PromoDeal } from "@/types/site";
+import { isNotFound, saveFailure, toDealInput } from "@/utils/adminContent";
 import { adminError, adminInput, adminLabel, adminPanel } from "@/utils/adminUi";
-import { dealLabel } from "@/utils/siteContent";
+import { toNumber } from "@/utils/format";
+import { isPendingPicture } from "@/utils/pictures";
+import { blankDeal, dealLabel } from "@/utils/siteContent";
+import { notify } from "@/utils/toast";
 import { textLink } from "@/utils/ui";
-import { AddedNote, ItemMissing, ItemPage, saveList, upsert, useSiteList } from "../collection/ItemPage";
+import ItemNotFound from "@/components/empty-state/admin/ItemNotFound";
+import { AddedNote, ItemPage, QueryErrorNote } from "../collection/ItemPage";
 import ImagePicker from "../ImagePicker";
-import { EditorSkeleton } from "../SaveBar";
+import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
 import Switch from "../Switch";
 
 const BACK = { href: "/admin/promotions", label: "All promotions" };
+const viewSale = { label: "View sale page", onClick: () => window.open("/sale", "_blank", "noopener") };
 
-const blankDeal = (): PromoDeal => ({
-  id: `deal-${Date.now()}`,
-  name: "",
-  href: "/shop",
-  art: "deals",
-  now: 0,
-  unit: "",
-  active: true,
-});
-
-/* money field: empty stays undefined so "no normal price" is possible */
-const toNumber = (v: string) => (v.trim() === "" ? undefined : Math.max(0, Number(v)));
-
-function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean; all: PromoDeal[] }) {
+function DealForm({ initial, isNew }: DealFormProps) {
   const id = useId();
   const router = useRouter();
+  const writes = useCollectionWrites(promotionsCollection.keys, adminPromotionsService);
+  const pictures = usePendingPictures("deal_image");
+  const toastId = `${id}-save`;
   const [deal, setDeal] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -42,8 +44,43 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
     setMessage(null);
   };
 
-  const onSubmit = (e: React.FormEvent) => {
+  /* A picture chosen since the last save goes to storage first. Its address goes back into the
+     form (and into `ready`, which "Try again" saves), so a failed save never uploads it twice. */
+  const save = async (draft: PromoDeal) => {
+    let ready = draft;
+    try {
+      if (isPendingPicture(draft.image)) {
+        notify.loading("Uploading picture…", { id: toastId });
+        ready = { ...ready, image: await pictures.upload(draft.image, "deal") };
+        const done = ready;
+        setDeal((d) => (d.image === draft.image ? { ...d, image: done.image } : d));
+      }
+      const body = toDealInput(ready);
+      const result = isNew ? await writes.create.mutateAsync(body) : await writes.update.mutateAsync({ id: ready.id, patch: body });
+      notify.success(isNew ? "Deal created" : "Changes saved", {
+        id: toastId,
+        description: result.active ? result.name : `${result.name} is hidden from the sale page`,
+        action: result.active ? viewSale : undefined,
+      });
+      if (isNew) return router.replace(`/admin/promotions/${result.id}?added=1`);
+      setSaved(result);
+      setDeal(result);
+      setMessage("Saved. The sale page and the home page show this deal now.");
+    } catch (err) {
+      const failed = saveFailure(err);
+      setErrors(failed.fields);
+      setMessage(failed.message);
+      const first = Object.keys(failed.fields)[0];
+      if (first) document.getElementById(`${id}-${first}`)?.focus();
+      /* field errors stay next to their fields; the toast points at them */
+      if (first) notify.error(err, { id: toastId, title: "Check the highlighted fields" });
+      else notify.error(err, { id: toastId, title: isNew ? "Couldn’t create the deal" : "Couldn’t save your changes", retry: () => void save(ready) });
+    }
+  };
+
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pictures.isUploading || writes.create.isPending || writes.update.isPending) return;
     const next: Record<string, string> = {};
     if (!deal.name.trim()) next.name = "Enter the product name.";
     if (!(deal.now > 0)) next.now = "Enter the promo price.";
@@ -52,13 +89,22 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
     if (Object.keys(next).length) {
       setMessage("Fix the highlighted fields, then save.");
       document.getElementById(`${id}-${Object.keys(next)[0]}`)?.focus();
+      notify.warning("Check the highlighted fields", { id: "admin-form-check" });
       return;
     }
-    const failed = saveList("promos", upsert(all, deal));
-    if (failed) return setMessage(failed);
-    if (isNew) return router.replace(`/admin/promotions/${deal.id}?added=1`);
-    setSaved(deal);
-    setMessage("Saved. The sale page and the home page show this deal now.");
+    await save(deal);
+  };
+
+  /* no Undo: the server deletes the deal's picture from storage with it */
+  const remove = () => {
+    const gone = saved;
+    writes.remove.mutate(gone.id, {
+      onSuccess: () => {
+        notify.success("Deal deleted", { description: gone.name });
+        router.push(BACK.href);
+      },
+      onError: (err) => notify.error(err, { title: "Couldn’t delete the deal", retry: remove }),
+    });
   };
 
   return (
@@ -72,6 +118,7 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
         </Link>
       }
       dirty={dirty}
+      busy={pictures.isUploading ? `Uploading picture… ${Math.round(pictures.progress)}%` : null}
       message={message}
       onSubmit={onSubmit}
       onDiscard={() => {
@@ -80,15 +127,7 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
         setErrors({});
         setMessage(null);
       }}
-      onDelete={
-        isNew
-          ? undefined
-          : () => {
-              const failed = saveList("promos", all.filter((d) => d.id !== deal.id));
-              if (failed) return setMessage(failed);
-              router.push(BACK.href);
-            }
-      }
+      onDelete={isNew ? undefined : remove}
     >
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <section aria-labelledby={`${id}-details`} className={`${adminPanel} p-5`}>
@@ -100,14 +139,28 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
               <label htmlFor={`${id}-name`} className={adminLabel}>
                 Product
               </label>
-              <input id={`${id}-name`} value={deal.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={!!errors.name || undefined} className={adminInput} />
+              <input
+                id={`${id}-name`}
+                value={deal.name}
+                onChange={(e) => set({ name: e.target.value })}
+                aria-invalid={!!errors.name || undefined}
+                className={adminInput}
+              />
               {errors.name && <p className={adminError}>{errors.name}</p>}
             </div>
             <div>
               <label htmlFor={`${id}-href`} className={adminLabel}>
                 Links to
               </label>
-              <input id={`${id}-href`} value={deal.href} onChange={(e) => set({ href: e.target.value })} placeholder="/shop/business-cards/cards?type=matte" className={adminInput} />
+              <input
+                id={`${id}-href`}
+                value={deal.href}
+                onChange={(e) => set({ href: e.target.value })}
+                placeholder="/shop/business-cards/cards?type=matte"
+                aria-invalid={!!errors.href || undefined}
+                className={adminInput}
+              />
+              {errors.href && <p className={adminError}>{errors.href}</p>}
             </div>
             <div>
               <label htmlFor={`${id}-was`} className={adminLabel}>
@@ -147,7 +200,15 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
               <label htmlFor={`${id}-unit`} className={adminLabel}>
                 What the price buys
               </label>
-              <input id={`${id}-unit`} value={deal.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="100 cards, classic matte" className={adminInput} />
+              <input
+                id={`${id}-unit`}
+                value={deal.unit}
+                onChange={(e) => set({ unit: e.target.value })}
+                placeholder="100 cards, classic matte"
+                aria-invalid={!!errors.unit || undefined}
+                className={adminInput}
+              />
+              {errors.unit && <p className={adminError}>{errors.unit}</p>}
             </div>
             <div>
               <label htmlFor={`${id}-offer`} className={adminLabel}>
@@ -162,7 +223,7 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
               />
               <p className="mt-1.5 text-[14px] text-graphite">Leave empty to show the % off worked out from the two prices.</p>
             </div>
-            <label className="flex items-center gap-3 text-[15px] font-semibold sm:col-span-2">
+            <label className="flex cursor-pointer items-center gap-3 text-[15px] font-semibold sm:col-span-2">
               <Switch checked={deal.active} onChange={(active) => set({ active })} label="Live on the site" />
               Live on the site
             </label>
@@ -171,6 +232,7 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
 
         <section aria-label="Picture" className={`${adminPanel} p-5`}>
           <ImagePicker
+            kind="deal_image"
             label="Picture"
             hint="Any size works:"
             value={deal.image}
@@ -191,16 +253,18 @@ function DealForm({ initial, isNew, all }: { initial: PromoDeal; isNew: boolean;
 }
 
 /* The admin page of one deal; leave out dealId to add a new one */
-export default function DealEditor({ dealId, added }: { dealId?: string; added?: boolean }) {
-  const all = useSiteList("promos");
-  if (!all) return <EditorSkeleton />;
-  if (!dealId) return <DealForm initial={blankDeal()} isNew all={all} />;
-  const deal = all.find((d) => d.id === dealId);
-  if (!deal) return <ItemMissing back={BACK} noun="deal" />;
+export default function DealEditor({ dealId, added }: DealEditorProps) {
+  const queryClient = useQueryClient();
+  const detail = useQuery({ ...promotionsCollection.detail(dealId ?? "", queryClient), enabled: !!dealId });
+  if (!dealId) return <DealForm initial={blankDeal()} isNew />;
+  const deal = detail.data;
+  if (!deal && detail.error && !isNotFound(detail.error)) return <QueryErrorNote error={detail.error} />;
+  if (!deal && detail.isPending) return <ItemEditorSkeleton label="Loading deal" />;
+  if (!deal) return <ItemNotFound back={BACK} title="This deal wasn't found" />;
   return (
     <>
       <AddedNote show={added} noun="deal" />
-      <DealForm key={deal.id} initial={deal} isNew={false} all={all} />
+      <DealForm key={deal.id} initial={deal} isNew={false} />
     </>
   );
 }

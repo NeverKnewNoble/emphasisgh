@@ -1,24 +1,45 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import EmptyAdminCategories from "@/components/empty-state/admin/EmptyAdminCategories";
 import ProductArt from "@/components/products/ProductArt";
-import type { AdminCategoriesViewProps, AdminCategory, CategoryRowProps } from "@/types/admin";
+import { useCategoryMutations } from "@/hooks/useAdminCatalog";
+import { adminQueries } from "@/queries/admin";
+import type { CategoryRowProps } from "@/types/admin";
+import { productTotal, toCategoryInput } from "@/utils/adminCategories";
 import { pluralise } from "@/utils/format";
+import { notify } from "@/utils/toast";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
+import { AdminLoadError } from "./AdminLoadState";
+import CategoriesSkeleton from "@/components/skeleton/admin/CategoriesSkeleton";
 import CategoryForm from "./CategoryForm";
 import PageHeader from "./PageHeader";
 import Switch from "./Switch";
 
-const productTotal = (c: AdminCategory) => c.groups.reduce((s, g) => s + g.productCount, 0);
-
 const moveButton = `grid size-8 place-items-center rounded-md ring-1 ring-line hover:ring-ink/30 disabled:opacity-30 ${focus}`;
 
-function CategoryRow({ category: c, index, total, others, onMove, onChange, onRemove }: CategoryRowProps) {
+function CategoryRow({ category: c, index, total, others, onMove, onSave, onToggle, onRemove }: CategoryRowProps) {
+  const id = useId();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [moveTo, setMoveTo] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const count = productTotal(c);
+
+  const remove = async () => {
+    if (count > 0 && !moveTo) return setProblem("Choose a category to move its products to.");
+    setRemoving(true);
+    setProblem(null);
+    try {
+      await onRemove(c.slug, count > 0 ? moveTo : undefined);
+    } catch (err) {
+      notify.error(err, { title: "Category not deleted", retry: () => void remove() });
+      setRemoving(false);
+    }
+  };
 
   if (editing) {
     return (
@@ -27,8 +48,8 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
         <CategoryForm
           category={c}
           others={others}
-          onSave={(changed) => {
-            onChange(changed);
+          onSave={async (changed, toastId) => {
+            await onSave(changed, toastId);
             setEditing(false);
           }}
           onCancel={() => setEditing(false)}
@@ -91,7 +112,7 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
         <div className="flex w-full items-center justify-between gap-4 border-t border-line pt-4 sm:w-auto sm:flex-col sm:items-end sm:border-0 sm:pt-0">
           <div className="flex items-center gap-2.5">
             <span className="text-[14px] font-semibold text-graphite">{c.visible ? "Shown" : "Hidden"}</span>
-            <Switch checked={c.visible} onChange={(visible) => onChange({ ...c, visible })} label={`Show ${c.name} in the shop`} />
+            <Switch checked={c.visible} onChange={onToggle} label={`Show ${c.name} in the shop`} />
           </div>
           <div className="flex items-center gap-4 text-[15px]">
             <button type="button" onClick={() => setEditing(true)} className={`font-semibold ${textLink}`}>
@@ -113,10 +134,31 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#c8102e]/30 bg-[#c8102e]/5 px-5 py-3 text-[15px]">
           <p>
             <span className="font-semibold">Delete {c.name}?</span>{" "}
-            {count > 0 ? `Its ${pluralise(count, "product")} will be hidden until you move them to another category.` : "It has no products."}
+            {count > 0 ? `Its ${pluralise(count, "product")} move to the category you choose.` : "It has no products."}
           </p>
+          {count > 0 && (
+            <span className="flex items-center gap-2">
+              <label htmlFor={`${id}-move`} className="font-semibold">
+                Move products to
+              </label>
+              <select
+                id={`${id}-move`}
+                value={moveTo}
+                onChange={(e) => setMoveTo(e.target.value)}
+                className="h-9 rounded-md border border-line bg-white px-2 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+              >
+                <option value="">Choose…</option>
+                {others.map((o) => (
+                  <option key={o.slug} value={o.slug}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          )}
+          {problem && <p className="w-full font-semibold text-[#c8102e]">{problem}</p>}
           <div className="flex gap-3">
-            <button type="button" onClick={() => onRemove(c.slug)} className={`rounded-full bg-[#c8102e] px-4 py-1.5 font-semibold text-white ${focus}`}>
+            <button type="button" disabled={removing} onClick={remove} className={`rounded-full bg-[#c8102e] px-4 py-1.5 font-semibold text-white disabled:opacity-50 ${focus}`}>
               Delete
             </button>
             <button type="button" onClick={() => setConfirm(false)} autoFocus className={`${ghostButton} px-4 py-1.5 text-[15px]`}>
@@ -129,16 +171,39 @@ function CategoryRow({ category: c, index, total, others, onMove, onChange, onRe
   );
 }
 
-export default function CategoriesView({ categories }: AdminCategoriesViewProps) {
-  // TODO: save categories to the database; changes last for this visit only
-  const [cats, setCats] = useState(categories);
+/* GET /api/admin/categories in menu order; every change saves straight away */
+export default function CategoriesView() {
+  const { data, error, refetch } = useQuery(adminQueries.categories());
+  const m = useCategoryMutations();
   const [adding, setAdding] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
-  const list = cats;
-  const update = (next: AdminCategory[]) => {
-    setCats(next);
+  const list = data ?? [];
+
+  /* both change the list at once and put it back if the save fails */
+  const move = (from: number, to: number) => {
+    const name = list[from]?.name;
+    m.reorder.mutate(
+      { from, to },
+      {
+        onSuccess: () =>
+          notify.success("Order saved", { id: "category-order", description: `${name} is now number ${to + 1} in the menu.`, undo: () => move(to, from) }),
+        onError: (err) => notify.error(err, { id: "category-order", title: "Order not saved", retry: () => move(from, to) }),
+      },
+    );
   };
+  const setVisible = (slug: string, name: string, visible: boolean) =>
+    m.setVisible.mutate(
+      { slug, visible },
+      {
+        onSuccess: () =>
+          notify.success(visible ? "Showing in the shop" : "Hidden from the shop", {
+            id: `category-visible-${slug}`,
+            description: name,
+            undo: () => setVisible(slug, name, !visible),
+          }),
+        onError: (err) => notify.error(err, { id: `category-visible-${slug}`, title: "Couldn’t change whether it shows", retry: () => setVisible(slug, name, visible) }),
+      },
+    );
 
   return (
     <>
@@ -154,18 +219,18 @@ export default function CategoriesView({ categories }: AdminCategoriesViewProps)
         }
       />
 
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-        {message}
-      </p>
-
       {adding && (
         <div className="mb-6 rounded-md bg-white p-5 ring-2 ring-cyan">
           <h2 className="mb-4 text-[18px] font-bold">New category</h2>
           <CategoryForm
             others={list}
-            onSave={(created) => {
-              update([...list, created]);
-              setMessage(`${created.name} added. It stays hidden in the shop until you switch it on.`);
+            onSave={async (draft, toastId) => {
+              const created = await m.create.mutateAsync(toCategoryInput(draft, true));
+              notify.success("Category created", {
+                id: toastId,
+                description: `${created.name} stays hidden in the shop until you switch it on.`,
+                action: { label: "Add another", onClick: () => setAdding(true) },
+              });
               setAdding(false);
             }}
             onCancel={() => setAdding(false)}
@@ -173,7 +238,9 @@ export default function CategoriesView({ categories }: AdminCategoriesViewProps)
         </div>
       )}
 
-      {list.length === 0 ? (
+      {!data ? (
+        error ? <AdminLoadError error={error} onRetry={() => refetch()} /> : <CategoriesSkeleton />
+      ) : list.length === 0 ? (
         !adding && <EmptyAdminCategories onAdd={() => setAdding(true)} />
       ) : (
         <ul className="flex flex-col gap-4">
@@ -184,17 +251,17 @@ export default function CategoriesView({ categories }: AdminCategoriesViewProps)
               index={i}
               total={list.length}
               others={list.filter((x) => x.slug !== c.slug)}
-              onMove={(from, to) => {
-                const next = [...list];
-                const [moved] = next.splice(from, 1);
-                next.splice(to, 0, moved);
-                update(next);
-                setMessage(`${moved.name} moved to position ${to + 1}.`);
+              onMove={move}
+              onSave={async (changed, toastId) => {
+                const saved = await m.update.mutateAsync({ slug: c.slug, patch: toCategoryInput(changed, false) });
+                notify.success("Changes saved", { id: toastId, description: saved.name });
               }}
-              onChange={(changed) => update(list.map((x) => (x.slug === c.slug ? changed : x)))}
-              onRemove={(slug) => {
-                update(list.filter((x) => x.slug !== slug));
-                setMessage(`${c.name} deleted.`);
+              onToggle={(visible) => setVisible(c.slug, c.name, visible)}
+              onRemove={async (slug, moveProductsTo) => {
+                await m.remove.mutateAsync({ slug, moveProductsTo });
+                /* a delete can't be put back, so no undo */
+                const target = list.find((x) => x.slug === moveProductsTo)?.name;
+                notify.success("Category deleted", { description: target ? `${c.name}. Its products are now in ${target}.` : c.name });
               }}
             />
           ))}

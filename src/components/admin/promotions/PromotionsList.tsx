@@ -1,22 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import ProductArt from "@/components/products/ProductArt";
-import { useLoadedSiteContent } from "@/hooks/useSiteContent";
+import ImagePicker from "@/components/admin/ImagePicker";
+import { useCollectionWrites, useSavePromoPage } from "@/hooks/useAdminContent";
+import { usePendingPictures } from "@/hooks/usePendingPictures";
+import { adminQueries, promotionsCollection } from "@/queries/admin";
+import { adminPromotionsService } from "@/services";
+import type { SalePageSettingsProps } from "@/types/admin";
 import type { PromoDeal, PromoPage } from "@/types/site";
+import { saveFailure } from "@/utils/adminContent";
 import { adminError, adminInput, adminLabel, adminPanel, adminTextarea, move } from "@/utils/adminUi";
 import { formatCedi, pluralise } from "@/utils/format";
-import { SITE_DEFAULTS, dealLabel, saveSiteContent } from "@/utils/siteContent";
+import { isPendingPicture } from "@/utils/pictures";
+import { dealLabel } from "@/utils/siteContent";
+import { notify } from "@/utils/toast";
 import { primaryButton, textLink } from "@/utils/ui";
 import { AddButton, TileGrid } from "../collection/AdminTiles";
-import { saveList } from "../collection/ItemPage";
+import { QueryErrorNote } from "../collection/ItemPage";
 import PageHeader from "../PageHeader";
-import { EditorSkeleton } from "../SaveBar";
+import SalePageSkeleton from "@/components/skeleton/admin/SalePageSkeleton";
+import TileGridSkeleton from "@/components/skeleton/admin/TileGridSkeleton";
 
-/* Title, introduction and end date of the /sale page, saved on their own */
-function SalePageSettings({ initial }: { initial: PromoPage }) {
+const viewSale = { label: "View sale page", onClick: () => window.open("/sale", "_blank", "noopener") };
+
+/* Title, introduction, end date and banner picture of the /sale page, saved on their own */
+function SalePageSettings({ initial }: SalePageSettingsProps) {
   const id = useId();
+  const savePage = useSavePromoPage();
+  const pictures = usePendingPictures("deal_image");
+  const toastId = `${id}-save`;
   const [page, setPage] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -27,16 +42,44 @@ function SalePageSettings({ initial }: { initial: PromoPage }) {
     setNote(null);
   };
 
+  /* A banner picture chosen since the last save goes to storage first. Its address goes back into
+     the form (and into `ready`, which "Try again" saves), so a failed save never uploads it twice. */
+  const save = async (next: PromoPage) => {
+    let ready = next;
+    try {
+      if (isPendingPicture(next.image)) {
+        notify.loading("Uploading picture…", { id: toastId });
+        ready = { ...ready, image: (await pictures.upload(next.image, "sale-banner")) ?? "" };
+        const done = ready;
+        setPage((p) => (p.image === next.image ? { ...p, image: done.image } : p));
+      }
+      const result = await savePage.mutateAsync(ready);
+      setSaved(result);
+      setPage(result);
+      setNote("Sale page saved.");
+      notify.success("Sale page saved", { id: toastId, description: result.title, action: viewSale });
+    } catch (err) {
+      const failed = saveFailure(err);
+      /* only the title has its own error line; the rest goes in the note */
+      setError(failed.fields.title ?? null);
+      setNote(failed.fields.title ? null : failed.message);
+      if (Object.keys(failed.fields).length) notify.error(err, { id: toastId, title: "Check the highlighted fields" });
+      else notify.error(err, { id: toastId, title: "Couldn’t save the sale page", retry: () => void save(ready) });
+    }
+  };
+
   return (
     <form
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (!page.title.trim()) return setError("Give the sale page a title.");
+        if (pictures.isUploading || savePage.isPending) return;
+        if (!page.title.trim()) {
+          notify.warning("Check the highlighted fields", { id: "admin-form-check" });
+          return setError("Give the sale page a title.");
+        }
         setError(null);
-        saveSiteContent({ promoPage: page });
-        setSaved(page);
-        setNote("Sale page saved.");
+        void save(page);
       }}
       aria-labelledby={`${id}-heading`}
       className={`${adminPanel} mb-8 p-5`}
@@ -49,7 +92,14 @@ function SalePageSettings({ initial }: { initial: PromoPage }) {
           <label htmlFor={`${id}-title`} className={adminLabel}>
             Title
           </label>
-          <input id={`${id}-title`} value={page.title} onChange={(e) => set({ title: e.target.value })} placeholder="Deals" aria-invalid={!!error || undefined} className={adminInput} />
+          <input
+            id={`${id}-title`}
+            value={page.title}
+            onChange={(e) => set({ title: e.target.value })}
+            placeholder="Deals"
+            aria-invalid={!!error || undefined}
+            className={adminInput}
+          />
           {error && <p className={adminError}>{error}</p>}
         </div>
         <div>
@@ -64,10 +114,21 @@ function SalePageSettings({ initial }: { initial: PromoPage }) {
           </label>
           <textarea id={`${id}-intro`} rows={2} value={page.intro} onChange={(e) => set({ intro: e.target.value })} className={adminTextarea} />
         </div>
+        <div className="sm:col-span-2">
+          <ImagePicker
+            kind="deal_image"
+            label="Banner picture (optional)"
+            hint="Shown behind the title at the top of the deals page and on the Deals block of the home page. Wide works best; keep the subject on the right. Any size works:"
+            value={page.image || undefined}
+            onChange={(image) => set({ image: image ?? "" })}
+            width={1920}
+            height={720}
+          />
+        </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={!dirty} className={`${primaryButton} disabled:opacity-40`}>
-          Save sale page
+        <button type="submit" disabled={!dirty || pictures.isUploading} className={`${primaryButton} disabled:opacity-40`}>
+          {pictures.isUploading ? `Uploading picture… ${Math.round(pictures.progress)}%` : "Save sale page"}
         </button>
         <p role="status" className="text-[15px] font-semibold text-cyan-ink">
           {note}
@@ -79,11 +140,33 @@ function SalePageSettings({ initial }: { initial: PromoPage }) {
 
 /* The admin Promotions page: sale page settings, then one tile per deal */
 export default function PromotionsList() {
-  const content = useLoadedSiteContent();
-  const [message, setMessage] = useState<string | null>(null);
-  if (!content) return <EditorSkeleton />;
-  const deals = content.promos ?? SITE_DEFAULTS.promos;
-  const save = (next: PromoDeal[], note: string) => setMessage(saveList("promos", next) ?? note);
+  const { data: deals, error } = useQuery(promotionsCollection.list());
+  const pageQuery = useQuery(adminQueries.promotionsPage());
+  const writes = useCollectionWrites(promotionsCollection.keys, adminPromotionsService);
+  const failed = (error && !deals) || (pageQuery.error && !pageQuery.data);
+  if (failed) return <QueryErrorNote error={error ?? pageQuery.error} />;
+  if (!deals || !pageQuery.data) return <TileGridSkeleton label="Loading promotions" mediaRatio="1 / 1" before={<SalePageSkeleton />} />;
+
+  /* each write says in a toast once it is saved, or why it wasn't; the switch offers Undo */
+  const setLive = (d: PromoDeal, on: boolean) =>
+    writes.toggle.mutate(
+      { id: d.id, patch: { active: on } },
+      {
+        onSuccess: () => notify.success(on ? "Live on the sale page" : "Hidden from the sale page", { description: d.name, undo: () => setLive(d, !on) }),
+        onError: (err) => notify.error(err, { title: `Couldn’t ${on ? "show" : "hide"} ${d.name}`, retry: () => setLive(d, on) }),
+      },
+    );
+  const saveOrder = (ids: string[]) =>
+    writes.reorder.mutate(ids, {
+      onSuccess: () => notify.success("Order saved", { description: "The sale page shows the deals in this order.", action: viewSale }),
+      onError: (err) => notify.error(err, { title: "Couldn’t save the order", retry: () => saveOrder(ids) }),
+    });
+  /* no Undo: the server deletes the deal's picture from storage with it */
+  const remove = (d: PromoDeal) =>
+    writes.remove.mutate(d.id, {
+      onSuccess: () => notify.success("Deal deleted", { description: d.name }),
+      onError: (err) => notify.error(err, { title: `Couldn’t delete ${d.name}`, retry: () => remove(d) }),
+    });
   const live = deals.filter((d) => d.active).length;
 
   return (
@@ -101,7 +184,7 @@ export default function PromotionsList() {
         }
       />
 
-      <SalePageSettings initial={content.promoPage ?? SITE_DEFAULTS.promoPage} />
+      <SalePageSettings initial={pageQuery.data} />
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -112,9 +195,6 @@ export default function PromotionsList() {
         </div>
         <AddButton href="/admin/promotions/new" label="Add a deal" variant="secondary" />
       </div>
-      <p role="status" className="mb-4 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-        {message}
-      </p>
 
       <TileGrid
         items={deals}
@@ -148,10 +228,10 @@ export default function PromotionsList() {
         toggle={{
           label: "Live",
           checked: (d) => d.active,
-          onChange: (d, on) => save(deals.map((x) => (x.id === d.id ? { ...x, active: on } : x)), `${d.name} is ${on ? "live" : "hidden"}.`),
+          onChange: setLive,
         }}
-        onMove={(from, to) => save(move(deals, from, to), "Order saved.")}
-        onDelete={(d) => save(deals.filter((x) => x.id !== d.id), `${d.name} deleted.`)}
+        onMove={(from, to) => saveOrder(move(deals, from, to).map((x) => x.id))}
+        onDelete={remove}
         addTiles={[{ label: "Add a deal", href: "/admin/promotions/new" }]}
       />
     </>

@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/hooks/useSession";
+import { useSignOut } from "@/hooks/useSignOut";
 import type { AccountNavProps } from "@/types/account";
-import { initials, signOut } from "@/utils/session";
+import { initials } from "@/utils/session";
 import { focus } from "@/utils/ui";
+import AccountUserSkeleton from "@/components/skeleton/account/AccountUserSkeleton";
 import { AccountIcon } from "./AccountIcon";
 
 /* Side navigation for the account pages; a scrolling row of tabs on small screens */
 export default function AccountNav({ links }: AccountNavProps) {
   const pathname = usePathname();
-  const session = useSession();
+  const { user: session, isPending } = useSession();
+  const signOut = useSignOut();
 
   return (
     <nav aria-label="Your account" className="lg:sticky lg:top-40">
+      {isPending && <AccountUserSkeleton />}
       {session && (
         <div className="mb-6 hidden items-center gap-3 lg:flex">
           <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-cyan text-[17px] font-bold text-white">
@@ -52,7 +56,7 @@ export default function AccountNav({ links }: AccountNavProps) {
       {session && (
         <button
           type="button"
-          onClick={signOut}
+          onClick={() => signOut.mutate()}
           className={`mt-4 hidden w-full items-center gap-3 rounded-md border-t border-line px-4 pt-5 pb-2.5 text-left text-[16px] font-semibold text-graphite hover:text-ink lg:flex ${focus}`}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

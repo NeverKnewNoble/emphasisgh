@@ -1,8 +1,8 @@
-import type { AdminIcon as AdminIconName } from "@/types/admin";
+import type { AdminIconProps } from "@/types/admin";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
-export default function AdminIcon({ icon }: { icon: AdminIconName }) {
+export default function AdminIcon({ icon }: AdminIconProps) {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" {...stroke} aria-hidden>
       {icon === "dashboard" && (

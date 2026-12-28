@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import ReadyItemUnavailable from "@/components/empty-state/ReadyItemUnavailable";
 import ProductArt from "@/components/products/ProductArt";
+import ReadyItemSkeleton from "@/components/skeleton/shop/ReadyItemSkeleton";
 import { useLoadedSiteContent } from "@/hooks/useSiteContent";
 import type { CartLine } from "@/types/cart";
-import type { ReadyItem, ReadyItemViewProps } from "@/types/site";
+import type { ReadyItemDetailsProps, ReadyItemViewProps } from "@/types/site";
+import { useAddToCart } from "@/hooks/useAddToCart";
 import { setBuyNow } from "@/utils/buyNow";
-import { addToCart } from "@/utils/cart";
 import { formatCedi, pluralise } from "@/utils/format";
 import { hasSizePrices, isSoldOut, sizePrice } from "@/utils/readyItems";
 import { focus } from "@/utils/ui";
@@ -21,40 +23,18 @@ export default function ReadyItemView({ slug }: ReadyItemViewProps) {
   const content = useLoadedSiteContent();
   if (!content) return <ReadyItemSkeleton />;
   const item = content.readyItems.find((i) => i.slug === slug && i.active);
-  if (!item)
-    return (
-      <div className="mx-auto max-w-md px-5 py-24 text-center">
-        <h1 className="font-display text-[28px] font-bold">This product isn&apos;t available</h1>
-        <p className="mt-2 text-[17px] text-graphite">It may have sold out or been taken down.</p>
-        <Link href="/ready-made" className={`mt-6 inline-flex rounded-full bg-ink px-7 py-3.5 text-[16px] font-semibold text-white ${focus}`}>
-          See all ready-made products
-        </Link>
-      </div>
-    );
+  if (!item) return <ReadyItemUnavailable />;
   return <ReadyItemDetails key={item.id} item={item} />;
 }
 
-export function ReadyItemSkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading product" className="mx-auto grid max-w-360 gap-10 px-5 pt-16 pb-24 lg:grid-cols-2 lg:px-10">
-      <div className="aspect-square animate-pulse rounded-md bg-paper motion-reduce:animate-none" />
-      <div>
-        <div className="h-10 w-3/4 rounded-md bg-paper" />
-        <div className="mt-6 h-4 w-full rounded bg-paper" />
-        <div className="mt-10 h-24 rounded-md bg-paper" />
-      </div>
-    </div>
-  );
-}
-
-function ReadyItemDetails({ item }: { item: ReadyItem }) {
+function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
   const id = useId();
   const router = useRouter();
   const [photo, setPhoto] = useState(0);
   const [size, setSize] = useState("");
   const [sizeMissing, setSizeMissing] = useState(false);
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState<string | null>(null);
+  const cart = useAddToCart();
 
   const soldOut = isSoldOut(item);
   const qty = Number.isFinite(quantity) ? Math.max(1, Math.floor(quantity)) : 1;
@@ -67,10 +47,9 @@ function ReadyItemDetails({ item }: { item: ReadyItem }) {
   const pick = (sizeId: string) => {
     setSize(sizeId);
     setSizeMissing(false);
-    setAdded(null);
   };
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (soldOut) return;
     if (item.sizes.length > 0 && !chosenSize) {
@@ -94,14 +73,16 @@ function ReadyItemDetails({ item }: { item: ReadyItem }) {
       tiers: [{ qty: 1, discount: 0 }],
       unitLabel: "item",
       minQuantity: 1,
+      kind: "ready",
+      ...(chosenSize ? { sizeId: chosenSize.id } : {}),
     };
     if ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "buy") {
       setBuyNow(line);
       router.push("/checkout?buy=now");
       return;
     }
-    addToCart(line);
-    setAdded(`Added ${pluralise(qty, "item")} to your cart.`);
+    /* the toast says "Added to cart" (with "View cart") or why it couldn't be added */
+    await cart.add(line);
   };
 
   return (
@@ -250,7 +231,6 @@ function ReadyItemDetails({ item }: { item: ReadyItem }) {
                   value={quantity}
                   onChange={(e) => {
                     setQuantity(e.target.valueAsNumber);
-                    setAdded(null);
                   }}
                   className="h-13 w-32 rounded-md border border-line px-4 text-[17px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 />
@@ -274,21 +254,12 @@ function ReadyItemDetails({ item }: { item: ReadyItem }) {
                   <button
                     type="submit"
                     value="cart"
+                    disabled={cart.isAdding}
                     className="flex h-13 items-center justify-center rounded-full border-2 border-ink bg-white text-[17px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
                   >
                     Add to cart
                   </button>
                 </div>
-                <p role="status" className="text-[15px] empty:hidden">
-                  {added && (
-                    <span className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-cyan/10 px-4 py-3">
-                      <span className="font-semibold">{added}</span>
-                      <Link href="/account/cart" className="font-semibold text-cyan-ink underline underline-offset-4">
-                        View cart
-                      </Link>
-                    </span>
-                  )}
-                </p>
               </div>
             </div>
           )}

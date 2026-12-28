@@ -1,18 +1,25 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
-import { useAdminVariations } from "@/hooks/useAdmin";
-import { useSiteContent } from "@/hooks/useSiteContent";
+import { useId, useRef, useState } from "react";
+import { useProductMutations, useSavePhotoDefaults } from "@/hooks/useAdminCatalog";
+import { useUpload } from "@/hooks/useUpload";
 import ProductArt from "@/components/products/ProductArt";
-import type { PublishState, ProductEditorProps } from "@/types/admin";
+import { adminQueries } from "@/queries/admin";
+import { isApiError, type ProductInput } from "@/services";
+import type { EditorPhoto, ProductEditorProps, ProductFormProps, PublishState } from "@/types/admin";
 import type { QuantityTier } from "@/types/product";
 import type { PhotoDefaults, PhotoFit, PhotoShape } from "@/types/site";
+import { dataUrlToFile, toCategoryOptions, toEditorPhotos, toPhotoInput, usableVariations } from "@/utils/admin";
 import { FIT_LABELS, PHOTO_SIZES, fitImage, isPicture } from "@/utils/imageFit";
-import { saveSiteContent } from "@/utils/siteContent";
+import { SITE_DEFAULTS } from "@/utils/siteContent";
 import { formatCedi, slugify } from "@/utils/format";
+import { notify } from "@/utils/toast";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
+import { AdminLoadError } from "./AdminLoadState";
+import ProductEditorSkeleton from "@/components/skeleton/admin/ProductEditorSkeleton";
 import PageHeader from "./PageHeader";
 
 const input =
@@ -20,24 +27,56 @@ const input =
 const panel = "rounded-md bg-white ring-1 ring-line";
 const legend = "text-[17px] font-bold";
 
-/* a photo as chosen (kept so it can be refitted) and fitted to the standard size */
-interface Photo {
-  id: string;
-  file: File;
-  url: string;
-  name: string;
-}
-
 let photoKey = 0;
 
-export default function ProductEditor({ product, categories, variations: sampleVariations }: ProductEditorProps) {
+/* API field names → this form's field ids */
+const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group" };
+
+/* Edit: GET /api/admin/products/[code] brings the product and both select lists in one call.
+   New: the category and variation lists. */
+export default function ProductEditor({ code }: ProductEditorProps) {
+  return code ? <EditProduct code={code} /> : <NewProduct />;
+}
+
+function EditProduct({ code }: { code: string }) {
+  const { data, error, refetch } = useQuery(adminQueries.products.detail(code));
+  if (data)
+    return <ProductForm key={data.product.id} product={data.product} categories={data.categories} variations={data.variations} />;
+  if (error)
+    return <AdminLoadError error={error} onRetry={() => refetch()} missing={{ back: { href: "/admin/products", label: "Products" }, noun: "product" }} />;
+  return <ProductEditorSkeleton />;
+}
+
+function NewProduct() {
+  const categories = useQuery(adminQueries.categories());
+  const variations = useQuery(adminQueries.variations.list());
+  if (categories.data && variations.data)
+    return <ProductForm categories={toCategoryOptions(categories.data)} variations={variations.data} />;
+  const error = categories.error ?? variations.error;
+  if (error)
+    return (
+      <AdminLoadError
+        error={error}
+        onRetry={() => {
+          void categories.refetch();
+          void variations.refetch();
+        }}
+      />
+    );
+  return <ProductEditorSkeleton label="Loading the product form" />;
+}
+
+function ProductForm({ product, categories, variations: allVariations }: ProductFormProps) {
   const id = useId();
-  // includes variations added on the Variations page; skip ones still without choices
-  const variations = useAdminVariations(sampleVariations).filter((v) => v.choices.length > 0);
+  const form = useRef<HTMLFormElement>(null);
+  const variations = usableVariations(allVariations);
   const router = useRouter();
   const isNew = !product;
+  const { create, update, remove } = useProductMutations();
+  const uploader = useUpload("product_image");
+  const settings = useQuery(adminQueries.settings());
+  const savePhotoDefaults = useSavePhotoDefaults();
 
-  // TODO: save to the database and upload photos to storage; edits last for this visit only
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!isNew);
@@ -49,18 +88,24 @@ export default function ProductEditor({ product, categories, variations: sampleV
   const [tiers, setTiers] = useState<QuantityTier[]>(product?.tiers ?? [{ qty: 1, discount: 0 }]);
   const [chosen, setChosen] = useState<string[]>(product?.variationIds ?? []);
   const [status, setStatus] = useState<PublishState>(product?.status ?? "draft");
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<EditorPhoto[]>(() => toEditorPhotos(product));
   const [fitting, setFitting] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const photoDefaults = useSiteContent().photoDefaults;
-  const size = PHOTO_SIZES[photoDefaults.shape];
+  const photoDefaults = settings.data?.photo_defaults ?? SITE_DEFAULTS.photoDefaults;
+  /* the photo size chosen here but not saved yet; it is saved (for every product) with the product */
+  const [sizeDraft, setSizeDraft] = useState<PhotoDefaults | null>(null);
+  const photoSize = sizeDraft ?? photoDefaults;
+  const sizeChanged = !!sizeDraft && (sizeDraft.shape !== photoDefaults.shape || sizeDraft.fit !== photoDefaults.fit);
+  const size = PHOTO_SIZES[photoSize.shape];
 
-  /* fit new files, or refit every photo after the size setting changes */
-  const fitPhotos = async (list: { id: string; file: File; name: string }[], settings: PhotoDefaults) => {
+  /* fit new files, or refit the photos chosen in this visit after the size setting changes (saved ones keep their size) */
+  const fitPhotos = async (list: EditorPhoto[], settings: PhotoDefaults) => {
     const { width, height } = PHOTO_SIZES[settings.shape];
     setFitting(true);
     try {
-      return await Promise.all(list.map(async (p) => ({ ...p, url: await fitImage(p.file, { width, height, fit: settings.fit }) })));
+      return await Promise.all(
+        list.map(async (p) => (p.file ? { ...p, uploadId: undefined, url: await fitImage(p.file, { width, height, fit: settings.fit }) } : p)),
+      );
     } finally {
       setFitting(false);
     }
@@ -69,26 +114,54 @@ export default function ProductEditor({ product, categories, variations: sampleV
   const addPhotos = async (files: File[]) => {
     const pictures = files.filter(isPicture);
     setPhotoError(pictures.length < files.length ? "Some files were skipped: choose JPG, PNG or WebP pictures." : null);
-    const fitted = await fitPhotos(pictures.map((file) => ({ id: `p${photoKey++}`, file, name: file.name })), photoDefaults);
-    setPhotos((ps) => [...ps, ...fitted]);
+    try {
+      const fitted = await fitPhotos(pictures.map((file) => ({ key: `p${photoKey++}`, file, name: file.name, url: "" })), photoSize);
+      setPhotos((ps) => [...ps, ...fitted]);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "That picture couldn't be used.");
+    }
   };
 
-  /* the size is a shop-wide setting: changing it here changes it for every product */
+  /* the size is a shop-wide setting: a change here only previews it (new photos are refitted in the page,
+     nothing is uploaded) until Save, which saves it for every product along with this one */
   const changeSize = async (patch: Partial<PhotoDefaults>) => {
-    const next = { ...photoDefaults, ...patch };
-    saveSiteContent({ photoDefaults: next });
-    if (photos.length) setPhotos(await fitPhotos(photos, next));
+    const next = { ...photoSize, ...patch };
+    setSizeDraft(next);
+    if (photos.some((p) => p.file)) setPhotos(await fitPhotos(photos, next));
   };
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const category = categories.find((c) => c.slug === categorySlug);
   const priceNumber = Number(price);
   const best = tiers.length ? tiers[tiers.length - 1] : undefined;
 
+  /* new photos go up one at a time before the product is saved; each keeps its upload id */
+  const uploadPhotos = async () => {
+    const out: EditorPhoto[] = [];
+    for (const p of photos) {
+      if (!p.file || p.uploadId) {
+        out.push(p);
+        continue;
+      }
+      const up = await uploader.upload(dataUrlToFile(p.url, p.name));
+      out.push({ ...p, uploadId: up.id });
+      // kept straight away, so "Try again" after a failure doesn't upload this one twice
+      const done = new Map(out.map((x) => [x.key, x]));
+      setPhotos((ps) => ps.map((x) => done.get(x.key) ?? x));
+    }
+    return out;
+  };
+
   const save = (e: React.FormEvent) => {
     e.preventDefault();
+    void submit();
+  };
+
+  /* one toast per save: "Uploading photos…" (if any are new) turns into the result */
+  const submit = async () => {
+    const toastId = `product-save-${product?.id ?? "new"}`;
     const next: Record<string, string> = {};
     if (!name.trim()) next.name = "Enter a product name.";
     if (!slug.trim()) next.slug = "Enter a web address for the product.";
@@ -96,11 +169,85 @@ export default function ProductEditor({ product, categories, variations: sampleV
     if (!unitLabel.trim()) next.unit = "Enter what one unit is called, such as piece or card.";
     setErrors(next);
     if (Object.keys(next).length) {
-      setMessage(null);
+      notify.warning("Check the highlighted fields", { id: toastId, description: Object.values(next)[0] });
       document.getElementById(`${id}-${Object.keys(next)[0]}`)?.focus();
       return;
     }
-    setMessage(isNew ? `${name} added as ${status === "published" ? "a live product" : "a draft"}.` : "Changes saved.");
+
+    setSaving(true);
+    try {
+      if (sizeChanged) {
+        notify.loading("Saving the photo size…", { id: toastId });
+        await savePhotoDefaults.mutateAsync(photoSize);
+        setSizeDraft(null);
+      }
+      if (photos.some((p) => p.file && !p.uploadId)) notify.loading("Uploading photos…", { id: toastId });
+      const uploaded = await uploadPhotos();
+      const input: ProductInput = {
+        name: name.trim(),
+        slug: slug.trim(),
+        categorySlug,
+        groupSlug: group || null,
+        description: description.trim(),
+        price: priceNumber,
+        unitLabel: unitLabel.trim(),
+        tiers,
+        variationIds: chosen,
+        status,
+        photos: toPhotoInput(uploaded),
+        art: product?.art ?? "promo-items",
+        ...(product?.color && { color: product.color }),
+      };
+      if (isNew) {
+        const saved = await create.mutateAsync({ input, options: { categories, variations: allVariations } });
+        const live = saved.status === "published";
+        /* the toast outlives the page change, so it is the "just added" note */
+        notify.success("Product created", {
+          id: toastId,
+          description: `${saved.name}, ${live ? "live in the shop" : "saved as a draft"}.`,
+          action: live
+            ? { label: "View in shop", onClick: () => window.open(`/shop/${saved.categorySlug}/${saved.slug}`, "_blank") }
+            : { label: "Add another", onClick: () => router.push("/admin/products/new") },
+        });
+        router.replace(`/admin/products/${saved.id}`);
+        return;
+      }
+      const saved = await update.mutateAsync({ code: product.id, patch: input });
+      notify.success("Changes saved", { id: toastId, description: sizeChanged ? `${saved.name}. The photo size is saved for every product.` : saved.name });
+    } catch (err) {
+      const fields: Record<string, string> = {};
+      if (isApiError(err))
+        for (const [key, text] of Object.entries(err.fields)) {
+          const field = FIELD_IDS[key];
+          if (field) fields[field] = text;
+        }
+      setErrors(fields);
+      const first = Object.keys(fields)[0];
+      if (first) {
+        /* server-side field problems stay next to the fields */
+        notify.warning("Check the highlighted fields", { id: toastId, description: Object.values(fields)[0] });
+        document.getElementById(`${id}-${first}`)?.focus();
+      } else
+        notify.error(err, {
+          id: toastId,
+          title: isNew ? "Product not created" : "Changes not saved",
+          retry: () => form.current?.requestSubmit(), // the current form, with the photos already uploaded
+        });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteProduct = async () => {
+    if (!product) return;
+    try {
+      await remove.mutateAsync(product.id);
+      notify.success("Product deleted", { description: product.name });
+      router.push("/admin/products");
+    } catch (err) {
+      setConfirmDelete(false);
+      notify.error(err, { title: "Product not deleted", retry: () => void deleteProduct() });
+    }
   };
 
   const fieldError = (key: string) =>
@@ -111,7 +258,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
     ) : null;
 
   return (
-    <form onSubmit={save} noValidate>
+    <form ref={form} onSubmit={save} noValidate>
       <PageHeader
         back={{ href: "/admin/products", label: "Products" }}
         title={isNew ? "Add a product" : name || "Untitled product"}
@@ -124,10 +271,6 @@ export default function ProductEditor({ product, categories, variations: sampleV
           )
         }
       />
-
-      <p role="status" className="mb-5 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
-        {message}
-      </p>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -237,7 +380,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 </label>
                 <select
                   id={`${id}-shape`}
-                  value={photoDefaults.shape}
+                  value={photoSize.shape}
                   onChange={(e) => changeSize({ shape: e.target.value as PhotoShape })}
                   className={input}
                 >
@@ -256,7 +399,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                       <input
                         type="radio"
                         name={`${id}-fit`}
-                        checked={photoDefaults.fit === f}
+                        checked={photoSize.fit === f}
                         onChange={() => changeSize({ fit: f })}
                         className="mt-1 accent-ink"
                       />
@@ -269,9 +412,22 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 </div>
               </fieldset>
               <p className="text-[14px] text-graphite sm:col-span-2">This is the default for every product. Photos already added here are refitted when you change it.</p>
+              {sizeChanged && (
+                <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-orange/40 bg-orange/10 px-3 py-2 text-[14px] font-semibold text-[#b34700] sm:col-span-2">
+                  <span>Unsaved: press {isNew ? "Save" : "Save changes"} to apply this photo size to every product.</span>
+                  <button type="button" onClick={() => void changeSize(photoDefaults)} className={`rounded-sm underline underline-offset-4 hover:text-ink ${focus}`}>
+                    Keep the saved size
+                  </button>
+                </p>
+              )}
             </div>
 
             {photoError && <p role="alert" className="mb-3 text-[14px] font-semibold text-[#c8102e]">{photoError}</p>}
+            {!fitting && photos.some((p) => p.file && !p.uploadId) && (
+              <p role="status" className="mb-3 rounded-md border border-orange/40 bg-orange/10 px-3 py-2 text-[14px] font-semibold text-[#b34700]">
+                Save changes to apply the new photos.
+              </p>
+            )}
             <p role="status" className="sr-only">{fitting ? "Fitting photos" : ""}</p>
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5" style={{ ["--photo-ratio" as string]: `${size.width} / ${size.height}` }}>
               {!isNew && photos.length === 0 && (
@@ -281,13 +437,13 @@ export default function ProductEditor({ product, categories, variations: sampleV
                 </li>
               )}
               {photos.map((p, i) => (
-                <li key={p.id} className="relative aspect-(--photo-ratio) overflow-hidden rounded-md bg-paper ring-1 ring-line">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- local previews of files not uploaded yet */}
+                <li key={p.key} className="relative aspect-(--photo-ratio) overflow-hidden rounded-md bg-paper ring-1 ring-line">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- saved photos and local previews of files not uploaded yet */}
                   <img src={p.url} alt={p.name} className="h-full w-full object-cover" />
                   {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded bg-white px-1.5 py-0.5 text-[12px] font-semibold">Main</span>}
                   <button
                     type="button"
-                    onClick={() => setPhotos((ps) => ps.filter((x) => x.id !== p.id))}
+                    onClick={() => setPhotos((ps) => ps.filter((x) => x.key !== p.key))}
                     className={`absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-white text-[16px] shadow ${focus}`}
                   >
                     <span aria-hidden>×</span>
@@ -301,7 +457,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                   className="flex aspect-(--photo-ratio) cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line text-center text-[14px] font-semibold text-graphite transition-colors hover:border-cyan hover:text-ink has-focus-visible:border-cyan"
                 >
                   <span aria-hidden className="text-[25px] leading-none">+</span>
-                  {fitting ? "Fitting…" : "Add photos"}
+                  {fitting ? "Fitting…" : uploader.isUploading ? `Uploading… ${Math.round(uploader.progress)}%` : "Add photos"}
                   <input
                     id={`${id}-photos`}
                     type="file"
@@ -490,8 +646,16 @@ export default function ProductEditor({ product, categories, variations: sampleV
           </section>
 
           <div className="flex flex-col gap-3">
-            <button type="submit" className={`${primaryButton} w-full`}>
-              {isNew ? (status === "published" ? "Add and put live" : "Save as draft") : "Save changes"}
+            <button type="submit" disabled={saving || fitting} className={`${primaryButton} w-full disabled:opacity-50`}>
+              {saving
+                ? uploader.isUploading
+                  ? `Uploading photos… ${Math.round(uploader.progress)}%`
+                  : "Saving…"
+                : isNew
+                  ? status === "published"
+                    ? "Add and put live"
+                    : "Save as draft"
+                  : "Save changes"}
             </button>
             {!isNew &&
               (confirmDelete ? (
@@ -499,7 +663,7 @@ export default function ProductEditor({ product, categories, variations: sampleV
                   <p className="font-semibold">Delete {name}?</p>
                   <p className="mt-1 text-graphite">Customers won&rsquo;t be able to find or order it. Past orders keep their details.</p>
                   <div className="mt-3 flex gap-3">
-                    <button type="button" onClick={() => router.push("/admin/products")} className={`rounded-full bg-[#c8102e] px-4 py-2 font-semibold text-white ${focus}`}>
+                    <button type="button" disabled={remove.isPending} onClick={deleteProduct} className={`rounded-full bg-[#c8102e] px-4 py-2 font-semibold text-white disabled:opacity-50 ${focus}`}>
                       Delete product
                     </button>
                     <button type="button" onClick={() => setConfirmDelete(false)} autoFocus className={`${ghostButton} px-4 py-2 text-[15px]`}>

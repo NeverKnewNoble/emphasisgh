@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ArtKind } from "./art";
 import type { NavLink } from "./navigation";
+import type { CustomerOrder } from "./api/orders";
 
 /* The signed-in person, kept in the browser until real accounts exist */
 export interface Session {
@@ -85,17 +86,16 @@ export interface SampleAccount {
 }
 
 export interface OrdersViewProps {
-  account: SampleAccount;
   whatsapp: string;
 }
 
 export interface OrderCardProps {
-  order: Order;
+  /* GET /api/account/orders: Order plus cancelled, payment and money totals */
+  order: CustomerOrder;
   whatsapp: string;
 }
 
 export interface DesignsViewProps {
-  account: SampleAccount;
   whatsapp: string;
 }
 
@@ -114,5 +114,21 @@ export interface ProfileFieldProps {
   label: string;
   htmlFor: string;
   hint?: string;
+  /* the server's message for this field (ApiError.fields) */
+  error?: string;
   children: ReactNode;
 }
+
+export interface ProfileFormProps {
+  session: Session;
+}
+
+/* the change-password and delete-account forms on the profile page */
+export interface ProfileSubFormProps {
+  onDone: () => void;
+}
+
+export interface AccountIconProps {
+  icon: AccountLinkIcon;
+}
+

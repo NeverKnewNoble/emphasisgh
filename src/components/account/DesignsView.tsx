@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import AccountSkeleton from "@/components/account/AccountSkeleton";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import DesignsSkeleton from "@/components/skeleton/account/DesignsSkeleton";
 import EmptyDesigns from "@/components/empty-state/EmptyDesigns";
 import SignedOut from "@/components/empty-state/SignedOut";
 import ProductArt from "@/components/products/ProductArt";
 import { useSession } from "@/hooks/useSession";
-import type { DesignCardProps, DesignsViewProps } from "@/types/account";
+import { accountKeys, accountQueries } from "@/queries/account";
+import { accountService, errorManager } from "@/services";
+import type { DesignCardProps, DesignsViewProps, SavedDesign } from "@/types/account";
 import { formatDate, pluralise } from "@/utils/format";
+import { canRetry } from "@/utils/retry";
+import { notify } from "@/utils/toast";
 import { focus, orangeButton } from "@/utils/ui";
 
 function DesignCard({ design, whatsapp, onRemove }: DesignCardProps) {
@@ -58,16 +62,45 @@ function DesignCard({ design, whatsapp, onRemove }: DesignCardProps) {
   );
 }
 
-export default function DesignsView({ account, whatsapp }: DesignsViewProps) {
-  const session = useSession();
-  // TODO: load and delete designs through the accounts backend; removals only last for this visit
-  const [removed, setRemoved] = useState<string[]>([]);
+export default function DesignsView({ whatsapp }: DesignsViewProps) {
+  const { user, isPending } = useSession();
+  const queryClient = useQueryClient();
+  const query = useQuery(accountQueries.designs(!!user));
 
-  if (session === null) return <AccountSkeleton label="Loading your designs" />;
-  if (!session)
+  /* the card goes at once; it comes back if the server refuses.
+     No "Undo" on the toast: there's no call to bring a removed design back. */
+  const remove = useMutation({
+    mutationFn: (id: string) => accountService.removeDesign(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: accountKeys.designs });
+      const previous = queryClient.getQueryData<SavedDesign[]>(accountKeys.designs);
+      queryClient.setQueryData<SavedDesign[]>(accountKeys.designs, (list) => list?.filter((d) => d.id !== id));
+      return { previous, name: previous?.find((d) => d.id === id)?.name };
+    },
+    onSuccess: (_data, _id, context) => {
+      notify.success("Design removed", { description: context?.name ? `“${context.name}” is no longer in your saved designs.` : undefined });
+    },
+    onError: (err, id, context) => {
+      if (context?.previous) queryClient.setQueryData(accountKeys.designs, context.previous);
+      notify.error(err, {
+        title: context?.name ? `Couldn’t remove “${context.name}”` : "Couldn’t remove the design",
+        retry: canRetry(err) ? () => remove.mutate(id) : undefined,
+      });
+    },
+  });
+
+  if (isPending) return <DesignsSkeleton />;
+  if (!user)
     return <SignedOut what="your saved designs" reason="Your approved artwork is kept here so you can reprint it any time without sending it again." />;
+  if (query.isPending) return <DesignsSkeleton />;
+  if (query.isError)
+    return (
+      <p role="alert" className="text-[17px] text-graphite">
+        {errorManager.message(query.error)}
+      </p>
+    );
 
-  const designs = (session.email.toLowerCase() === account.email ? account.designs : []).filter((d) => !removed.includes(d.id));
+  const designs = query.data;
   if (designs.length === 0) return <EmptyDesigns whatsapp={whatsapp} />;
   const drafts = designs.filter((d) => d.state === "draft").length;
 
@@ -80,10 +113,15 @@ export default function DesignsView({ account, whatsapp }: DesignsViewProps) {
         Reprint anything marked ready to print with the same artwork.
         {drafts > 0 && ` ${pluralise(drafts, "draft")} ${drafts === 1 ? "is" : "are"} still waiting on your go-ahead.`}
       </p>
+      {remove.isError && (
+        <p role="alert" className="mt-3 text-[16px] font-semibold text-orange">
+          {errorManager.message(remove.error)}
+        </p>
+      )}
 
       <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {designs.map((d) => (
-          <DesignCard key={d.id} design={d} whatsapp={whatsapp} onRemove={(id) => setRemoved((r) => [...r, id])} />
+          <DesignCard key={d.id} design={d} whatsapp={whatsapp} onRemove={(id) => remove.mutate(id)} />
         ))}
         <li>
           <a

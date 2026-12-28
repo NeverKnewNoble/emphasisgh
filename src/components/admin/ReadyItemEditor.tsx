@@ -1,33 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
-import { useLoadedSiteContent } from "@/hooks/useSiteContent";
+import { useId, useRef, useState } from "react";
+import { useCollectionWrites } from "@/hooks/useAdminContent";
+import { usePendingPictures } from "@/hooks/usePendingPictures";
+import { readyItemsCollection } from "@/queries/admin";
+import { adminReadyItemsService } from "@/services";
+import type { FormProps, ReadyItemEditorProps } from "@/types/admin";
 import type { ReadyItem } from "@/types/site";
+import { isNotFound, saveFailure } from "@/utils/adminContent";
 import { adminError, adminInput, adminLabel, adminPanel, adminTextarea } from "@/utils/adminUi";
-import { slugify } from "@/utils/format";
-import { SITE_DEFAULTS, saveSiteContent } from "@/utils/siteContent";
-import { focus, textLink } from "@/utils/ui";
+import { slugify, toNumber } from "@/utils/format";
+import { isPendingPicture } from "@/utils/pictures";
+import { blankItem, toReadyItemInput } from "@/utils/readyItems";
+import { notify } from "@/utils/toast";
+import { textLink } from "@/utils/ui";
+import { QueryErrorNote } from "./collection/ItemPage";
 import PageHeader from "./PageHeader";
 import { PhotoStrip, SizeList } from "./ReadyItemParts";
-import SaveBar, { EditorSkeleton } from "./SaveBar";
+import SaveBar from "./SaveBar";
+import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
+import ItemNotFound from "@/components/empty-state/admin/ItemNotFound";
 import Switch from "./Switch";
 
 const BACK = { href: "/admin/ready-made", label: "All products for sale" };
-
-const blankItem = (): ReadyItem => ({
-  id: `ready-${Date.now()}`,
-  slug: "",
-  name: "",
-  description: "",
-  price: 0,
-  images: [],
-  art: "promo-items",
-  sizes: [],
-  active: true,
-  featured: false,
-});
 
 /* the whole product's stock, spelled out: [sold out?, title, what it means] */
 const STOCK_CHOICES = [
@@ -35,18 +33,15 @@ const STOCK_CHOICES = [
   [true, "Sold out", "It stays on the site marked “Sold out”, but customers can't buy it. Choose “In stock” when it is back."],
 ] as const;
 
-const toNumber =(v: string) => (v.trim() === "" ? undefined : Math.max(0, Number(v)));
-
-interface FormProps {
-  initial: ReadyItem;
-  isNew: boolean;
-  /* every product, so web addresses stay unique and saving updates the list */
-  all: ReadyItem[];
-}
-
 function ReadyItemForm({ initial, isNew, all }: FormProps) {
   const id = useId();
   const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  const writes = useCollectionWrites(readyItemsCollection.keys, adminReadyItemsService);
+  // new photos stay in the page until Save, then go to Blob one at a time
+  const pictures = usePendingPictures("ready_image");
+  const [uploading, setUploading] = useState(false);
+  const toastId = `${id}-save`;
   const [item, setDraft] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -58,8 +53,67 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
     setMessage(null);
   };
 
-  const onSubmit = (e: React.FormEvent) => {
+  /* the page of a product customers can see, in a new tab (the admin stays open) */
+  const viewInShop = (x: ReadyItem) => (x.active ? { label: "View in shop", onClick: () => window.open(`/ready-made/${x.slug}`, "_blank", "noopener") } : undefined);
+
+  /* uploads the photos not saved yet, in order; each address is written back straight away
+     so "Try again" after a failure doesn't upload the same photo twice */
+  const uploadPhotos = async (next: ReadyItem) => {
+    const waiting = next.images.filter(isPendingPicture).length;
+    if (!waiting) return next;
+    notify.loading(waiting > 1 ? `Uploading ${waiting} photos…` : "Uploading photo…", { id: toastId });
+    setUploading(true);
+    const images = [...next.images];
+    try {
+      for (const [i, src] of images.entries()) {
+        if (!isPendingPicture(src)) continue;
+        images[i] = (await pictures.upload(src, next.slug || "photo")) ?? src;
+        const done = [...images];
+        setDraft((x) => ({ ...x, images: done }));
+      }
+    } finally {
+      setUploading(false);
+    }
+    return { ...next, images };
+  };
+
+  const save = async (draft: ReadyItem) => {
+    try {
+      const next = await uploadPhotos(draft);
+      const body = toReadyItemInput(next);
+      const result = isNew ? await writes.create.mutateAsync(body) : await writes.update.mutateAsync({ id: next.id, patch: body });
+      notify.success(isNew ? "Product added" : "Changes saved", {
+        id: toastId,
+        description: result.active ? result.name : `${result.name} is hidden from customers`,
+        action: viewInShop(result),
+      });
+      if (isNew) {
+        router.replace(`/admin/ready-made/${result.id}?added=1`);
+        return;
+      }
+      setSaved(result);
+      setDraft(result);
+      setMessage(result.active ? "Saved. The Ready-made page shows these details now." : "Saved. This product is hidden from customers.");
+    } catch (err) {
+      const failed = saveFailure(err);
+      setErrors(failed.fields);
+      setMessage(failed.message);
+      const first = Object.keys(failed.fields)[0];
+      if (first) document.getElementById(`${id}-${first}`)?.focus();
+      /* field errors stay next to their fields; the toast points at them */
+      if (first) notify.error(err, { id: toastId, title: "Check the highlighted fields" });
+      else
+        notify.error(err, {
+          id: toastId,
+          title: isNew ? "Couldn’t add the product" : "Couldn’t save your changes",
+          retry: () => form.current?.requestSubmit(), // the current form, with any photos already uploaded
+        });
+    }
+  };
+
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading || writes.create.isPending || writes.update.isPending) return;
     /* fill in a missing web address from the name */
     const next = { ...item, name: item.name.trim(), slug: slugify(item.slug || item.name) };
     const errs: Record<string, string> = {};
@@ -72,27 +126,16 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
     if (Object.keys(errs).length) {
       setMessage("Fix the highlighted fields, then save.");
       document.getElementById(`${id}-${Object.keys(errs)[0]}`)?.focus();
+      notify.warning("Check the highlighted fields", { id: "admin-form-check" });
       return;
     }
-    const list = isNew ? [...all, next] : all.map((y) => (y.id === next.id ? next : y));
-    try {
-      saveSiteContent({ readyItems: list });
-    } catch {
-      setMessage("Couldn't save: the photos are too large for this browser. Try fewer or smaller photos.");
-      return;
-    }
-    if (isNew) {
-      router.replace(`/admin/ready-made/${next.id}?added=1`);
-      return;
-    }
-    setSaved(next);
-    setMessage(next.active ? "Saved. The Ready-made page shows these details now." : "Saved. This product is hidden from customers.");
+    await save(next);
   };
 
   const title = isNew ? "Add a product for sale" : saved.name || "Untitled product";
 
   return (
-    <form noValidate onSubmit={onSubmit}>
+    <form ref={form} noValidate onSubmit={onSubmit}>
       <PageHeader
         back={BACK}
         title={title}
@@ -125,7 +168,13 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
                 <label htmlFor={`${id}-name`} className={adminLabel}>
                   Product name
                 </label>
-                <input id={`${id}-name`} value={item.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={!!errors.name || undefined} className={adminInput} />
+                <input
+                  id={`${id}-name`}
+                  value={item.name}
+                  onChange={(e) => set({ name: e.target.value })}
+                  aria-invalid={!!errors.name || undefined}
+                  className={adminInput}
+                />
                 {errors.name && <p className={adminError}>{errors.name}</p>}
               </div>
               <div className="sm:col-span-2">
@@ -164,7 +213,9 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
                   Web address
                 </label>
                 <div className="flex items-center">
-                  <span className="flex h-11 items-center rounded-l-md border border-r-0 border-line bg-paper px-3 text-[15px] text-graphite">/ready-made/</span>
+                  <span className="flex h-11 items-center rounded-l-md border border-r-0 border-line bg-paper px-3 text-[15px] text-graphite">
+                    /ready-made/
+                  </span>
                   <input
                     id={`${id}-slug`}
                     value={item.slug}
@@ -222,7 +273,11 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
                   aria-invalid={!!errors.was || undefined}
                   className={adminInput}
                 />
-                {errors.was ? <p className={adminError}>{errors.was}</p> : <p className="mt-1.5 text-[14px] text-graphite">Shown crossed out, with the % off.</p>}
+                {errors.was ? (
+                  <p className={adminError}>{errors.was}</p>
+                ) : (
+                  <p className="mt-1.5 text-[14px] text-graphite">Shown crossed out, with the % off.</p>
+                )}
               </div>
             </div>
           </section>
@@ -232,11 +287,11 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
               Status
             </h2>
             <div className="mt-4 flex flex-col gap-4 text-[15px]">
-              <label className="flex items-center justify-between gap-3 font-semibold">
+              <label className="flex cursor-pointer items-center justify-between gap-3 font-semibold">
                 On the site
                 <Switch checked={item.active} onChange={(active) => set({ active })} label="Show on the site" />
               </label>
-              <label className="flex items-center justify-between gap-3 font-semibold">
+              <label className="flex cursor-pointer items-center justify-between gap-3 font-semibold">
                 Featured on the home page
                 <Switch checked={item.featured} onChange={(featured) => set({ featured })} label="Feature on the home page" />
               </label>
@@ -272,7 +327,13 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
                 <label htmlFor={`${id}-stock`} className={adminLabel}>
                   Note under the price <span className="font-normal text-graphite">(optional)</span>
                 </label>
-                <input id={`${id}-stock`} value={item.stockNote ?? ""} onChange={(e) => set({ stockNote: e.target.value || undefined })} placeholder="Only 4 left" className={adminInput} />
+                <input
+                  id={`${id}-stock`}
+                  value={item.stockNote ?? ""}
+                  onChange={(e) => set({ stockNote: e.target.value || undefined })}
+                  placeholder="Only 4 left"
+                  className={adminInput}
+                />
                 <p className="mt-1.5 text-[14px] text-graphite">For example “Only 4 left”. Hidden while it is sold out.</p>
               </div>
             </div>
@@ -283,6 +344,7 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
       <SaveBar
         dirty={dirty}
         message={message}
+        busy={uploading ? `Uploading photos… ${Math.round(pictures.progress)}%` : writes.create.isPending || writes.update.isPending ? "Saving…" : null}
         onDiscard={() => {
           if (isNew) return router.push(BACK.href);
           setDraft(saved);
@@ -295,26 +357,21 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
 }
 
 /* The admin page of one product for sale; leave out itemId to add a new one */
-export default function ReadyItemEditor({ itemId, added }: { itemId?: string; added?: boolean }) {
-  const content = useLoadedSiteContent();
-  if (!content) return <EditorSkeleton />;
-  const all = content.readyItems ?? SITE_DEFAULTS.readyItems;
+export default function ReadyItemEditor({ itemId, added }: ReadyItemEditorProps) {
+  const queryClient = useQueryClient();
+  /* every product, so web addresses stay unique and the type list can be offered */
+  const list = useQuery(readyItemsCollection.list());
+  const detail = useQuery({ ...readyItemsCollection.detail(itemId ?? "", queryClient), enabled: !!itemId });
+  const all = list.data;
 
+  if (list.error && !all) return <QueryErrorNote error={list.error} />;
+  if (!all) return <ItemEditorSkeleton label="Loading product" side="fields" mainPanels={3} sidePanels={2} />;
   if (!itemId) return <ReadyItemForm initial={blankItem()} isNew all={all} />;
 
-  const item = all.find((x) => x.id === itemId);
-  if (!item)
-    return (
-      <>
-        <PageHeader back={BACK} title="Product not found" />
-        <p className="text-[16px] text-graphite">
-          It may have been deleted.{" "}
-          <Link href={BACK.href} className={`font-semibold text-cyan-ink underline ${focus}`}>
-            See all products for sale
-          </Link>
-        </p>
-      </>
-    );
+  const item = detail.data;
+  if (!item && detail.error && !isNotFound(detail.error)) return <QueryErrorNote error={detail.error} />;
+  if (!item && detail.isPending) return <ItemEditorSkeleton label="Loading product" side="fields" mainPanels={3} sidePanels={2} />;
+  if (!item) return <ItemNotFound back={BACK} title="Product not found" linkLabel="See all products for sale" />;
   return (
     <>
       {added && <p className="mb-4 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink">Product added.</p>}

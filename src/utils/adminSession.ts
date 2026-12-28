@@ -1,12 +1,9 @@
 import type { AdminSession } from "@/types/admin";
-import { createLocalStore } from "./localStore";
+import type { PublicUser } from "@/types/services";
 
-/* Front-end stand-in for staff sign-in so the admin screens can be built and reviewed.
-   TODO: replace with real staff accounts and server-side checks on every admin route. */
-const session = createLocalStore<AdminSession | false>("emfarsis-admin-session", false);
-
-export const subscribeAdminSession = session.subscribe;
-export const getAdminSessionSnapshot = session.get;
-export const getAdminSessionServerSnapshot = session.getServer;
-export const adminSignIn = (s: AdminSession) => session.set(s);
-export const adminSignOut = () => session.set(false);
+/* The signed-in user as the admin screens show them: staff and owners only, null for customers
+   and signed-out visitors. The server checks the role again on every admin route. */
+export function toAdminSession(user: PublicUser | null | undefined): AdminSession | null {
+  if (!user || (user.role !== "staff" && user.role !== "owner")) return null;
+  return { name: user.name, email: user.email, role: user.role === "owner" ? "Owner" : "Staff" };
+}

@@ -23,3 +23,7 @@ export function move<T>(list: T[], from: number, to: number) {
   next.splice(to, 0, item);
   return next;
 }
+
+/* Replaces the item with the same id, or adds it at the end */
+export const upsert = <T extends { id: string }>(list: T[], item: T) =>
+  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];

@@ -19,6 +19,8 @@ export default function HeaderPhoto({ photo, shade = "side", priority = true }: 
         fill
         priority={priority}
         sizes="100vw"
+        /* pictures the admin uploads live on the file store, outside the image optimiser */
+        unoptimized={/^https?:/.test(photo.src)}
         className="-z-20 object-cover"
         style={photo.position ? { objectPosition: photo.position } : undefined}
       />

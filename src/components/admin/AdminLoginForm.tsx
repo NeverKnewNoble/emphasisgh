@@ -4,8 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { adminSignIn } from "@/utils/adminSession";
-import { nameFromEmail } from "@/utils/session";
+import { useStaffSignIn } from "@/hooks/useSignIn";
+import { errorManager, isApiError } from "@/services";
+import type { StaffSignInInput } from "@/types/services";
+import { canRetry } from "@/utils/retry";
+import { safeNext } from "@/utils/session";
+import { notify } from "@/utils/toast";
 import { primaryButton } from "@/utils/ui";
 
 const input =
@@ -14,8 +18,32 @@ const input =
 export default function AdminLoginForm() {
   const id = useId();
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const signIn = useStaffSignIn();
+  const busy = signIn.isPending;
   const [shown, setShown] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+
+  /* Kept apart from the form so "Try again" on the toast can send the same details */
+  const submit = async (details: StaffSignInInput) => {
+    setError(null);
+    setFields({});
+    try {
+      const staff = await signIn.mutateAsync(details);
+      const first = staff.name.trim().split(/\s+/)[0];
+      notify.success(first ? `Welcome back, ${first}` : "Welcome back", { description: "You’re signed in to the shop admin." });
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"), "/admin");
+      router.replace(next.startsWith("/admin") ? next : "/admin");
+    } catch (err) {
+      if (isApiError(err) && err.hasFieldErrors) {
+        setFields(err.fields);
+        notify.error(err, { title: "Couldn’t sign you in", description: "Check the highlighted details and try again." });
+      } else {
+        setError(errorManager.message(err));
+        notify.error(err, { title: "Couldn’t sign you in", retry: canRetry(err) ? () => void submit(details) : undefined });
+      }
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-ink px-5 py-16">
@@ -31,18 +59,29 @@ export default function AdminLoginForm() {
           className="mt-8 flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
-            const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
-            setBusy(true);
-            // TODO: check the staff account on the server. This only remembers the person in this browser.
-            adminSignIn({ name: nameFromEmail(email), email, role: "Owner" });
-            router.push("/admin");
+            const d = new FormData(e.currentTarget);
+            void submit({ email: String(d.get("email") ?? "").trim(), password: String(d.get("password") ?? "") });
           }}
         >
           <div>
             <label htmlFor={`${id}-email`} className="mb-2 block text-[15px] font-semibold">
               Staff email
             </label>
-            <input id={`${id}-email`} name="email" type="email" required autoComplete="username" className={input} />
+            <input
+              id={`${id}-email`}
+              name="email"
+              type="email"
+              required
+              autoComplete="username"
+              aria-invalid={!!fields.email || undefined}
+              aria-describedby={fields.email ? `${id}-email-error` : undefined}
+              className={input}
+            />
+            {fields.email && (
+              <p id={`${id}-email-error`} className="mt-2 text-[14px] font-semibold text-orange">
+                {fields.email}
+              </p>
+            )}
           </div>
           <div>
             <label htmlFor={`${id}-password`} className="mb-2 block text-[15px] font-semibold">
@@ -60,7 +99,11 @@ export default function AdminLoginForm() {
                 {shown ? "Hide" : "Show"}
               </button>
             </div>
+            {fields.password && <p className="mt-2 text-[14px] font-semibold text-orange">{fields.password}</p>}
           </div>
+          <p role="alert" className="rounded-md bg-orange/[0.08] px-4 py-3 text-[15px] font-semibold empty:hidden">
+            {error}
+          </p>
           <button type="submit" disabled={busy} className={`${primaryButton} mt-1 h-12 disabled:opacity-60`}>
             {busy ? "Signing in…" : "Sign in"}
           </button>

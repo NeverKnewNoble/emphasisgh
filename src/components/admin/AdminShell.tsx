@@ -3,27 +3,30 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import AdminSignedOut from "@/components/empty-state/admin/AdminSignedOut";
-import { useAdminSession } from "@/hooks/useAdmin";
-import type { AdminShellProps } from "@/types/admin";
-import { adminSignOut } from "@/utils/adminSession";
+import { useSession } from "@/hooks/useSession";
+import { useSignOut } from "@/hooks/useSignOut";
+import type { AdminNavLinksProps, AdminShellProps, CurrentAdminNavLinksProps } from "@/types/admin";
+import { toAdminSession } from "@/utils/adminSession";
 import { initials } from "@/utils/session";
 import AdminIcon from "./AdminIcon";
 
 const focusDark = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
 
 /* Staff area frame: ink sidebar with the sections, content on paper.
-   Pages render on the server as usual; a browser with no staff session sees the sign-in screen instead.
-   TODO: this is not security. Check the staff session on the server for every admin route and action. */
+   The session comes from GET /api/auth/session; a customer or signed-out browser sees the sign-in
+   screen instead. This is only the screen: the (panel) layout redirects on the server, and every
+   /api/admin route checks the role. */
 export default function AdminShell({ links, children }: AdminShellProps) {
-  const pathname = usePathname();
-  const session = useAdminSession();
+  const { user, isPending } = useSession();
+  const session = toAdminSession(user);
+  const signOut = useSignOut("admin");
   const [menuOpen, setMenuOpen] = useState(false);
 
-  if (session === false) return <AdminSignedOut />;
+  if (!isPending && !session) return <AdminSignedOut />;
 
-  const isCurrent = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  const closeMenu = () => setMenuOpen(false);
 
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -57,27 +60,10 @@ export default function AdminShell({ links, children }: AdminShellProps) {
         <p className="mx-5 mb-2 hidden text-[13px] font-semibold text-white/45 lg:block">Admin</p>
 
         <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-3 lg:py-0">
-          <ul className="flex flex-col gap-0.5">
-            {links.map((l) => {
-              const current = isCurrent(l.href);
-              return (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    aria-current={current ? "page" : undefined}
-                    onClick={() => setMenuOpen(false)}
-                    className={`relative flex items-center gap-3 rounded-md px-3 py-2.5 text-[16px] transition-colors ${focusDark} ${
-                      current ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
-                    }`}
-                  >
-                    {current && <span aria-hidden className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-cyan" />}
-                    <AdminIcon icon={l.icon} />
-                    {l.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {/* The link list reads the URL, which for /admin/…/[id] pages is only known on request */}
+          <Suspense fallback={<NavLinks links={links} pathname="" onNavigate={closeMenu} />}>
+            <CurrentNavLinks links={links} onNavigate={closeMenu} />
+          </Suspense>
           <Link
             href="/"
             target="_blank"
@@ -103,7 +89,7 @@ export default function AdminShell({ links, children }: AdminShellProps) {
               </div>
               <button
                 type="button"
-                onClick={adminSignOut}
+                onClick={() => signOut.mutate()}
                 className={`grid size-9 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white ${focusDark}`}
               >
                 <span className="sr-only">Sign out</span>
@@ -120,5 +106,37 @@ export default function AdminShell({ links, children }: AdminShellProps) {
         <div className="mx-auto max-w-[76rem]">{children}</div>
       </main>
     </div>
+  );
+}
+
+function CurrentNavLinks({ links, onNavigate }: CurrentAdminNavLinksProps) {
+  return <NavLinks links={links} pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+/* With pathname "" (the Suspense fallback) no link is marked current */
+function NavLinks({ links, pathname, onNavigate }: AdminNavLinksProps) {
+  const isCurrent = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname !== "" && pathname.startsWith(href));
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {links.map((l) => {
+        const current = isCurrent(l.href);
+        return (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              aria-current={current ? "page" : undefined}
+              onClick={onNavigate}
+              className={`relative flex items-center gap-3 rounded-md px-3 py-2.5 text-[16px] transition-colors ${focusDark} ${
+                current ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              {current && <span aria-hidden className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-cyan" />}
+              <AdminIcon icon={l.icon} />
+              {l.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

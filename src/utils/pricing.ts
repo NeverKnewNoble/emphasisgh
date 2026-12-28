@@ -1,6 +1,7 @@
 /* Price helpers shared by the product page and the cart (safe to use in client components) */
 
 import type { OptionChoice, PrintSize, Product, QuantityTier, Selection } from "@/types/product";
+import { formatCedi } from "./format";
 
 /* First choice of every option group; groups the shopper must choose start empty */
 export const defaultSelection = (product: Product): Selection =>
@@ -50,3 +51,13 @@ export function sizeLabel({ w, h }: PrintSize, vertical = false) {
 /* What a choice reads as on the page and in the cart: sizes follow the chosen orientation */
 export const choiceLabel = (choice: OptionChoice, selection: Selection) =>
   choice.size ? sizeLabel(choice.size, selection.orientation === "vertical") : choice.label;
+
+/* What a choice adds to the price, e.g. "+GH₵ 20" or "+60%" */
+export function extraText(c: OptionChoice) {
+  if (c.priceDelta) return `+${formatCedi(c.priceDelta)}`;
+  if (c.priceFactor && c.priceFactor > 1) return `+${Math.round((c.priceFactor - 1) * 100)}%`;
+  return null;
+}
+
+/* An added price, e.g. "+GH₵ 20", or null when there is none */
+export const priceText = (d?: number) => (d ? `+${formatCedi(d)}` : null);

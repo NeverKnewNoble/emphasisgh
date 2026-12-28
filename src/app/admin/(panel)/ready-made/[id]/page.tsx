@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ReadyItemEditor from "@/components/admin/ReadyItemEditor";
-import { EditorSkeleton } from "@/components/admin/SaveBar";
-import { READY_ITEMS } from "@/utils/sampleData";
+import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
 
 export const metadata: Metadata = { title: "Product for sale" };
 
-/* the sample products are prebuilt; products the admin adds render on request */
-export function generateStaticParams() {
-  return READY_ITEMS.map((i) => ({ id: i.id }));
-}
-
 export default function Page({ params, searchParams }: PageProps<"/admin/ready-made/[id]">) {
   return (
-    <Suspense fallback={<EditorSkeleton />}>
+    <Suspense fallback={<ItemEditorSkeleton label="Loading product" side="fields" mainPanels={3} sidePanels={2} />}>
       <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
