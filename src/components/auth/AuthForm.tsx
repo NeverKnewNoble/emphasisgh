@@ -39,7 +39,7 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
     setError(null);
     setFields({});
     try {
-      await google.mutateAsync({ next: safeNext(new URLSearchParams(window.location.search).get("next"), "/account") });
+      await google.mutateAsync({ next: safeNext(new URLSearchParams(window.location.search).get("next"), "/") });
     } catch (err) {
       setError(errorManager.message(err));
       notify.error(err, { title: "Couldn’t open Google", retry: canRetry(err) ? onGoogle : undefined });
@@ -60,7 +60,7 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
           description: first ? `Welcome to EMFARSIS, ${first}.` : "Welcome to EMFARSIS.",
           action: { label: "Start shopping", onClick: () => router.push("/shop") },
         });
-      router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), "/account"));
+      router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), "/"));
     } catch (err) {
       setError(errorManager.message(err));
       const title = isLogin ? "Couldn’t sign you in" : "Couldn’t create your account";

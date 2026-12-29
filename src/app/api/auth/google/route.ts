@@ -19,7 +19,7 @@ export const POST = handle(
     const res = await auth.api.signInSocial({
       body: {
         provider: "google",
-        callbackURL: safeNext(next, "/account"),
+        callbackURL: safeNext(next, "/"),
         errorCallbackURL: "/auth/login?error=google",
       },
       headers: req.headers,

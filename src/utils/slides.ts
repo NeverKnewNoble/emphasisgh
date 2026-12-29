@@ -23,4 +23,5 @@ export const toSlideInput = (s: HeroSlide): HeroSlideInput => ({
   title: s.title ?? null,
   body: s.body ?? null,
   cta: s.cta ?? null,
+  ctaHref: s.ctaHref ?? null,
 });

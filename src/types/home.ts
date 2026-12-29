@@ -81,8 +81,10 @@ export interface HeroImageSlide {
   kicker?: string;
   title?: string;
   body?: string;
-  /* button label; the button opens `href` */
+  /* button label */
   cta?: string;
+  /* where the button goes; falls back to `href` */
+  ctaHref?: string;
 }
 
 export type HeroSlide = HeroImageSlide;

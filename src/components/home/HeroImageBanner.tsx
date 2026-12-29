@@ -15,8 +15,9 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
   const kicker = slide.kicker?.trim();
   const body = slide.body?.trim();
   const cta = slide.cta?.trim();
-  // the button is the link when there is one; otherwise the picture is, so links never nest
-  const button = Boolean(title && cta && slide.href);
+  // the button has its own link, or uses the banner's; with a button the picture isn't a link too
+  const buttonHref = slide.ctaHref?.trim() || slide.href;
+  const button = Boolean(title && cta && buttonHref);
   // with a heading the words are real text, so the picture itself is decoration
   const alt = title ? "" : slide.alt?.trim() || label;
 
@@ -57,9 +58,9 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
               {title}
             </h2>
             {body && <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-white/80 lg:text-[15px]">{body}</p>}
-            {button && slide.href && (
+            {button && buttonHref && (
               <Link
-                href={slide.href}
+                href={buttonHref}
                 className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0b1f3a] transition-colors hover:bg-cyan hover:text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:mt-5 lg:px-6 lg:py-3 lg:text-[15px]"
               >
                 {cta}
