@@ -1,7 +1,5 @@
 import { db } from "@/db";
-import { upsertCartItem } from "@/db/queries/shopping";
-import { cartLinesInput, loadCart } from "../../_lib/cart";
-import { toCartRow } from "@/utils/api/cart";
+import { cartLinesInput, loadCart, saveCartLine } from "../../_lib/cart";
 import { body, handle } from "../../_lib/http";
 import { priceLine } from "../../_lib/pricing";
 
@@ -17,7 +15,11 @@ export const POST = handle("user", async (req, _ctx, viewer) => {
     for (const [index, input] of lines.entries()) {
       const priced = await priceLine(input, { viewerId: viewer.id, tx });
       if (!priced.ok) problems.push({ index, message: priced.message });
-      else await upsertCartItem(toCartRow(viewer.id, priced, input.quantity), tx);
+      else {
+        /* a line split into sizes adds to each size of the same line */
+        const reason = await saveCartLine(viewer.id, priced, input.quantity, tx);
+        if (reason) problems.push({ index, message: reason });
+      }
     }
   });
   return { ...(await loadCart(viewer.id)), problems };

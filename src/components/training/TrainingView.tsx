@@ -13,8 +13,8 @@ import { formatCedi } from "@/utils/format";
 import { focus } from "@/utils/ui";
 
 const input =
-  "h-12 w-full rounded-md border border-line bg-white px-4 text-[16px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange";
-const label = "mb-1.5 block text-[16px] font-semibold";
+  "h-12 w-full rounded-md border border-line bg-white px-4 text-[15px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange";
+const label = "mb-1.5 block text-[15px] font-semibold";
 
 /* Courses with price, duration and dates, and a simple application form.
    An application is saved for the studio (POST /api/training/applications), then WhatsApp opens with it typed out. */
@@ -79,7 +79,7 @@ export default function TrainingView() {
 
   const fieldError = (name: string) =>
     errors[name] ? (
-      <p id={`${id}-${name}-error`} className="mt-1.5 text-[15px] font-semibold text-orange">
+      <p id={`${id}-${name}-error`} className="mt-1.5 text-[14px] font-semibold text-orange">
         {errors[name]}
       </p>
     ) : null;
@@ -91,11 +91,11 @@ export default function TrainingView() {
       <div className="relative isolate overflow-hidden bg-ink text-white">
         <HeaderPhoto photo={HEADER_PHOTOS.training} />
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
-          <p className="text-[16px] font-semibold text-cyan">Training</p>
-          <h1 className="mt-3 max-w-[20ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
+          <p className="text-[15px] font-semibold text-cyan">Training</p>
+          <h1 className="mt-3 max-w-[20ch] font-display text-[clamp(1.87rem,4.25vw,3.06rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
             Learn design and printing with us
           </h1>
-          <p className="mt-5 max-w-[54ch] text-[18px] leading-relaxed text-white/75">
+          <p className="mt-5 max-w-[54ch] text-[17px] leading-relaxed text-white/75">
             Practical courses in our Accra studio, taught on real jobs. Pick a course, apply below, and we’ll call you to confirm your place.
           </p>
         </div>
@@ -108,25 +108,25 @@ export default function TrainingView() {
           <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {open.map((t) => (
               <li key={t.id} className="reveal lift flex flex-col rounded-md border border-line p-6">
-                <h2 className="font-display text-[23px] font-bold leading-tight tracking-[-0.02em]">{t.title}</h2>
-                {t.description && <p className="mt-3 text-[16px] leading-relaxed text-ink/80">{t.description}</p>}
-                <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-5 text-[16px]">
+                <h2 className="font-display text-[21px] font-bold leading-tight tracking-[-0.02em]">{t.title}</h2>
+                {t.description && <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{t.description}</p>}
+                <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-5 text-[15px]">
                   <div>
-                    <dt className="text-[15px] text-graphite">Price</dt>
-                    <dd className="font-display text-[21px] font-bold">{t.price > 0 ? formatCedi(t.price) : "Free"}</dd>
+                    <dt className="text-[14px] text-graphite">Price</dt>
+                    <dd className="font-display text-[19px] font-bold">{t.price > 0 ? formatCedi(t.price) : "Free"}</dd>
                   </div>
                   <div>
-                    <dt className="text-[15px] text-graphite">Duration</dt>
-                    <dd className="text-[18px] font-semibold">{t.duration}</dd>
+                    <dt className="text-[14px] text-graphite">Duration</dt>
+                    <dd className="text-[17px] font-semibold">{t.duration}</dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-[15px] text-graphite">When</dt>
+                    <dt className="text-[14px] text-graphite">When</dt>
                     <dd className="font-semibold">{t.period}</dd>
                   </div>
                 </dl>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
                   {t.seats !== undefined && (
-                    <span className={`text-[15px] font-semibold ${t.seats > 0 ? "text-cyan-ink" : "text-orange"}`}>
+                    <span className={`text-[14px] font-semibold ${t.seats > 0 ? "text-cyan-ink" : "text-orange"}`}>
                       {t.seats > 0 ? `${t.seats} places left` : "Fully booked"}
                     </span>
                   )}
@@ -134,7 +134,7 @@ export default function TrainingView() {
                     type="button"
                     onClick={() => apply(t.id)}
                     disabled={t.seats === 0}
-                    className={`ml-auto rounded-full bg-orange px-6 py-3 text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] disabled:bg-graphite/40 ${focus}`}
+                    className={`ml-auto rounded-full bg-orange px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#e65c00] disabled:bg-graphite/40 ${focus}`}
                   >
                     Apply
                   </button>
@@ -147,10 +147,10 @@ export default function TrainingView() {
         {open.length > 0 && (
           <section aria-labelledby={`${id}-apply`} className="mx-auto mt-16 max-w-2xl scroll-mt-40">
             <form ref={formRef} onSubmit={onSubmit} className="scroll-mt-40 rounded-md border border-line p-6 sm:p-8">
-              <h2 id={`${id}-apply`} className="font-display text-[25px] font-bold tracking-[-0.02em]">
+              <h2 id={`${id}-apply`} className="font-display text-[22px] font-bold tracking-[-0.02em]">
                 Apply for a course
               </h2>
-              <p className="mt-1.5 text-[16px] text-graphite">We save your application, then WhatsApp opens with it typed out. Nothing is paid until we confirm your place.</p>
+              <p className="mt-1.5 text-[15px] text-graphite">We save your application, then WhatsApp opens with it typed out. Nothing is paid until we confirm your place.</p>
 
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
@@ -172,7 +172,7 @@ export default function TrainingView() {
                       </option>
                     ))}
                   </select>
-                  {chosen && <p className="mt-1.5 text-[15px] text-graphite">{chosen.period}</p>}
+                  {chosen && <p className="mt-1.5 text-[14px] text-graphite">{chosen.period}</p>}
                   {fieldError("courseId")}
                 </div>
                 <div>
@@ -215,7 +215,7 @@ export default function TrainingView() {
                     id={`${id}-message`}
                     name="message"
                     rows={3}
-                    className="w-full rounded-md border border-line px-4 py-3 text-[16px] outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                    className="w-full rounded-md border border-line px-4 py-3 text-[15px] outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-cyan/30"
                     {...invalid("message")}
                   />
                   {fieldError("message")}
@@ -225,16 +225,16 @@ export default function TrainingView() {
               <button
                 type="submit"
                 disabled={send.isPending}
-                className="mt-6 inline-flex items-center justify-center rounded-full bg-orange px-8 py-3.5 text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+                className="mt-6 inline-flex items-center justify-center rounded-full bg-orange px-8 py-3.5 text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
               >
                 {send.isPending ? "Sending…" : "Send application"}
               </button>
               {formError && (
-                <p role="alert" className="mt-3 text-[16px] font-semibold text-orange">
+                <p role="alert" className="mt-3 text-[15px] font-semibold text-orange">
                   {formError}
                 </p>
               )}
-              <p role="status" className="mt-3 text-[16px] font-semibold text-cyan-ink empty:hidden">
+              <p role="status" className="mt-3 text-[15px] font-semibold text-cyan-ink empty:hidden">
                 {sent ? "Your application is ready in WhatsApp. Press send there and we'll call you to confirm." : ""}
               </p>
             </form>

@@ -5,7 +5,7 @@ import { useSession } from "@/hooks/useSession";
 import { cartKeys } from "@/queries/cart";
 import { cartService, type ApiError, type CartView } from "@/services";
 import type { CartLine, UseCartActionsResult } from "@/types/cart";
-import { addToCart, clearCart, EMPTY_CART_VIEW, removeFromCart, setLineQuantity, toLineInput, withQuantity } from "@/utils/cart";
+import { addToCart, clearCart, EMPTY_CART_VIEW, isSizeMixLine, removeFromCart, setLineQuantity, toLineInput, withQuantity } from "@/utils/cart";
 import { notify } from "@/utils/toast";
 
 /* every server-cart write shares this key, so a reply is only written to the cache when it is the last one in flight */
@@ -70,7 +70,8 @@ export function useCartActions(): UseCartActionsResult {
       if (!signedIn) return setLineQuantity(id, quantity);
       const line = qc.getQueryData<CartView>(cartKeys.all)?.lines.find((l) => l.id === id);
       const next = Math.max(line?.minQuantity ?? 1, quantity);
-      if (line && line.quantity === next) return;
+      /* a split of sizes is changed on the product page, never here */
+      if (line && (line.quantity === next || isSizeMixLine(line))) return;
       setQuantity.mutate({ id, quantity: next });
     },
     remove: async (id) => {

@@ -8,7 +8,7 @@ import type { Category } from "@/types/catalog";
 import type { Bestseller, CategoryTile, Finish, HeroSlide, Promo, Proof, SocialLink } from "@/types/home";
 import type { CategoryPicture, NavLink } from "@/types/navigation";
 import type { BandPhoto, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, TrainingSession } from "@/types/site";
-import type { DeliveryOption, OptionGroup, ProductOverride, ProductTemplate } from "@/types/product";
+import type { CustomSize, DeliveryOption, OptionGroup, ProductOverride, ProductTemplate } from "@/types/product";
 import { sizeLabel } from "./pricing";
 
 /* ---------- Business details ---------- */
@@ -50,8 +50,8 @@ export const NAV_CATEGORIES: NavLink[] = [
   { label: "T-shirts & Apparel", href: "/shop/apparel" },
   { label: "Mugs & Gifts", href: "/shop/mugs-gifts" },
   { label: "Branding & Promo Items", href: "/shop/promotional" },
-  { label: "Ready-made", href: "/ready-made" },
-  { label: "Deals", href: "/sale" },
+  { label: "Shop", href: "/ready-made" },
+  { label: "Promotions", href: "/sale" },
   { label: "Training", href: "/training" },
 ];
 
@@ -65,9 +65,9 @@ export const ACCOUNT_LINKS: AccountLink[] = [
 ];
 /* The footer's main links, in one row beside the logo */
 export const FOOTER_LINKS: NavLink[] = [
-  { label: "Shop", href: "/shop" },
-  { label: "Ready-made", href: "/ready-made" },
-  { label: "Deals", href: "/sale" },
+  { label: "All products", href: "/shop" },
+  { label: "Shop", href: "/ready-made" },
+  { label: "Promotions", href: "/sale" },
   { label: "Training", href: "/training" },
   { label: "Track an order", href: "/account/orders" },
   { label: "Contact", href: "/contact" },
@@ -154,7 +154,7 @@ export const CATEGORY_PHOTOS: Record<string, CategoryPicture> = {
 };
 
 export const PROMO_PAGE: PromoPage = {
-  title: "Deals",
+  title: "Promotions",
   intro: "Our best prices of the year on cards, flyers, banners, mugs and stickers. Order before the sale ends; printing can follow later.",
   endsOn: "2026-12-08",
 };
@@ -308,7 +308,7 @@ export const BUSINESS_CARD_TYPES: OptionGroup = {
 export const businessCardHref = (type: string) => `/shop/business-cards/cards?type=${type}`;
 
 export const CATEGORY_TILES: CategoryTile[] = [
-  { label: "Deals", href: "/sale", art: "deals", tone: "bg-orange" },
+  { label: "Promotions", href: "/sale", art: "deals", tone: "bg-orange" },
   { label: "Business cards & stationery", href: "/shop/business-cards", art: "cards" },
   { label: "Flyers & brochures", href: "/shop/digital-printing", art: "brochure" },
   { label: "Banners & signage", href: "/shop/large-format", art: "rollup" },
@@ -550,6 +550,8 @@ export const CATEGORIES: Category[] = [
           { slug: "a3-posters", name: "A3 posters", art: "poster", color: C.orange },
           { slug: "a2-posters", name: "A2 posters", art: "poster", color: C.ink },
           { slug: "a1-posters", name: "A1 posters", art: "poster", color: C.cyan },
+          /* like Vistaprint's posters: one product with every size and paper (the A3/A2/A1 items are drafts) */
+          { slug: "custom-posters", name: "Custom posters", art: "poster", color: C.orange },
         ],
       },
     ],
@@ -1193,6 +1195,51 @@ const SHOP_SIGN_OPTIONS = signOptions(
   ]),
 );
 
+/* Typed-size pricing (products.custom_size; same values as drizzle/0006_custom_sizes.sql).
+   TODO: placeholder rates, confirm with the client */
+const cs = (unit: CustomSize["unit"], rate: number, minW: number, minH: number, maxW: number, maxH: number): CustomSize => ({
+  unit, rate, minW, minH, maxW, maxH,
+});
+const BANNER_CUSTOM = cs("ft", 18, 2, 1, 30, 8);
+const STICKER_CUSTOM = cs("cm", 0.011, 4, 4, 30, 30);
+const POSTER_RATE = 0.016;
+const FLYER_RATE = 0.006;
+
+/* ---------- Custom posters (as on Vistaprint) ----------
+   A sizes and the usual US poster sizes. The price is for A4; bigger sizes add their extra area
+   at the poster rate. TODO: placeholder prices, confirm with the client. */
+const POSTER_A4_CM2 = 21 * 29.7;
+const posterExtra = (cm2: number) => {
+  const extra = Math.round(Math.max(0, cm2 - POSTER_A4_CM2) * POSTER_RATE);
+  return extra > 0 ? { priceDelta: extra } : {};
+};
+const A_SIZES: [string, number, number][] = [["A4", 29.7, 21], ["A3", 42, 29.7], ["A2", 59.4, 42], ["A1", 84.1, 59.4], ["A0", 118.9, 84.1]];
+/* inches, landscape way round */
+const POSTER_INCHES: [number, number][] = [[11, 8.5], [17, 11], [20, 16], [24, 18], [28, 22], [36, 24], [40, 28], [48, 36]];
+const POSTER_SIZE_GROUP: OptionGroup = {
+  id: "size",
+  label: "Size",
+  display: "select",
+  required: true,
+  choices: [
+    ...A_SIZES.map(([name, w, h]) => ({ id: name.toLowerCase(), label: `${name} (${h} × ${w} cm)`, ...posterExtra(w * h) })),
+    ...POSTER_INCHES.map(([w, h]) => ({ id: `${w}x${h}`, label: sizeLabel({ w, h }), size: { w, h }, ...posterExtra(w * h * 6.4516) })),
+  ],
+};
+const POSTER_PAPERS = {
+  ...material([
+    { id: "semi-gloss", label: "Semi-gloss", recommended: true, detail: "A soft shine that makes colours pop. Our everyday poster paper." },
+    { id: "semi-gloss-laminated", label: "Semi-gloss laminated", detail: "Sealed with a clear film against scuffs, spills and fingerprints.", priceFactor: 1.25 },
+    { id: "premium-matte", label: "Premium matte", detail: "Thick, smooth and glare-free. Looks great under bright lights.", priceFactor: 1.15 },
+    { id: "premium-glossy", label: "Premium glossy", detail: "Thick paper with a high shine for photos and bold artwork.", priceFactor: 1.15 },
+    { id: "outdoor", label: "Outdoor", detail: "Waterproof and fade resistant for walls, gates and windows outside.", priceFactor: 1.3 },
+    { id: "foam-board", label: "Foam board", detail: "Mounted on a light, rigid board that stands on an easel or hangs flat.", priceFactor: 1.8 },
+    { id: "budget-glossy", label: "Budget glossy", detail: "A lighter glossy paper, best value for big runs of 100 or more.", priceFactor: 0.85 },
+    { id: "budget-matte", label: "Budget matte", detail: "A lighter matte paper, best value for big runs of 100 or more.", priceFactor: 0.85 },
+  ]),
+  label: "Paper",
+};
+
 /* Item-specific details, keyed by "category/item" */
 export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
   "apparel/t-shirts": {
@@ -1248,8 +1295,9 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
   "business-cards/receipt-books": { price: 45, unitLabel: "book", tiers: [{ qty: 1, discount: 0 }, { qty: 10, discount: 0.05 }, { qty: 25, discount: 0.1 }, { qty: 50, discount: 0.15 }] },
   "business-cards/id-cards": { price: 15, tiers: [{ qty: 1, discount: 0 }, { qty: 10, discount: 0.05 }, { qty: 25, discount: 0.1 }, { qty: 50, discount: 0.15 }] },
   "business-cards/calendars": { price: 40, unitLabel: "calendar", tiers: [{ qty: 1, discount: 0 }, { qty: 10, discount: 0.05 }, { qty: 25, discount: 0.1 }, { qty: 50, discount: 0.15 }] },
-  "digital-printing/a4-flyers": { price: 3.5 },
-  "digital-printing/a6-flyers": { price: 1.5 },
+  "digital-printing/a4-flyers": { price: 3.5, customSize: cs("cm", FLYER_RATE, 29.7, 21, 42, 29.7) },
+  "digital-printing/a5-flyers": { customSize: cs("cm", FLYER_RATE, 21, 14.8, 42, 29.7) },
+  "digital-printing/a6-flyers": { price: 1.5, customSize: cs("cm", FLYER_RATE, 14.8, 10.5, 42, 29.7) },
   "digital-printing/folded-leaflets": { price: 4 },
   "digital-printing/tri-fold-brochures": { price: 4.5 },
   "digital-printing/booklets": { price: 18, unitLabel: "booklet" },
@@ -1266,15 +1314,22 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
     ],
   },
   /* banner and sign prices are for the smallest size; bigger sizes and materials add to it */
-  "large-format/vinyl-banners": { price: 50, unitLabel: "banner", options: bannerOptions(BANNER_MATERIALS) },
-  "large-format/backdrop-banners": { price: 60, unitLabel: "banner", options: bannerOptions(BANNER_MATERIALS) },
-  "large-format/mesh-banners": { price: 60, unitLabel: "banner", options: bannerOptions(MESH_MATERIALS) },
-  "large-format/shop-signs": { price: 360, unitLabel: "sign", options: SHOP_SIGN_OPTIONS },
-  "large-format/foam-boards": { price: 45, unitLabel: "board", options: FOAM_BOARD_OPTIONS },
-  "large-format/window-graphics": { price: 40, options: WINDOW_OPTIONS },
-  "large-format/a3-posters": { price: 25 },
-  "large-format/a2-posters": { price: 45 },
-  "large-format/a1-posters": { price: 80 },
+  "large-format/vinyl-banners": { price: 50, unitLabel: "banner", options: bannerOptions(BANNER_MATERIALS), customSize: BANNER_CUSTOM },
+  "large-format/backdrop-banners": { price: 60, unitLabel: "banner", options: bannerOptions(BANNER_MATERIALS), customSize: BANNER_CUSTOM },
+  "large-format/mesh-banners": { price: 60, unitLabel: "banner", options: bannerOptions(MESH_MATERIALS), customSize: BANNER_CUSTOM },
+  "large-format/shop-signs": { price: 360, unitLabel: "sign", options: SHOP_SIGN_OPTIONS, customSize: cs("ft", 60, 3, 2, 16, 6) },
+  "large-format/foam-boards": { price: 45, unitLabel: "board", options: FOAM_BOARD_OPTIONS, customSize: cs("ft", 30, 1.5, 1, 8, 4) },
+  "large-format/window-graphics": { price: 40, options: WINDOW_OPTIONS, customSize: cs("ft", 25, 1.5, 1, 8, 4) },
+  "large-format/a3-posters": { price: 25, customSize: cs("cm", POSTER_RATE, 42, 29.7, 150, 100) },
+  "large-format/a2-posters": { price: 45, customSize: cs("cm", POSTER_RATE, 59.4, 42, 150, 100) },
+  "large-format/a1-posters": { price: 80, customSize: cs("cm", POSTER_RATE, 84.1, 59.4, 150, 100) },
+  "large-format/custom-posters": {
+    price: 15,
+    unitLabel: "poster",
+    summary: "Posters printed in rich colour in any size from A4 to A0, on the paper that suits where they will hang.",
+    options: [ORIENTATION, POSTER_SIZE_GROUP, POSTER_PAPERS],
+    customSize: cs("cm", POSTER_RATE, 29.7, 21, 150, 100),
+  },
   "mugs-gifts/magic-mugs": { price: 85 },
   "mugs-gifts/water-bottles": { price: 95 },
   "mugs-gifts/flasks": { price: 140 },
@@ -1320,10 +1375,14 @@ export const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
       { label: "Backing", value: "Easy-peel" },
       { label: "Minimum order", value: "10 stickers" },
     ],
+    customSize: STICKER_CUSTOM,
   },
   "stickers/sheets": { price: 12, unitLabel: "sheet" },
-  "stickers/die-cut": { options: STICKER_OPTIONS.filter((o) => o.id !== "shape") },
-  "stickers/round-stickers": { options: STICKER_OPTIONS.filter((o) => o.id !== "shape") },
+  "stickers/die-cut": { options: STICKER_OPTIONS.filter((o) => o.id !== "shape"), customSize: STICKER_CUSTOM },
+  "stickers/round-stickers": { options: STICKER_OPTIONS.filter((o) => o.id !== "shape"), customSize: STICKER_CUSTOM },
+  "stickers/roll-labels": { customSize: STICKER_CUSTOM },
+  "stickers/product-labels": { customSize: STICKER_CUSTOM },
+  "stickers/bottle-labels": { customSize: STICKER_CUSTOM },
 };
 
 /* ---------- Account ---------- */
@@ -1393,7 +1452,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
 ];
 
 /* Products shown as unpublished drafts in the admin sample */
-export const ADMIN_DRAFT_IDS = ["EMF-1008", "EMF-1105", "EMF-3203", "EMF-5203", "EMF-6005"];
+export const ADMIN_DRAFT_IDS = ["EMF-1008", "EMF-1105", "EMF-3203", "EMF-5203", "EMF-6005", "EMF-4201", "EMF-4202", "EMF-4203"];
 
 /* Sample orders for the admin. Replace with orders saved at checkout. */
 export const ADMIN_ORDERS: AdminOrder[] = [

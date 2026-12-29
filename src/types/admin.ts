@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from "react";
 import type { ArtKind } from "./art";
 import type { HeroImageSlide, HeroSlide, SocialLink } from "./home";
-import type { OptionChoice, OptionDisplay, QuantityTier } from "./product";
+import type { CustomSize, OptionChoice, OptionDisplay, QuantityTier, SizeUnit } from "./product";
 import type { ContactSettings, PhotoFit, PromoDeal, PromoPage, ReadyItem, ReadySize, TrainingSession } from "./site";
 
 /* ---------- Staff session and shell ---------- */
@@ -126,8 +126,31 @@ export interface AdminProduct {
   /* ids of the variation sets this product uses */
   variationIds: string[];
   status: PublishState;
+  /* typed-size pricing; null when shoppers can't type their own size */
+  customSize: CustomSize | null;
   /* ISO date */
   updated: string;
+}
+
+/* The custom size section's fields as typed (strings, so a half-typed number stays as typed) */
+export interface CustomSizeDraft {
+  on: boolean;
+  unit: SizeUnit;
+  rate: string;
+  minW: string;
+  minH: string;
+  maxW: string;
+  maxH: string;
+}
+
+export interface CustomSizeFieldsProps {
+  /* the form's useId, so field ids match `${id}-${errorKey}` */
+  id: string;
+  value: CustomSizeDraft;
+  onChange: (patch: Partial<CustomSizeDraft>) => void;
+  errors: Record<string, string>;
+  /* the product price, for the example line */
+  price: number;
 }
 
 export interface ProductEditorProps {
@@ -470,6 +493,22 @@ export interface SlideFormProps {
   initial: Editable;
   isNew: boolean;
   all: HeroSlide[];
+}
+
+/* one optional field of a banner's text card */
+export interface SlideTextFieldProps {
+  id: string;
+  label: string;
+  value?: string;
+  max: number;
+  placeholder?: string;
+  multiline?: boolean;
+  error?: string;
+  onChange: (value: string) => void;
+}
+
+export interface BannerPreviewProps {
+  slide: Editable;
 }
 
 export interface SlideEditorProps {

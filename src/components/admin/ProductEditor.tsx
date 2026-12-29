@@ -9,7 +9,7 @@ import { useUpload } from "@/hooks/useUpload";
 import ProductArt from "@/components/products/ProductArt";
 import { adminQueries } from "@/queries/admin";
 import { isApiError, type ProductInput } from "@/services";
-import type { EditorPhoto, ProductEditorProps, ProductFormProps, PublishState } from "@/types/admin";
+import type { CustomSizeDraft, EditorPhoto, ProductEditorProps, ProductFormProps, PublishState } from "@/types/admin";
 import type { QuantityTier } from "@/types/product";
 import type { PhotoDefaults, PhotoFit, PhotoShape } from "@/types/site";
 import { dataUrlToFile, toCategoryOptions, toEditorPhotos, toPhotoInput, usableVariations } from "@/utils/admin";
@@ -21,6 +21,7 @@ import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
 import { AdminLoadError } from "./AdminLoadState";
 import ProductEditorSkeleton from "@/components/skeleton/admin/ProductEditorSkeleton";
 import PageHeader from "./PageHeader";
+import CustomSizeFields, { customSizeErrors, readCustomSize, toCustomSizeDraft } from "./CustomSizeFields";
 
 const input =
   "h-11 w-full rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
@@ -30,7 +31,7 @@ const legend = "text-[17px] font-bold";
 let photoKey = 0;
 
 /* API field names → this form's field ids */
-const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group" };
+const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group", customSize: "customSize" };
 
 /* Edit: GET /api/admin/products/[code] brings the product and both select lists in one call.
    New: the category and variation lists. */
@@ -86,6 +87,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [unitLabel, setUnitLabel] = useState(product?.unitLabel ?? "piece");
   const [tiers, setTiers] = useState<QuantityTier[]>(product?.tiers ?? [{ qty: 1, discount: 0 }]);
+  const [customSize, setCustomSize] = useState<CustomSizeDraft>(() => toCustomSizeDraft(product?.customSize));
   const [chosen, setChosen] = useState<string[]>(product?.variationIds ?? []);
   const [status, setStatus] = useState<PublishState>(product?.status ?? "draft");
   const [photos, setPhotos] = useState<EditorPhoto[]>(() => toEditorPhotos(product));
@@ -167,6 +169,13 @@ function ProductForm({ product, categories, variations: allVariations }: Product
     if (!slug.trim()) next.slug = "Enter a web address for the product.";
     if (!(priceNumber > 0)) next.price = "Enter a price above zero.";
     if (!unitLabel.trim()) next.unit = "Enter what one unit is called, such as piece or card.";
+    /* sizes typed the other way round are turned landscape (width the long side) */
+    const sized = customSize.on ? readCustomSize(customSize) : null;
+    if (sized) {
+      Object.assign(next, customSizeErrors(sized));
+      if ([sized.minW, sized.minH, sized.maxW, sized.maxH].every(Number.isFinite))
+        setCustomSize((d) => ({ ...d, minW: String(sized.minW), minH: String(sized.minH), maxW: String(sized.maxW), maxH: String(sized.maxH) }));
+    }
     setErrors(next);
     if (Object.keys(next).length) {
       notify.warning("Check the highlighted fields", { id: toastId, description: Object.values(next)[0] });
@@ -192,6 +201,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
         price: priceNumber,
         unitLabel: unitLabel.trim(),
         tiers,
+        customSize: sized,
         variationIds: chosen,
         status,
         photos: toPhotoInput(uploaded),
@@ -218,7 +228,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
       const fields: Record<string, string> = {};
       if (isApiError(err))
         for (const [key, text] of Object.entries(err.fields)) {
-          const field = FIELD_IDS[key];
+          const field = FIELD_IDS[key.split(".")[0]];
           if (field) fields[field] = text;
         }
       setErrors(fields);
@@ -575,6 +585,9 @@ function ProductForm({ product, categories, variations: allVariations }: Product
               Add a discount
             </button>
           </fieldset>
+
+          {/* Custom sizes */}
+          <CustomSizeFields id={id} value={customSize} onChange={(patch) => setCustomSize((d) => ({ ...d, ...patch }))} errors={errors} price={priceNumber} />
 
           {/* Variations */}
           <fieldset className={`${panel} min-w-0 px-5 pt-4 pb-5`}>

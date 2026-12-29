@@ -11,7 +11,7 @@ export default function CartButton() {
     <Link
       href="/account/cart"
       aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
-      className="relative flex items-center gap-2 rounded-lg px-2.5 py-2 text-[15px] sm:px-3 font-medium transition-colors hover:text-cyan-deep outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
+      className="relative flex items-center gap-2 rounded-lg px-2.5 py-2 text-[14px] sm:px-3 font-medium transition-colors hover:text-cyan-deep outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M6 8h12l-1 12H7L6 8Z" />

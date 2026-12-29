@@ -4,6 +4,7 @@ import { cacheLife } from "next/cache";
 import { FOOTER_LINKS, FOOTER_PHOTO } from "@/utils/sampleData";
 import FooterContact from "./FooterContact";
 import FooterQuote from "./FooterQuote";
+import PaymentIcons from "@/components/ui/PaymentIcons";
 
 async function CopyrightYear() {
   "use cache";
@@ -28,7 +29,7 @@ export default function Footer() {
             <Image src="/brand/emfarsis-wordmark.svg" alt="EMFARSIS" width={150} height={32} className="h-9 w-auto" />
           </Link>
           <nav aria-label="Footer">
-            <ul className="flex flex-wrap gap-x-8 gap-y-3 text-[17px] text-white/85 lg:gap-x-12">
+            <ul className="flex flex-wrap gap-x-8 gap-y-3 text-[16px] text-white/85 lg:gap-x-12">
               {FOOTER_LINKS.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className={link}>
@@ -52,10 +53,11 @@ export default function Footer() {
           <FooterQuote />
         </div>
 
-        <div className="mt-12 flex flex-col gap-4 border-t border-white/15 pt-8 text-[15px] text-white/55 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-5 border-t border-white/15 pt-8 text-[14px] text-white/55 lg:flex-row lg:items-center lg:justify-between">
           <p>
             © <CopyrightYear /> EMFARSIS. All rights reserved.
           </p>
+          <PaymentIcons variant="dark" showSecureNote />
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             <li>
               <Link href="/privacy" className={link}>

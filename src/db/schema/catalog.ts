@@ -1,6 +1,6 @@
 import type { ArtKind } from "@/types/art";
 import type { CategoryHighlight } from "@/types/catalog";
-import type { QuantityTier, Spec, StorySection } from "@/types/product";
+import type { CustomSize, QuantityTier, Spec, StorySection } from "@/types/product";
 import {
   boolean, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
@@ -73,6 +73,8 @@ export const products = pgTable(
     story: jsonb("story").$type<StorySection[]>().notNull().default([]),
     specs: jsonb("specs").$type<Spec[]>().notNull().default([]),
     turnaround: text("turnaround").notNull().default(""),
+    /* shoppers may type their own size, priced by area; null = standard sizes only */
+    customSize: jsonb("custom_size").$type<CustomSize>(),
     art: text("art").$type<ArtKind>().notNull(),
     color: text("color"),
     status: publishState("status").default("draft").notNull(),

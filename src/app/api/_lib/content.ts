@@ -138,7 +138,15 @@ export const heroSlideInput = z.discriminatedUnion("kind", [
     alt: optionalText(200),
     href: link.nullish().or(z.literal("")).transform((s) => s || null),
     hidden,
-  }),
+    /* optional text card on the banner; the home page shows it only when `title` is set */
+    kicker: optionalText(60),
+    title: optionalText(90),
+    body: optionalText(240),
+    cta: optionalText(30),
+  })
+    /* a button with nowhere to go would look clickable and do nothing, so it's rejected
+       (rather than silently dropped) and the admin sees why next to the field */
+    .refine((v) => !v.cta || !!v.href, { path: ["cta"], message: "Add a link for the button, or leave the button label empty." }),
 ]);
 
 /* ---------- promo deals ---------- */

@@ -9,7 +9,7 @@ import { READY_MADE_PHOTO } from "@/utils/sampleData";
 import { focus } from "@/utils/ui";
 import ReadyItemCard from "./ReadyItemCard";
 
-const chip = `rounded-full px-4 py-2 text-[15px] font-semibold ring-1 transition-colors ${focus}`;
+const chip = `rounded-full px-4 py-2 text-[14px] font-semibold ring-1 transition-colors ${focus}`;
 
 /* The /ready-made page: finished products the studio sells as they are, with filter chips by tag */
 export default function ReadyMadeView() {
@@ -23,10 +23,10 @@ export default function ReadyMadeView() {
       <div className="relative isolate overflow-hidden bg-ink text-white">
         <HeaderPhoto photo={READY_MADE_PHOTO} />
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
-          <h1 className="max-w-[18ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
-            Ready-made
+          <h1 className="max-w-[18ch] font-display text-[clamp(1.87rem,4.25vw,3.06rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
+            Shop
           </h1>
-          <p className="mt-5 max-w-[56ch] text-[18px] leading-relaxed text-white/85">
+          <p className="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-white/85">
             T-shirts, caps, mugs and more, designed and made in our studio. Already printed and ready to buy.
           </p>
         </div>

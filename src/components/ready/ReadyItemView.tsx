@@ -1,5 +1,6 @@
 "use client";
 
+import PaymentIcons from "@/components/ui/PaymentIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -87,9 +88,9 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
 
   return (
     <div className="mx-auto max-w-360 px-5 pt-8 pb-24 lg:px-10 lg:pt-12">
-      <nav aria-label="Breadcrumb" className="mb-8 text-[15px] text-graphite">
+      <nav aria-label="Breadcrumb" className="mb-8 text-[14px] text-graphite">
         <Link href="/ready-made" className={`rounded-sm hover:text-ink hover:underline ${focus}`}>
-          Ready-made
+          Shop
         </Link>
         <span aria-hidden> / </span>
         <span className="text-ink">{item.name}</span>
@@ -129,11 +130,11 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
 
         {/* Details */}
         <form onSubmit={onSubmit} aria-labelledby={`${id}-title`}>
-          {item.tag && <p className="mb-2 text-[15px] font-semibold text-cyan-ink">{item.tag}</p>}
-          <h1 id={`${id}-title`} className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
+          {item.tag && <p className="mb-2 text-[14px] font-semibold text-cyan-ink">{item.tag}</p>}
+          <h1 id={`${id}-title`} className="font-display text-[clamp(1.53rem,2.55vw,2.21rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
             {item.name}
           </h1>
-          <p className="mt-5 text-[clamp(1.3rem,2vw,1.6rem)] font-semibold tracking-[-0.01em]">
+          <p className="mt-5 text-[clamp(1.1rem,1.7vw,1.36rem)] font-semibold tracking-[-0.01em]">
             {onSale && (
               <>
                 <span className="sr-only">Was </span>
@@ -145,23 +146,23 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
           </p>
           {soldOut ? (
             <div className="mt-4 rounded-md border-2 border-[#c8102e]/40 bg-[#c8102e]/4 px-4 py-3">
-              <p className="text-[17px] font-bold text-[#c8102e]">Sold out</p>
-              <p className="mt-0.5 text-[16px] text-ink/80">This product is sold out at the moment, so it can&apos;t be bought. Please check back soon.</p>
+              <p className="text-[16px] font-bold text-[#c8102e]">Sold out</p>
+              <p className="mt-0.5 text-[15px] text-ink/80">This product is sold out at the moment, so it can&apos;t be bought. Please check back soon.</p>
             </div>
           ) : (
-            item.stockNote && <p className="mt-2 text-[16px] font-semibold text-orange">{item.stockNote}</p>
+            item.stockNote && <p className="mt-2 text-[15px] font-semibold text-orange">{item.stockNote}</p>
           )}
-          {item.description && <p className="mt-6 max-w-[60ch] whitespace-pre-line text-[17px] leading-relaxed text-ink/80">{item.description}</p>}
+          {item.description && <p className="mt-6 max-w-[60ch] whitespace-pre-line text-[16px] leading-relaxed text-ink/80">{item.description}</p>}
 
           {!soldOut && (
             <div className="mt-10 flex flex-col gap-9 border-t border-line pt-8">
               {item.sizes.length > 0 && (
                 <fieldset id={`${id}-sizes`} aria-describedby={sizeMissing ? `${id}-size-error` : undefined}>
-                  <legend className="mb-1 text-[17px] font-semibold">
+                  <legend className="mb-1 text-[16px] font-semibold">
                     Size <span className="font-normal text-graphite">(please choose one)</span>
                   </legend>
                   {item.sizes.some((s) => s.soldOut) && (
-                    <p className="mb-3 text-[15px] text-graphite">Sizes marked &ldquo;Sold out&rdquo; can&apos;t be chosen right now.</p>
+                    <p className="mb-3 text-[14px] text-graphite">Sizes marked &ldquo;Sold out&rdquo; can&apos;t be chosen right now.</p>
                   )}
                   {asList ? (
                     <div className="relative mt-2 max-w-md">
@@ -173,7 +174,7 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
                         value={size}
                         onChange={(e) => pick(e.target.value)}
                         aria-invalid={sizeMissing || undefined}
-                        className="h-13 w-full appearance-none rounded-md border border-line bg-white pr-11 pl-4 text-[17px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]"
+                        className="h-13 w-full appearance-none rounded-md border border-line bg-white pr-11 pl-4 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]"
                       >
                         <option value="" disabled>
                           Select a size…
@@ -195,23 +196,23 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
                       {item.sizes.map((s) => (
                         <label
                           key={s.id}
-                          className={`relative flex min-h-13 min-w-16 flex-col items-center justify-center rounded-md border px-4 py-2 text-center text-[16px] font-semibold transition-colors ${picked} ${
+                          className={`relative flex min-h-13 min-w-16 flex-col items-center justify-center rounded-md border px-4 py-2 text-center text-[15px] font-semibold transition-colors ${picked} ${
                             s.soldOut ? "cursor-not-allowed border-dashed border-line bg-paper text-graphite" : "cursor-pointer border-line bg-white hover:border-ink/40"
                           } has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cyan`}
                         >
                           <input type="radio" name={`${id}-size`} value={s.id} checked={size === s.id} disabled={s.soldOut} onChange={() => pick(s.id)} className="sr-only" />
                           {s.label}
                           {s.soldOut ? (
-                            <span className="text-[13px] font-semibold text-[#c8102e]">Sold out</span>
+                            <span className="text-[12px] font-semibold text-[#c8102e]">Sold out</span>
                           ) : (
-                            !!s.priceDelta && <span className="text-[13px] font-normal text-graphite">+{formatCedi(s.priceDelta)}</span>
+                            !!s.priceDelta && <span className="text-[12px] font-normal text-graphite">+{formatCedi(s.priceDelta)}</span>
                           )}
                         </label>
                       ))}
                     </div>
                   )}
                   {sizeMissing && (
-                    <p id={`${id}-size-error`} role="alert" className="mt-2 text-[15px] font-semibold text-[#c8102e]">
+                    <p id={`${id}-size-error`} role="alert" className="mt-2 text-[14px] font-semibold text-[#c8102e]">
                       Please choose a size.
                     </p>
                   )}
@@ -219,7 +220,7 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
               )}
 
               <div>
-                <label htmlFor={`${id}-qty`} className="mb-3 block text-[17px] font-semibold">
+                <label htmlFor={`${id}-qty`} className="mb-3 block text-[16px] font-semibold">
                   Quantity
                 </label>
                 <input
@@ -232,12 +233,12 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
                   onChange={(e) => {
                     setQuantity(e.target.valueAsNumber);
                   }}
-                  className="h-13 w-32 rounded-md border border-line px-4 text-[17px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                  className="h-13 w-32 rounded-md border border-line px-4 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 />
               </div>
 
               <div className="rounded-md border border-line p-6">
-                <p className="text-[15px] text-graphite">
+                <p className="text-[14px] text-graphite">
                   {pluralise(qty, "item")}
                   {chosenSize && `, size ${chosenSize.label}`}
                 </p>
@@ -247,19 +248,20 @@ function ReadyItemDetails({ item }: ReadyItemDetailsProps) {
                   <button
                     type="submit"
                     value="buy"
-                    className="flex h-13 items-center justify-center rounded-full bg-orange text-[17px] font-semibold text-white transition-colors hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink"
+                    className="flex h-13 items-center justify-center rounded-full bg-orange text-[16px] font-semibold text-white transition-colors hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink"
                   >
-                    Buy now
+                    Order now
                   </button>
                   <button
                     type="submit"
                     value="cart"
                     disabled={cart.isAdding}
-                    className="flex h-13 items-center justify-center rounded-full border-2 border-ink bg-white text-[17px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
+                    className="flex h-13 items-center justify-center rounded-full border-2 border-ink bg-white text-[16px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
                   >
                     Add to cart
                   </button>
                 </div>
+                <PaymentIcons variant="light" showSecureNote className="mt-4 items-center [&_ul]:justify-center" />
               </div>
             </div>
           )}

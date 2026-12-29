@@ -76,6 +76,13 @@ export interface HeroImageSlide {
   alt?: string;
   href?: string;
   hidden?: boolean;
+  /* optional text card shown on the picture (Vistaprint Pro style), only when `title` is set */
+  /* small line above the heading, e.g. "Introducing EMFARSIS Pro" */
+  kicker?: string;
+  title?: string;
+  body?: string;
+  /* button label; the button opens `href` */
+  cta?: string;
 }
 
 export type HeroSlide = HeroImageSlide;

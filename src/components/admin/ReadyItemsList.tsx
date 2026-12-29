@@ -39,7 +39,7 @@ export default function ReadyItemsList() {
     );
   const saveOrder = (ids: string[]) =>
     writes.reorder.mutate(ids, {
-      onSuccess: () => notify.success("Order saved", { description: "The Ready-made page shows them in this order." }),
+      onSuccess: () => notify.success("Order saved", { description: "The Shop page shows them in this order." }),
       onError: (err) => notify.error(err, { title: "Couldn’t save the order", retry: () => saveOrder(ids) }),
     });
   /* no Undo: carts and orders point at the product's id, so it can't come back as it was */
@@ -58,7 +58,7 @@ export default function ReadyItemsList() {
         actions={
           <>
             <Link href="/ready-made" target="_blank" className={`${textLink} self-center`}>
-              View the Ready-made page
+              View the Shop page
             </Link>
             <AddButton href="/admin/ready-made/new" label="Add a product" />
           </>

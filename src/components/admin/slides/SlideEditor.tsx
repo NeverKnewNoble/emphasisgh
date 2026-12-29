@@ -8,9 +8,9 @@ import { useCollectionWrites } from "@/hooks/useAdminContent";
 import { usePendingPictures } from "@/hooks/usePendingPictures";
 import { heroSlidesCollection } from "@/queries/admin";
 import { adminHeroSlidesService } from "@/services";
-import type { Editable, SlideEditorProps, SlideFormProps, SlidePatch } from "@/types/admin";
+import type { BannerPreviewProps, Editable, SlideEditorProps, SlideFormProps, SlidePatch, SlideTextFieldProps } from "@/types/admin";
 import { isNotFound, saveFailure } from "@/utils/adminContent";
-import { adminError, adminInput, adminLabel, adminPanel } from "@/utils/adminUi";
+import { adminError, adminInput, adminLabel, adminPanel, adminTextarea } from "@/utils/adminUi";
 import { isPendingPicture } from "@/utils/pictures";
 import { blankPicture, slideKindLabel, slideName, toSlideInput } from "@/utils/slides";
 import { notify } from "@/utils/toast";
@@ -26,6 +26,65 @@ const BACK = { href: "/admin/home-page", label: "All banners" };
 /* banner picture sizes: wide fills the hero on computers, tall fills it on phones */
 const WIDE = { width: 1920, height: 720 };
 const TALL = { width: 1080, height: 1920 };
+
+/* One optional line of the banner's text card; an empty box saves as no text */
+function TextField({ id, label, value, max, placeholder, multiline, error, onChange }: SlideTextFieldProps) {
+  const common = {
+    id,
+    value: value ?? "",
+    maxLength: max,
+    placeholder,
+    "aria-invalid": !!error || undefined,
+    "aria-describedby": error ? `${id}-error` : undefined,
+  };
+  return (
+    <div>
+      <label htmlFor={id} className={adminLabel}>
+        {label}
+      </label>
+      {multiline ? (
+        <textarea {...common} rows={3} onChange={(e) => onChange(e.target.value)} className={adminTextarea} />
+      ) : (
+        <input {...common} onChange={(e) => onChange(e.target.value)} className={adminInput} />
+      )}
+      {error && (
+        <p id={`${id}-error`} className={adminError}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* A rough look at the banner with its text card: navy card on the left of the wide picture.
+   The home page draws the real one; this only helps the admin judge the words. */
+function BannerPreview({ slide }: BannerPreviewProps) {
+  const title = slide.title?.trim();
+  return (
+    <figure className="grid content-start gap-2">
+      <figcaption className="text-[14px] font-semibold text-graphite">Preview</figcaption>
+      <div className="relative aspect-[1920/720] overflow-hidden rounded-md bg-paper ring-1 ring-line">
+        {slide.image && (
+          // eslint-disable-next-line @next/next/no-img-element -- a local preview, possibly a picture not uploaded yet
+          <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        {title ? (
+          <div className="absolute inset-y-[8%] left-[4%] flex w-[46%] flex-col justify-center gap-1 overflow-hidden rounded-md bg-[#0b1f3a] p-3 text-white">
+            {slide.kicker?.trim() && <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-white/80">{slide.kicker}</p>}
+            <p className="line-clamp-2 text-[14px] font-bold leading-tight">{title}</p>
+            {slide.body?.trim() && <p className="line-clamp-2 text-[10px] leading-snug text-white/85">{slide.body}</p>}
+            {slide.cta?.trim() && (
+              <span className="mt-1 w-fit rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-[#0b1f3a]">{slide.cta}</span>
+            )}
+          </div>
+        ) : (
+          !slide.image && <p className="absolute inset-0 grid place-items-center text-[13px] text-graphite">Add a picture or a heading to see the banner</p>
+        )}
+      </div>
+      {!title && slide.image && <p className="text-[13px] text-graphite">Picture-only banner: add a heading to show the text card.</p>}
+    </figure>
+  );
+}
 
 function SlideForm({ initial, isNew, all }: SlideFormProps) {
   const id = useId();
@@ -197,7 +256,24 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
               placeholder="30% off business cards until 8 December"
               className={adminInput}
             />
-            <p className="mt-1.5 text-[14px] text-graphite">Not shown on the slide. Read out to blind visitors and used as the slide&apos;s name here.</p>
+            <p className="mt-1.5 text-[14px] text-graphite">Not shown on the slide. Read out to blind visitors and used as the slide&apos;s name here when it has no heading.</p>
+          </div>
+        </section>
+        <section aria-label="Text on the banner" className={`${adminPanel} grid content-start gap-4 p-5 lg:col-span-2`}>
+          <div>
+            <h2 className="text-[17px] font-bold text-ink">
+              Text on the banner <span className="font-normal text-graphite">(optional)</span>
+            </h2>
+            <p className="mt-1 text-[14px] text-graphite">Leave the heading empty for a picture-only banner. The button opens the banner&apos;s link.</p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid content-start gap-4">
+              <TextField id={`${id}-kicker`} label="Small line above the heading" value={slide.kicker} max={60} placeholder="Introducing EMFARSIS Pro" error={errors.kicker} onChange={(kicker) => set({ kicker })} />
+              <TextField id={`${id}-title`} label="Heading" value={slide.title} max={90} placeholder="Print that works as hard as you do" error={errors.title} onChange={(title) => set({ title })} />
+              <TextField id={`${id}-body`} label="Text" value={slide.body} max={240} multiline placeholder="Business cards, flyers and banners, delivered across Ghana." error={errors.body} onChange={(body) => set({ body })} />
+              <TextField id={`${id}-cta`} label="Button label" value={slide.cta} max={30} placeholder="Get started" error={errors.cta} onChange={(cta) => set({ cta })} />
+            </div>
+            <BannerPreview slide={slide} />
           </div>
         </section>
       </div>

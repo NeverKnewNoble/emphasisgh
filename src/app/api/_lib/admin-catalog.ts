@@ -62,6 +62,31 @@ const picture = z
 
 /* ---------- inputs ---------- */
 
+/*
+  Typed-size pricing (products.custom_size). The admin may type the sides either way round:
+  each pair is turned landscape (W = the long side) before checking, which is how the shop
+  compares a shopper's size (utils/pricing.ts customSizeProblem). Errors are keyed "customSize".
+*/
+const sizeSide = z.number().positive("Enter a size above zero").max(1000, "Too large");
+const customSize = z
+  .object({
+    unit: z.enum(["ft", "in", "cm"]),
+    rate: z.number().positive("Enter a rate above zero").max(100000, "Too large"),
+    minW: sizeSide,
+    minH: sizeSide,
+    maxW: sizeSide,
+    maxH: sizeSide,
+  })
+  .transform(({ unit, rate, minW, minH, maxW, maxH }) => ({
+    unit,
+    rate,
+    minW: Math.max(minW, minH),
+    minH: Math.min(minW, minH),
+    maxW: Math.max(maxW, maxH),
+    maxH: Math.min(maxW, maxH),
+  }))
+  .refine((c) => c.minW <= c.maxW && c.minH <= c.maxH, "The smallest size must fit inside the largest size");
+
 export const productInput = z.object({
   name: z.string().trim().min(2, "Enter a product name").max(120),
   slug: optionalSlug,
@@ -87,6 +112,8 @@ export const productInput = z.object({
   story: z.array(z.object({ title: z.string().trim().max(120), body: z.string().trim().max(2000) })).max(20).optional(),
   specs: z.array(z.object({ label: z.string().trim().max(60), value: z.string().trim().max(200) })).max(40).optional(),
   turnaround: z.string().trim().max(120).optional(),
+  /* null = shoppers can't type their own size; left out = unchanged on PATCH (off on create) */
+  customSize: customSize.nullable().optional(),
 });
 export const productPatch = productInput.partial();
 

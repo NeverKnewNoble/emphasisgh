@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { useSiteContent } from "@/hooks/useSiteContent";
 
 const field =
-  "h-12 w-full border-b border-white/20 bg-transparent text-[16px] text-white outline-none transition-colors placeholder:text-white/50 focus:border-cyan user-invalid:border-orange";
+  "h-12 w-full border-b border-white/20 bg-transparent text-[15px] text-white outline-none transition-colors placeholder:text-white/50 focus:border-cyan user-invalid:border-orange";
 
 /* Footer "Quick quote" form. There is no mail server yet, so sending opens WhatsApp
    with the request typed out, like the contact page form. */
@@ -31,7 +31,7 @@ export default function FooterQuote() {
 
   return (
     <form onSubmit={onSubmit} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="font-display text-[22px] font-bold tracking-[-0.01em]">
+      <h2 id={`${id}-title`} className="font-display text-[20px] font-bold tracking-[-0.01em]">
         Quick quote
       </h2>
       <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -60,11 +60,11 @@ export default function FooterQuote() {
       </div>
       <button
         type="submit"
-        className="mt-6 w-full rounded-full bg-orange px-8 py-3.5 text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-orange/90 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
+        className="mt-6 w-full rounded-full bg-orange px-8 py-3.5 text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-orange/90 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
       >
         Send on WhatsApp
       </button>
-      <p role="status" className="mt-3 min-h-6 text-[15px] text-white/60">
+      <p role="status" className="mt-3 min-h-6 text-[14px] text-white/60">
         {sent ? "Your request is ready in WhatsApp: press send there and we will reply with a price." : ""}
       </p>
     </form>

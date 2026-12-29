@@ -108,6 +108,7 @@ export function productSeeds(list: Product[] = sampleProducts(), publishedAt = n
         turnaround: p.turnaround,
         art: p.art,
         color: p.color ?? null,
+        customSize: p.customSize ?? null,
         status: draft ? "draft" : "published",
         publishedAt: draft ? null : publishedAt,
         position: group.items.findIndex((i) => i.slug === p.slug),
@@ -178,6 +179,10 @@ export const heroSlideRows = (): Insert<typeof heroSlides>[] =>
     mobileImage: s.mobileImage ?? null,
     alt: s.alt ?? null,
     href: s.href ?? null,
+    kicker: s.kicker ?? null,
+    title: s.title ?? null,
+    body: s.body ?? null,
+    cta: s.cta ?? null,
   }));
 
 export const promoDealRows = (): Insert<typeof promoDeals>[] =>

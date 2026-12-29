@@ -9,7 +9,10 @@ import { findUploads } from "@/db/queries/uploads";
 import type { LineInput, PricedLine, PriceOptions } from "@/types/api/pricing";
 import type { Selection } from "@/types/product";
 import { isUuid, round2, toPricingProduct } from "@/utils/api/pricing";
-import { basePrice, choiceLabel, missingOptions, selectedColour, tierFor } from "@/utils/pricing";
+import {
+  basePrice, customSizeProblem, isCustomValue, isMixValue, lineKey, lineOptions, missingOptions, mixGroupOf, parseCustomSize, parseSizeMix,
+  selectedColour, sizeKey, sizeMixTotal, tierFor,
+} from "@/utils/pricing";
 import { unprocessable } from "./errors";
 
 /*
@@ -73,6 +76,39 @@ async function priceProductLine(
     if (chosen && g.choices.some((c) => c.id === chosen)) selection[g.id] = chosen;
     else if (!g.required) selection[g.id] = g.choices[0].id;
   }
+
+  /* a typed size, e.g. { size: "custom:4x2.5ft" }: kept only when this product allows it and it fits.
+     The size key may not be an option group at all (products with no size option use "size"). */
+  const customKey = sizeKey(product);
+  const typed = input.selection[customKey];
+  if (isCustomValue(typed)) {
+    const cs = product.customSize;
+    const size = parseCustomSize(typed, cs);
+    const reason = !cs
+      ? "Custom sizes aren't available for this product."
+      : !size
+        ? "Please enter the size again."
+        : customSizeProblem(cs, size.w, size.h);
+    if (reason) return problem(`Check the custom size for ${row.name}. ${reason}`, { name: row.name });
+    selection[customKey] = typed!;
+  }
+
+  /* several sizes on one line, e.g. { size: "mix:s=2,m=20,l=5" }: kept only for sizes that can be
+     split (clothing), and the sizes must add up to the line's quantity */
+  let sizeMix = false;
+  if (isMixValue(typed)) {
+    const group = mixGroupOf(product);
+    const mix = parseSizeMix(typed, group);
+    if (!group) return problem(`${row.name} can't be ordered in several sizes on one line.`, { name: row.name });
+    if (!mix) return problem(`Check the sizes for ${row.name}. Choose the sizes again.`, { name: row.name });
+    const count = sizeMixTotal(mix);
+    if (count !== input.quantity)
+      return problem(`Check the sizes for ${row.name}. The sizes add up to ${count} but the quantity is ${input.quantity}.`, {
+        name: row.name,
+      });
+    selection[group.id] = typed!;
+    sizeMix = true;
+  }
   const missing = missingOptions(product, selection);
   if (missing.length)
     return problem(`Choose ${missing.map((g) => g.label.toLowerCase()).join(" and ")} for ${row.name}.`, { name: row.name });
@@ -91,7 +127,7 @@ async function priceProductLine(
   const { discount } = tierFor(product.tiers, input.quantity);
   const unit = round2(base * (1 - discount));
   const image = row.images[0]?.url ?? null;
-  const key = [row.id, ...product.options.map((g) => selection[g.id] ?? "")].join(":");
+  const key = lineKey(product, selection);
 
   return {
     ok: true,
@@ -109,15 +145,14 @@ async function priceProductLine(
       name: product.name,
       art: product.art,
       color: selectedColour(product, selection),
-      options: product.options
-        .filter((g) => selection[g.id])
-        .map((g) => ({ label: g.label, value: choiceLabel(g.choices.find((c) => c.id === selection[g.id])!, selection) })),
+      options: lineOptions(product, selection),
       quantity: input.quantity,
       basePrice: base,
       tiers: product.tiers,
       unitLabel: product.unitLabel,
       minQuantity,
       ...(files.files.length ? { files: files.files } : {}),
+      ...(sizeMix ? { sizeMix: true } : {}),
     },
     snapshot: {
       productCode: row.code,

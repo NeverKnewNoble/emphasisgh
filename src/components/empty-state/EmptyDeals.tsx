@@ -10,7 +10,7 @@ export default function EmptyDeals() {
       as="h2"
       tone="orange"
       art={<TagArt />}
-      title="No deals right now"
+      title="No promotions right now"
       body="Check back soon, or browse everything we print."
       actions={
         <Link href="/shop" className={primaryButton}>

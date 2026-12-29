@@ -16,11 +16,11 @@ export default function ContactPage() {
       <div className="relative isolate overflow-hidden bg-ink text-white">
         <HeaderPhoto photo={HEADER_PHOTOS.contact} />
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
-          <p className="text-[16px] font-semibold text-cyan">Contact</p>
-          <h1 className="mt-3 max-w-[18ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
+          <p className="text-[15px] font-semibold text-cyan">Contact</p>
+          <h1 className="mt-3 max-w-[18ch] font-display text-[clamp(1.87rem,4.25vw,3.06rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
             Let’s talk about your print
           </h1>
-          <p className="mt-5 max-w-[52ch] text-[18px] leading-relaxed text-white/75">
+          <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-white/75">
             Quotes, design help, bulk orders or a question about delivery. Send a message, call, or come and see us in Accra.
           </p>
         </div>

@@ -14,22 +14,22 @@ import { notify } from "@/utils/toast";
 import { ghostButton, primaryButton, textLink } from "@/utils/ui";
 
 const input =
-  "h-12 w-full rounded-md border border-line bg-white px-4 text-[16px] text-ink placeholder:text-graphite/70 outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
+  "h-12 w-full rounded-md border border-line bg-white px-4 text-[15px] text-ink placeholder:text-graphite/70 outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
 
 function Field({ label, htmlFor, hint, error, children }: ProfileFieldProps) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-2 block text-[15px] font-semibold">
+      <label htmlFor={htmlFor} className="mb-2 block text-[14px] font-semibold">
         {label}
       </label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} className="mt-2 text-[14px] font-semibold text-orange">
+        <p id={`${htmlFor}-error`} className="mt-2 text-[13px] font-semibold text-orange">
           {error}
         </p>
       ) : (
         hint && (
-          <p id={`${htmlFor}-hint`} className="mt-2 text-[14px] text-graphite">
+          <p id={`${htmlFor}-hint`} className="mt-2 text-[13px] text-graphite">
             {hint}
           </p>
         )
@@ -90,7 +90,7 @@ function ChangePasswordForm({ onDone }: ProfileSubFormProps) {
         <button type="submit" disabled={change.isPending} className={`${primaryButton} disabled:opacity-60`}>
           {change.isPending ? "Saving…" : "Save new password"}
         </button>
-        <p role="status" className={`text-[16px] font-semibold empty:hidden ${change.isError ? "text-orange" : "text-cyan-ink"}`}>
+        <p role="status" className={`text-[15px] font-semibold empty:hidden ${change.isError ? "text-orange" : "text-cyan-ink"}`}>
           {message}
         </p>
       </div>
@@ -123,7 +123,7 @@ function DeleteAccountForm({ onDone: onCancel }: ProfileSubFormProps) {
         }
       }}
     >
-      <p className="text-[16px] leading-relaxed">
+      <p className="text-[15px] leading-relaxed">
         This removes your profile, saved designs and favourites. Orders already placed are kept for our records.
       </p>
       <Field label="Your password" htmlFor={`${id}-password`} error={error ?? undefined}>
@@ -133,7 +133,7 @@ function DeleteAccountForm({ onDone: onCancel }: ProfileSubFormProps) {
         <button type="submit" disabled={remove.isPending} className={`${primaryButton} bg-orange hover:bg-[#e65c00] disabled:opacity-60`}>
           {remove.isPending ? "Deleting…" : "Delete my account"}
         </button>
-        <button type="button" onClick={onCancel} className={`text-[16px] ${textLink}`}>
+        <button type="button" onClick={onCancel} className={`text-[15px] ${textLink}`}>
           Keep my account
         </button>
       </div>
@@ -172,21 +172,21 @@ function ProfileForm({ session }: ProfileFormProps) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-5">
-        <span aria-hidden className="grid size-18 place-items-center rounded-full bg-cyan text-[25px] font-bold text-white">
+        <span aria-hidden className="grid size-18 place-items-center rounded-full bg-cyan text-[22px] font-bold text-white">
           {initials(session.name)}
         </span>
         <div>
-          <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">My profile</h1>
-          <p className="mt-1 text-[16px] text-graphite">The details we use for proofs, receipts and delivery.</p>
+          <h1 className="font-display text-[clamp(1.53rem,2.55vw,2.04rem)] font-semibold tracking-[-0.02em]">My profile</h1>
+          <p className="mt-1 text-[15px] text-graphite">The details we use for proofs, receipts and delivery.</p>
         </div>
       </div>
 
       {missing.length > 0 && (
         <div className="mt-8 flex gap-4 rounded-md bg-orange/[0.08] px-5 py-4">
-          <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-orange text-[15px] font-bold text-white">
+          <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-orange text-[14px] font-bold text-white">
             !
           </span>
-          <p className="text-[16px] leading-relaxed">
+          <p className="text-[15px] leading-relaxed">
             <span className="font-semibold">Finish your profile.</span> Add your {missing.join(" and ")} so we can text you when an order is ready and
             fill in delivery for you.
           </p>
@@ -212,7 +212,7 @@ function ProfileForm({ session }: ProfileFormProps) {
         onChange={() => setStatus(null)}
       >
         <fieldset className="rounded-md border border-line px-5 pt-2 pb-6 sm:px-7">
-          <legend className="px-2 text-[18px] font-bold">Your details</legend>
+          <legend className="px-2 text-[17px] font-bold">Your details</legend>
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
             <Field label="Full name" htmlFor={`${id}-name`} error={fields.name}>
               <input id={`${id}-name`} name="name" required autoComplete="name" defaultValue={session.name} className={input} {...invalid("name")} />
@@ -231,7 +231,7 @@ function ProfileForm({ session }: ProfileFormProps) {
             </Field>
             <Field label="Phone number" htmlFor={`${id}-phone`} hint="For order updates by text or WhatsApp." error={fields.phone}>
               <div className="flex">
-                <span aria-hidden className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3.5 text-[16px] text-graphite">
+                <span aria-hidden className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3.5 text-[15px] text-graphite">
                   +233
                 </span>
                 <input
@@ -264,7 +264,7 @@ function ProfileForm({ session }: ProfileFormProps) {
         </fieldset>
 
         <fieldset className="rounded-md border border-line px-5 pt-2 pb-6 sm:px-7">
-          <legend className="px-2 text-[18px] font-bold">Delivery</legend>
+          <legend className="px-2 text-[17px] font-bold">Delivery</legend>
           <div className="mt-4 grid gap-5">
             <Field label="Delivery area and landmark" htmlFor={`${id}-address`} hint="For example: East Legon, near the A&C Mall." error={fields.address}>
               <input
@@ -277,11 +277,11 @@ function ProfileForm({ session }: ProfileFormProps) {
                 {...invalid("address")}
               />
             </Field>
-            <label className="flex items-start gap-3 text-[16px]">
+            <label className="flex items-start gap-3 text-[15px]">
               <input type="checkbox" name="sms" defaultChecked={session.smsUpdates ?? true} className="mt-0.5 size-4.5 shrink-0 accent-ink" />
               <span>
                 Text me when my order is ready
-                <span className="block text-[14px] text-graphite">We only message about your orders.</span>
+                <span className="block text-[13px] text-graphite">We only message about your orders.</span>
               </span>
             </label>
           </div>
@@ -291,17 +291,17 @@ function ProfileForm({ session }: ProfileFormProps) {
           <button type="submit" disabled={save.isPending} className={`${primaryButton} disabled:opacity-60`}>
             {save.isPending ? "Saving…" : "Save changes"}
           </button>
-          <p role="status" className={`text-[16px] font-semibold empty:hidden ${save.isError ? "text-orange" : "text-cyan-ink"}`}>
+          <p role="status" className={`text-[15px] font-semibold empty:hidden ${save.isError ? "text-orange" : "text-cyan-ink"}`}>
             {status}
           </p>
         </div>
       </form>
 
       <section aria-labelledby="security-title" className="mt-14 border-t border-line pt-10">
-        <h2 id="security-title" className="text-[18px] font-bold">
+        <h2 id="security-title" className="text-[17px] font-bold">
           Password and sign-in
         </h2>
-        <p className="mt-1.5 text-[16px] text-graphite">Change your password, or sign out of this device.</p>
+        <p className="mt-1.5 text-[15px] text-graphite">Change your password, or sign out of this device.</p>
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <button
             type="button"
@@ -311,19 +311,19 @@ function ProfileForm({ session }: ProfileFormProps) {
           >
             Change password
           </button>
-          <button type="button" onClick={() => signOut.mutate()} className={`text-[16px] ${textLink}`}>
+          <button type="button" onClick={() => signOut.mutate()} className={`text-[15px] ${textLink}`}>
             Sign out
           </button>
         </div>
         {security === "password" && <ChangePasswordForm onDone={() => setSecurity(null)} />}
 
-        <p className="mt-8 text-[15px] text-graphite">
+        <p className="mt-8 text-[14px] text-graphite">
           Done with EMFARSIS?{" "}
           <button
             type="button"
             aria-expanded={security === "delete"}
             onClick={() => setSecurity((s) => (s === "delete" ? null : "delete"))}
-            className={`text-[15px] ${textLink}`}
+            className={`text-[14px] ${textLink}`}
           >
             Delete my account
           </button>

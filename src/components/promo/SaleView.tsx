@@ -18,12 +18,12 @@ export default function SaleView() {
         <HeaderPhoto photo={promoPage.image ? { src: promoPage.image } : DEALS_PHOTO} />
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
           {promoPage.endsOn && (
-            <p className="inline-flex rounded-full bg-orange px-3.5 py-1.5 text-[15px] font-bold text-white">Ends {formatDate(promoPage.endsOn)}</p>
+            <p className="inline-flex rounded-full bg-orange px-3.5 py-1.5 text-[14px] font-bold text-white">Ends {formatDate(promoPage.endsOn)}</p>
           )}
-          <h1 className="mt-4 max-w-[18ch] font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
+          <h1 className="mt-4 max-w-[18ch] font-display text-[clamp(1.87rem,4.25vw,3.06rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
             {promoPage.title}
           </h1>
-          {promoPage.intro && <p className="mt-5 max-w-[56ch] text-[18px] leading-relaxed text-white/85">{promoPage.intro}</p>}
+          {promoPage.intro && <p className="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-white/85">{promoPage.intro}</p>}
         </div>
       </div>
 

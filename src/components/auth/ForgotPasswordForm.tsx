@@ -41,18 +41,18 @@ export default function ForgotPasswordForm() {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
+      <h1 className="font-display text-[clamp(1.49rem,2.55vw,1.91rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
         {sentTo ? "Check your email" : "Forgot your password?"}
       </h1>
 
       {sentTo ? (
-        <p className="mt-3 text-[17px] leading-relaxed text-graphite">
+        <p className="mt-3 text-[16px] leading-relaxed text-graphite">
           If there&apos;s an account for <span className="font-semibold text-ink">{sentTo}</span>, we&apos;ve sent it a link to choose a new
           password.
         </p>
       ) : (
         <>
-          <p className="mt-3 text-[17px] leading-relaxed text-graphite">
+          <p className="mt-3 text-[16px] leading-relaxed text-graphite">
             Enter the email address on your account and we&apos;ll send you a link to choose a new one.
           </p>
           <form onSubmit={onSubmit} className="mt-9 flex flex-col gap-5">
@@ -76,7 +76,7 @@ export default function ForgotPasswordForm() {
         </>
       )}
 
-      <p className="mt-8 border-t border-line pt-6 text-[16px] text-graphite">
+      <p className="mt-8 border-t border-line pt-6 text-[15px] text-graphite">
         Remembered it?{" "}
         <Link href="/auth/login" className={authTextLink}>
           Sign in

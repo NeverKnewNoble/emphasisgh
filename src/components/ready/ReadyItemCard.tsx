@@ -26,19 +26,19 @@ export default function ReadyItemCard({ item }: ReadyItemCardProps) {
           </div>
         )}
         {soldOut ? (
-          <span className="absolute top-3 left-3 rounded-full bg-ink px-3 py-1 text-[14px] font-bold text-white">Sold out</span>
+          <span className="absolute top-3 left-3 rounded-full bg-ink px-3 py-1 text-[13px] font-bold text-white">Sold out</span>
         ) : (
           item.was !== undefined &&
           item.was > item.price && (
-            <span className="absolute top-3 left-3 rounded-full bg-orange px-3 py-1 text-[14px] font-bold text-white">
+            <span className="absolute top-3 left-3 rounded-full bg-orange px-3 py-1 text-[13px] font-bold text-white">
               {Math.round((1 - item.price / item.was) * 100)}% off
             </span>
           )
         )}
       </div>
-      {item.tag && <p className="mt-4 text-[14px] font-semibold text-cyan-ink">{item.tag}</p>}
-      <h3 className={`${item.tag ? "mt-1" : "mt-4"} text-[18px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4`}>{item.name}</h3>
-      <p className="mt-1.5 text-[17px]">
+      {item.tag && <p className="mt-4 text-[13px] font-semibold text-cyan-ink">{item.tag}</p>}
+      <h3 className={`${item.tag ? "mt-1" : "mt-4"} text-[17px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4`}>{item.name}</h3>
+      <p className="mt-1.5 text-[16px]">
         {item.was !== undefined && item.was > item.price && (
           <>
             <span className="sr-only">Was </span>
@@ -50,7 +50,7 @@ export default function ReadyItemCard({ item }: ReadyItemCardProps) {
           {formatCedi(item.price)}
         </span>
       </p>
-      {item.stockNote && !soldOut && <p className="mt-0.5 text-[15px] text-graphite">{item.stockNote}</p>}
+      {item.stockNote && !soldOut && <p className="mt-0.5 text-[14px] text-graphite">{item.stockNote}</p>}
     </Link>
   );
 }
