@@ -264,7 +264,7 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
             <h2 className="text-[17px] font-bold text-ink">
               Text on the banner <span className="font-normal text-graphite">(optional)</span>
             </h2>
-            <p className="mt-1 text-[14px] text-graphite">Leave the heading empty for a picture-only banner. The button opens the banner&apos;s link.</p>
+            <p className="mt-1 text-[14px] text-graphite">Leave the heading empty for a picture-only banner. Give the button its own link, or it uses the banner&apos;s link.</p>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="grid content-start gap-4">
@@ -272,6 +272,24 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
               <TextField id={`${id}-title`} label="Heading" value={slide.title} max={90} placeholder="Print that works as hard as you do" error={errors.title} onChange={(title) => set({ title })} />
               <TextField id={`${id}-body`} label="Text" value={slide.body} max={240} multiline placeholder="Business cards, flyers and banners, delivered across Ghana." error={errors.body} onChange={(body) => set({ body })} />
               <TextField id={`${id}-cta`} label="Button label" value={slide.cta} max={30} placeholder="Get started" error={errors.cta} onChange={(cta) => set({ cta })} />
+              <div>
+                <label htmlFor={`${id}-cta-href`} className={adminLabel}>
+                  Button link <span className="font-normal text-graphite">(optional)</span>
+                </label>
+                <input
+                  id={`${id}-cta-href`}
+                  value={slide.ctaHref ?? ""}
+                  onChange={(e) => set({ ctaHref: e.target.value })}
+                  placeholder="/shop/large-format/custom-posters"
+                  aria-invalid={errors.ctaHref ? true : undefined}
+                  className={adminInput}
+                />
+                {errors.ctaHref ? (
+                  <p className={adminError}>{errors.ctaHref}</p>
+                ) : (
+                  <p className="mt-1.5 text-[14px] text-graphite">Where the button goes. Leave empty to use the banner&apos;s link.</p>
+                )}
+              </div>
             </div>
             <BannerPreview slide={slide} />
           </div>

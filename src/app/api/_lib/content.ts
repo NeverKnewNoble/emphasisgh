@@ -143,10 +143,11 @@ export const heroSlideInput = z.discriminatedUnion("kind", [
     title: optionalText(90),
     body: optionalText(240),
     cta: optionalText(30),
+    ctaHref: link.nullish().or(z.literal("")).transform((s) => s || null),
   })
     /* a button with nowhere to go would look clickable and do nothing, so it's rejected
        (rather than silently dropped) and the admin sees why next to the field */
-    .refine((v) => !v.cta || !!v.href, { path: ["cta"], message: "Add a link for the button, or leave the button label empty." }),
+    .refine((v) => !v.cta || !!(v.ctaHref || v.href), { path: ["ctaHref"], message: "Add a link for the button, or leave the button label empty." }),
 ]);
 
 /* ---------- promo deals ---------- */

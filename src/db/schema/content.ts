@@ -19,6 +19,8 @@ export const heroSlides = pgTable("hero_slides", {
   title: text("title"),
   body: text("body"),
   cta: text("cta"),
+  /* where the button goes; empty means the banner's own link */
+  ctaHref: text("cta_href"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

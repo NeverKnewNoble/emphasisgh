@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import type { PaymentBrand, PaymentIconsProps } from "@/types/payments";
 
-/* The badges, drawn on a 48 × 30 white card in each brand's colours */
-const BADGES: Record<PaymentBrand, { name: string; mark: ReactNode }> = {
+/* The badges: a 48 × 30 card. A brand with a logo file (public/images/payments) shows that;
+   the rest are drawn in the brand's colours. `fill` logos cover the card (their own background). */
+const BADGES: Record<PaymentBrand, { name: string; mark?: ReactNode; logo?: { src: string; fill?: boolean } }> = {
   visa: {
     name: "Visa",
     mark: (
@@ -23,41 +24,15 @@ const BADGES: Record<PaymentBrand, { name: string; mark: ReactNode }> = {
   },
   "mtn-momo": {
     name: "MTN Mobile Money",
-    mark: (
-      <>
-        <rect x="4" y="5" width="40" height="20" rx="4" fill="#FFCC00" />
-        <text x="24" y="19" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="10.5" fontWeight="800" fill="#1A1A1A">
-          MoMo
-        </text>
-      </>
-    ),
+    logo: { src: "/images/payments/mtn-momo.png", fill: true },
   },
   "telecel-cash": {
     name: "Telecel Cash",
-    mark: (
-      <>
-        <text x="24" y="14" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="9" fontWeight="800" fill="#E30613">
-          Telecel
-        </text>
-        <text x="24" y="23.5" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="7.5" fontWeight="700" fill="#E30613">
-          Cash
-        </text>
-      </>
-    ),
+    logo: { src: "/images/payments/telecel.png" },
   },
   "airteltigo-money": {
-    name: "AirtelTigo Money",
-    mark: (
-      <>
-        <text x="16" y="19.5" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="11" fontWeight="900" fill="#E40000">
-          AT
-        </text>
-        <text x="32.5" y="14" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="6.5" fontWeight="700" fill="#00377B">
-          Money
-        </text>
-        <rect x="26" y="17" width="13" height="2" rx="1" fill="#00377B" />
-      </>
-    ),
+    name: "AT Money (AirtelTigo)",
+    logo: { src: "/images/payments/at-money.png", fill: true },
   },
 };
 
@@ -71,17 +46,29 @@ export default function PaymentIcons({ variant = "dark", showSecureNote = false,
       <ul aria-label="We accept" className="flex flex-wrap items-center gap-2">
         {brands.map((b) => (
           <li key={b}>
-            <svg
-              role="img"
-              aria-label={BADGES[b].name}
-              width="48"
-              height="30"
-              viewBox="0 0 48 30"
-              className={`block rounded-[5px] ${dark ? "" : "ring-1 ring-black/10"}`}
-            >
-              <rect width="48" height="30" rx="5" fill="#FFFFFF" />
-              {BADGES[b].mark}
-            </svg>
+            {BADGES[b].logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a tiny fixed-size logo, no need for the image optimiser
+              <img
+                src={BADGES[b].logo.src}
+                alt={BADGES[b].name}
+                width={48}
+                height={30}
+                loading="lazy"
+                className={`block h-7.5 w-12 rounded-[5px] bg-white ${BADGES[b].logo.fill ? "object-cover" : "object-contain p-1"} ${dark ? "" : "ring-1 ring-black/10"}`}
+              />
+            ) : (
+              <svg
+                role="img"
+                aria-label={BADGES[b].name}
+                width="48"
+                height="30"
+                viewBox="0 0 48 30"
+                className={`block rounded-[5px] ${dark ? "" : "ring-1 ring-black/10"}`}
+              >
+                <rect width="48" height="30" rx="5" fill="#FFFFFF" />
+                {BADGES[b].mark}
+              </svg>
+            )}
           </li>
         ))}
       </ul>

@@ -57,6 +57,13 @@
       "when": 1798543871407,
       "tag": "0007_banner_text",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798575480030,
+      "tag": "0008_banner_button_link",
+      "breakpoints": true
     }
   ]
 }
