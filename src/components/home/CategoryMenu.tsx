@@ -7,16 +7,17 @@ import { useEffect, useRef, useState } from "react";
 import type { CategoryLabelProps, CategoryMenuProps, CategoryPictureProps } from "@/types/navigation";
 
 const tab =
-  "relative flex items-center gap-1.5 px-3 py-2.5 text-[16px] leading-[1.2] whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform outline-none focus-visible:after:scale-x-100 xl:px-2.5";
+  "relative flex items-center gap-1.5 px-3 py-2.5 text-[15px] leading-[1.2] whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform outline-none focus-visible:after:scale-x-100 xl:px-2.5";
 
 /* These sit in the "More" dropdown at the end of the bar instead of making the bar scroll */
 /* in the order they are listed under More: Deals first */
-const MORE_HREFS = ["/sale", "/ready-made", "/training"];
+export const MORE_HREFS = ["/sale", "/ready-made", "/training"];
 const MORE = "more";
 
 /* The page you are on: /shop/large-format and /shop/large-format/banners both mark Large Format.
-   All Products (/shop) only counts on /shop itself, or every category page would mark it too. */
-function isActive(pathname: string, href: string) {
+   All Products (/shop) only counts on /shop itself, or every category page would mark it too.
+   The phone menu (MobileMenu) marks the current page the same way. */
+export function isActive(pathname: string, href: string) {
   if (href === "/shop") return pathname === "/shop";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -77,7 +78,8 @@ function CategoryPicture({ picture, sizes, className = "" }: CategoryPictureProp
 /* The category bar under the navbar. Each category opens a panel with its options
    (e.g. Stationery → Letterheads, Envelopes, Notepads…): on hover with a mouse,
    on click or tap everywhere. All Products opens a panel of every category.
-   Ready-made, Deals and Training are in a "More" dropdown that stays at the right end. */
+   Ready-made, Deals and Training are in a "More" dropdown that stays at the right end.
+   Computers and tablets only: phones get the same links in the ☰ drawer (MobileMenu). */
 export default function CategoryMenu({ items }: CategoryMenuProps) {
   const [open, setOpen] = useState<string | null>(null);
   const root = useRef<HTMLElement>(null);
@@ -109,7 +111,7 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
   const moreActive = moreItems.some((i) => isActive(pathname, i.href));
 
   return (
-    <nav ref={root} aria-label="Product categories" className="relative border-t border-line" onPointerLeave={hoverOpen(null)}>
+    <nav ref={root} aria-label="Product categories" className="relative hidden border-t border-line md:block" onPointerLeave={hoverOpen(null)}>
       <div className="mx-auto flex max-w-360 items-stretch px-3 lg:px-8">
         <ul className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto lg:justify-between">
           {barItems.map((cat) => {
@@ -188,7 +190,7 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
                     href={item.href}
                     onClick={() => setOpen(null)}
                     aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                    className={`flex items-center gap-2 rounded-sm px-3 py-2.5 text-[16px] transition-colors hover:bg-paper outline-none focus-visible:outline-2 focus-visible:outline-cyan ${
+                    className={`flex items-center gap-2 rounded-sm px-3 py-2.5 text-[15px] transition-colors hover:bg-paper outline-none focus-visible:outline-2 focus-visible:outline-cyan ${
                       item.href === "/sale" ? "font-semibold text-orange" : "text-ink/80 hover:text-ink"
                     } ${
                       isActive(pathname, item.href)
@@ -214,14 +216,14 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
           <div className="mx-auto grid max-w-360 gap-8 px-5 py-8 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_17rem] lg:px-10">
             {current.groups?.map((g) => (
               <div key={g.slug}>
-                <h2 className="font-display text-[17px] font-bold tracking-[-0.01em]">{g.name}</h2>
+                <h2 className="font-display text-[16px] font-bold tracking-[-0.01em]">{g.name}</h2>
                 <ul className="mt-3 flex flex-col">
                   {g.items.map((item) => (
                     <li key={item.slug}>
                       <Link
                         href={`/shop/${current.slug}/${item.slug}`}
                         onClick={() => setOpen(null)}
-                        className="block rounded-sm py-1.5 text-[16px] text-ink/80 transition-[color,translate] hover:translate-x-1 hover:text-cyan-ink motion-reduce:hover:translate-x-0 outline-none focus-visible:outline-2 focus-visible:outline-cyan"
+                        className="block rounded-sm py-1.5 text-[15px] text-ink/80 transition-[color,translate] hover:translate-x-1 hover:text-cyan-ink motion-reduce:hover:translate-x-0 outline-none focus-visible:outline-2 focus-visible:outline-cyan"
                       >
                         {item.name}
                       </Link>
@@ -243,7 +245,7 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
                       {c.picture && (
                         <CategoryPicture picture={c.picture} sizes="(min-width: 1024px) 15rem, 45vw" className="aspect-4/3" />
                       )}
-                      <span className="px-3 py-2.5 text-[15px] font-semibold leading-snug">{c.name}</span>
+                      <span className="px-3 py-2.5 text-[14px] font-semibold leading-snug">{c.name}</span>
                     </Link>
                   </li>
                 ))}
@@ -262,8 +264,8 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
                   className="aspect-4/3 rounded-sm"
                 />
               )}
-              <span className="mt-4 px-2 text-[15px] font-semibold text-cyan">Shop the range</span>
-              <span className="mt-1 flex items-center justify-between gap-3 px-2 pb-2 font-display text-[19px] font-bold leading-tight">
+              <span className="mt-4 px-2 text-[14px] font-semibold text-cyan">Shop the range</span>
+              <span className="mt-1 flex items-center justify-between gap-3 px-2 pb-2 font-display text-[18px] font-bold leading-tight">
                 {current.categories ? "All products" : `All ${current.label.toLowerCase()}`}
                 <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="shrink-0 transition-transform group-hover:translate-x-1">
                   <path d="M5 12h14M13 6l6 6-6 6" />

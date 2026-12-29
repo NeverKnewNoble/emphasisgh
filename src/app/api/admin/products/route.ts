@@ -57,6 +57,7 @@ export const POST = handle("staff", async (req) => {
         story: input.story ?? [],
         specs: input.specs ?? [],
         turnaround: input.turnaround ?? "",
+        customSize: input.customSize ?? null,
         status: input.status,
         publishedAt: input.status === "published" ? new Date() : null,
       },

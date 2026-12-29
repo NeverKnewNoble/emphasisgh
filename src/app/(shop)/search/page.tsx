@@ -50,17 +50,17 @@ async function SearchContent({ searchParams }: SearchContentProps) {
         <div className="mx-auto max-w-360 px-5 py-12 lg:px-10 lg:py-14">
           {query.q ? (
             <>
-              <h1 className="max-w-[28ch] font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance break-words">
+              <h1 className="max-w-[28ch] font-display text-[clamp(1.61rem,3.4vw,2.55rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance break-words">
                 Results for “{query.q}”
               </h1>
-              <p className="mt-2 text-[17px] text-white/70" role="status">
+              <p className="mt-2 text-[16px] text-white/70" role="status">
                 {total === 0
                   ? "No products found"
                   : `${pluralise(total, "product")}${filters.length > 1 ? ` in ${filters.length} categories` : ""}`}
               </p>
             </>
           ) : (
-            <h1 className="font-display text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.02em]">Search the shop</h1>
+            <h1 className="font-display text-[clamp(1.61rem,3.4vw,2.55rem)] font-semibold leading-[1.08] tracking-[-0.02em]">Search the shop</h1>
           )}
           <div className="mt-8">
             <SearchBox query={query.q} />
@@ -77,7 +77,7 @@ async function SearchContent({ searchParams }: SearchContentProps) {
           <>
             {categories.length > 0 && (
               <section aria-labelledby="match-categories" className="mb-10">
-                <h2 id="match-categories" className="mb-4 text-[19px] font-bold tracking-[-0.01em]">
+                <h2 id="match-categories" className="mb-4 text-[18px] font-bold tracking-[-0.01em]">
                   Shop the whole category
                 </h2>
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -91,8 +91,8 @@ async function SearchContent({ searchParams }: SearchContentProps) {
                           <ProductArt kind={c.art} color={c.color} />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[17px] font-semibold group-hover:underline group-hover:underline-offset-4">{c.name}</span>
-                          <span className="block text-[15px] text-graphite">{pluralise(c.count, "product")}</span>
+                          <span className="block truncate text-[16px] font-semibold group-hover:underline group-hover:underline-offset-4">{c.name}</span>
+                          <span className="block text-[14px] text-graphite">{pluralise(c.count, "product")}</span>
                         </span>
                       </Link>
                     </li>

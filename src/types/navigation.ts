@@ -7,6 +7,8 @@ export interface NavLink {
 
 export interface SearchFormProps {
   className?: string;
+  /* the phone and computer search boxes are both on the page, so each needs its own id */
+  id?: string;
 }
 
 /* The photo of a category, shown in the drop-down panels */
@@ -56,4 +58,9 @@ export interface FooterContactRowProps {
   label: string;
   icon: ReactNode;
   children: ReactNode;
+}
+
+/* the phone menu drawer gets the same menu as the desktop category bar */
+export interface MobileMenuProps {
+  items: CategoryMenuItem[];
 }

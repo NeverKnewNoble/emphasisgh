@@ -80,6 +80,7 @@ export function toProduct(row: ProductWithRelations): Product & { images: string
       { label: "Turnaround", value: row.turnaround },
     ],
     turnaround: row.turnaround,
+    customSize: opt(row.customSize),
     images: row.images.map((i) => i.url),
   };
 }
@@ -107,7 +108,7 @@ export const pictureOf = (c: Pick<MenuCategory, "slug" | "image" | "imagePositio
 /*
   Category bar entries as components/home/Navbar.tsx builds them: "All Products" (a panel of every
   category), then each visible category with its groups and published items, then the non-shop
-  links (Ready-made, Deals, Training) from NAV_CATEGORIES.
+  links (Shop, Promotions, Training) from NAV_CATEGORIES.
 */
 export function toMenu(cats: MenuCategory[]): CategoryMenuItem[] {
   const navLabel = (slug: string) => NAV_CATEGORIES.find((n) => n.href === `/shop/${slug}`)?.label;
@@ -181,6 +182,10 @@ export function toHeroSlide(row: HeroSlideRow): HeroSlide {
     alt: opt(row.alt),
     href: opt(row.href),
     hidden: row.hidden || undefined,
+    kicker: opt(row.kicker),
+    title: opt(row.title),
+    body: opt(row.body),
+    cta: opt(row.cta),
   };
 }
 

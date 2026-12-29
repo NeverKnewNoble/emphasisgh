@@ -6,9 +6,10 @@ import { deleteCartRows, listCartRows } from "@/db/queries/checkout-routes";
 import { upsertCartItem } from "@/db/queries/shopping";
 import type { CartLine } from "@/types/cart";
 import type { CartProblem, CartView } from "@/types/api/cart";
-import type { LineInput } from "@/types/api/pricing";
+import type { LineInput, PricedLine } from "@/types/api/pricing";
 import { rowToInput, toCartRow } from "@/utils/api/cart";
 import { round2 } from "@/utils/api/pricing";
+import { addSizeMixes, hasSizeMix } from "@/utils/sizeMix";
 import { unprocessable } from "./errors";
 import { priceLine } from "./pricing";
 
@@ -43,7 +44,37 @@ export const quantityInput = z.object({ quantity });
 export async function addToServerCart(userId: string, input: LineInput, tx: Tx = db) {
   const priced = await priceLine(input, { viewerId: userId, tx });
   if (!priced.ok) throw unprocessable(priced.message);
-  await upsertCartItem(toCartRow(userId, priced, input.quantity), tx);
+  const reason = await saveCartLine(userId, priced, input.quantity, tx);
+  if (reason) throw unprocessable(reason);
+}
+
+/*
+  Saves a priced line to the signed-in cart. The same line again adds to its quantity; a line split
+  into several sizes adds to each size instead (the row's sizes must keep adding up to its quantity),
+  which gives it new counts and so a new key. Returns why it couldn't be saved, or null.
+*/
+export async function saveCartLine(
+  userId: string,
+  priced: Extract<PricedLine, { ok: true }>,
+  quantity: number,
+  tx: Tx = db,
+): Promise<string | null> {
+  if (priced.kind === "product" && priced.productId && hasSizeMix(priced.selection)) {
+    const same = (await listCartRows(userId, tx)).find((r) => r.lineKey === priced.key);
+    const mixed = same ? addSizeMixes(same.selection, priced.selection) : null;
+    if (same && mixed) {
+      const fileIds = [...new Set([...(same.fileIds ?? []), ...priced.fileIds])];
+      const again = await priceLine(
+        { kind: "product", productId: priced.productId, selection: mixed.selection, quantity: mixed.total, fileIds },
+        { viewerId: userId, tx },
+      );
+      if (!again.ok) return again.message;
+      await deleteCartRows(userId, [same.id], tx);
+      return saveCartLine(userId, again, mixed.total, tx);
+    }
+  }
+  await upsertCartItem(toCartRow(userId, priced, quantity), tx);
+  return null;
 }
 
 /* The signed-in cart, re-priced from the database on every read. */

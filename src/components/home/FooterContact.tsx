@@ -6,7 +6,7 @@ import type { FooterContactRowProps } from "@/types/navigation";
 import { telHref } from "@/utils/siteContent";
 
 const valueLink =
-  "w-fit rounded-sm text-[17px] text-white transition-colors hover:text-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan outline-none";
+  "w-fit rounded-sm text-[14px] font-medium leading-relaxed tracking-[0.01em] text-white transition-colors hover:text-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan outline-none";
 
 const glyph = {
   width: 20,
@@ -25,8 +25,8 @@ function ContactRow({ label, icon, children }: FooterContactRowProps) {
       <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-sm bg-white/10 text-white/80">
         {icon}
       </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[15px] text-white/55">{label}</span>
+      <div className="flex min-w-0 flex-col gap-1 pt-0.5">
+        <span className="text-[13px] leading-snug tracking-[0.01em] text-white/55">{label}</span>
         {children}
       </div>
     </div>
@@ -40,8 +40,8 @@ export default function FooterContact() {
   const phones = [contact.phone, contact.altPhone].filter(Boolean);
   return (
     <div>
-      <h2 className="font-display text-[22px] font-bold tracking-[-0.01em]">Contact us</h2>
-      <address className="mt-6 flex flex-col gap-5 not-italic">
+      <h2 className="font-display text-[20px] font-bold tracking-[-0.01em]">Contact us</h2>
+      <address className="mt-6 flex flex-col gap-6 not-italic">
         {phones.length > 0 && (
           <ContactRow
             label="Call or WhatsApp"
@@ -83,7 +83,7 @@ export default function FooterContact() {
               </svg>
             }
           >
-            <span className="text-[17px] text-white">{contact.location}</span>
+            <span className="text-[14px] font-medium leading-relaxed tracking-[0.01em] text-pretty text-white">{contact.location}</span>
           </ContactRow>
         )}
       </address>

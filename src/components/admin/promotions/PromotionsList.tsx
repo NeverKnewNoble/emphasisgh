@@ -96,7 +96,7 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
             id={`${id}-title`}
             value={page.title}
             onChange={(e) => set({ title: e.target.value })}
-            placeholder="Deals"
+            placeholder="Promotions"
             aria-invalid={!!error || undefined}
             className={adminInput}
           />
@@ -118,7 +118,7 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
           <ImagePicker
             kind="deal_image"
             label="Banner picture (optional)"
-            hint="Shown behind the title at the top of the deals page and on the Deals block of the home page. Wide works best; keep the subject on the right. Any size works:"
+            hint="Shown behind the title at the top of the promotions page and on the Promotions block of the home page. Wide works best; keep the subject on the right. Any size works:"
             value={page.image || undefined}
             onChange={(image) => set({ image: image ?? "" })}
             width={1920}
@@ -188,7 +188,7 @@ export default function PromotionsList() {
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-[19px] font-bold">Deals</h2>
+          <h2 className="text-[19px] font-bold">Promotions</h2>
           <p className="mt-1 text-[15px] text-graphite">
             {pluralise(deals.length, "deal")}, {live} live.
           </p>

@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* The ₵ sign came out larger than the digits next to it. This face covers only that character (U+20B5)
+   and is listed first, so ₵ comes from Arial, scaled to sit with the brand font's digits. */
+@font-face {
+  font-family: "Cedi Sign";
+  src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Roboto"), local("DejaVu Sans");
+  unicode-range: U+20B5;
+  size-adjust: 92%;
+}
+
 /* EMFARSIS brand tokens — taken from the logo files in /public/brand */
 @theme inline {
   --color-ink: #111111;
@@ -12,14 +21,14 @@
   --color-graphite: #5a6070;
   --color-line: #e2e5e9;
 
-  --font-sans: var(--font-sharp-sans);
-  --font-display: var(--font-sharp-sans);
+  --font-sans: "Cedi Sign", var(--font-sharp-sans);
+  --font-display: "Cedi Sign", var(--font-sharp-sans);
 }
 
 body {
   background: #ffffff;
   color: var(--color-ink);
-  font-family: var(--font-sharp-sans), system-ui, sans-serif;
+  font-family: "Cedi Sign", var(--font-sharp-sans), system-ui, sans-serif;
 }
 
 /* Tailwind v4 leaves buttons with the arrow cursor. Everything you can click gets the hand,

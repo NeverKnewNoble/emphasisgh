@@ -98,10 +98,10 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
+      <h1 className="font-display text-[clamp(1.49rem,2.55vw,1.91rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
         {isLogin ? "Sign in" : "Create your account"}
       </h1>
-      <p className="mt-3 text-[17px] leading-relaxed text-graphite">
+      <p className="mt-3 text-[16px] leading-relaxed text-graphite">
         {isLogin
           ? "Track orders, reorder past prints and pick up saved designs where you left off."
           : "Save your designs, track every order and reorder in a couple of clicks."}
@@ -114,17 +114,17 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
             onClick={GOOGLE_COMING_SOON ? undefined : onGoogle}
             disabled={GOOGLE_COMING_SOON || busy}
             aria-describedby={GOOGLE_COMING_SOON ? `${id}-google-soon` : undefined}
-            className="mt-9 flex min-h-12 w-full items-center justify-center gap-3 rounded-md border border-line bg-white px-5 text-[17px] font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+            className="mt-9 flex min-h-12 w-full items-center justify-center gap-3 rounded-md border border-line bg-white px-5 text-[16px] font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
           >
             <GoogleMark />
             {google.isPending ? "Opening Google…" : "Continue with Google"}
             {GOOGLE_COMING_SOON && (
-              <span id={`${id}-google-soon`} className="rounded-full bg-orange px-2.5 py-0.5 text-[13px] font-bold text-white">
+              <span id={`${id}-google-soon`} className="rounded-full bg-orange px-2.5 py-0.5 text-[12px] font-bold text-white">
                 Coming soon
               </span>
             )}
           </button>
-          <div className="mt-7 flex items-center gap-4 text-[15px] text-graphite" aria-hidden>
+          <div className="mt-7 flex items-center gap-4 text-[14px] text-graphite" aria-hidden>
             <span className="h-px flex-1 bg-line" />
             or with your email
             <span className="h-px flex-1 bg-line" />
@@ -166,7 +166,7 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
             <div className="flex">
               <span
                 aria-hidden
-                className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3.5 text-[16px] text-graphite"
+                className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3.5 text-[15px] text-graphite"
               >
                 +233
               </span>
@@ -194,7 +194,7 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
           error={fields.password}
           aside={
             isLogin ? (
-              <Link href="/auth/forgot-password" className={`text-[15px] ${textLink}`}>
+              <Link href="/auth/forgot-password" className={`text-[14px] ${textLink}`}>
                 Forgot password?
               </Link>
             ) : undefined
@@ -209,12 +209,12 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
         </Field>
 
         {isLogin ? (
-          <label className="flex items-center gap-3 text-[16px]">
+          <label className="flex items-center gap-3 text-[15px]">
             <input type="checkbox" name="remember" className="size-4.5 accent-ink" />
             Keep me signed in
           </label>
         ) : (
-          <label className="flex items-start gap-3 text-[15px] leading-relaxed text-graphite">
+          <label className="flex items-start gap-3 text-[14px] leading-relaxed text-graphite">
             <input type="checkbox" name="terms" required className="mt-1 size-4.5 shrink-0 accent-ink" />
             <span>
               I agree to the{" "}
@@ -230,7 +230,7 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
           </label>
         )}
 
-        {fields.terms && <p className="-mt-2 text-[14px] font-semibold text-orange">{fields.terms}</p>}
+        {fields.terms && <p className="-mt-2 text-[13px] font-semibold text-orange">{fields.terms}</p>}
 
         <FormError message={error && !Object.keys(fields).length ? error : null} />
 
@@ -243,7 +243,7 @@ export default function AuthForm({ mode, googleEnabled = false }: AuthFormProps)
         </button>
       </form>
 
-      <p className="mt-8 border-t border-line pt-6 text-[16px] text-graphite">
+      <p className="mt-8 border-t border-line pt-6 text-[15px] text-graphite">
         {isLogin ? "New to EMFARSIS? " : "Already have an account? "}
         <Link href={isLogin ? "/auth/sign-up" : "/auth/login"} className={textLink}>
           {isLogin ? "Create an account" : "Sign in"}

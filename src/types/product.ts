@@ -12,6 +12,23 @@ export interface PrintSize {
   h: number;
 }
 
+/* Units a shopper types a custom size in */
+export type SizeUnit = "ft" | "in" | "cm";
+
+/*
+  Lets shoppers type their own width and height (products.custom_size). Sizes are in `unit`,
+  landscape way round (W is the long side). The product price covers the smallest size;
+  each square unit above it adds `rate` cedis.
+*/
+export interface CustomSize {
+  unit: SizeUnit;
+  rate: number;
+  minW: number;
+  minH: number;
+  maxW: number;
+  maxH: number;
+}
+
 export interface OptionChoice {
   id: string;
   label: string;
@@ -90,6 +107,8 @@ export interface Product {
   story: StorySection[];
   specs: Spec[];
   turnaround: string;
+  /* set when shoppers may type their own size */
+  customSize?: CustomSize;
 }
 
 /* Per-category defaults that every item in the category starts from */
@@ -114,6 +133,8 @@ export type ProductOverride = Partial<Omit<ProductTemplate, "tiers">> & {
   price?: number;
   badges?: string[];
   tiers?: QuantityTier[];
+  /* lets shoppers type their own size (see CustomSize) */
+  customSize?: CustomSize;
 };
 
 export type ProductPageParams = PageProps<"/shop/[category]/[item]">["params"];
@@ -136,6 +157,29 @@ export interface OptionFieldProps {
   onChange: (choiceId: string) => void;
   /* the other choices made, so size labels follow the orientation */
   selection: Selection;
+  /* keeps the group name for screen readers only, when SizeField shows it above its switch */
+  hideLabel?: boolean;
+}
+
+/* The size option with a "Standard sizes | Custom size" switch, for products that take custom sizes */
+export interface SizeFieldProps {
+  product: Product;
+  /* the product's size option; missing when the product comes in one standard size */
+  group?: OptionGroup;
+  /* selection[sizeKey(product)]: a choice id, or "custom:…" while a custom size is being typed */
+  value: string | undefined;
+  onChange: (value: string) => void;
+  selection: Selection;
+  /* set after the shopper tried to buy with an unfinished custom size, so its message shows */
+  checked: boolean;
+}
+
+/* The size option split into one number box per size, e.g. S × 2, M × 20, L × 5 (clothing) */
+export interface SizeMixFieldProps {
+  group: OptionGroup;
+  /* how many of each size, by choice id */
+  counts: Record<string, number>;
+  onChange: (counts: Record<string, number>) => void;
 }
 
 /* A design file picked on the product page, with a preview address for pictures and videos */

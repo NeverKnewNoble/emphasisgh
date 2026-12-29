@@ -55,6 +55,7 @@ export function getProduct(categorySlug: string, itemSlug: string): Product | un
       { label: "Turnaround", value: o.turnaround ?? template.turnaround },
     ],
     turnaround: o.turnaround ?? template.turnaround,
+    ...(o.customSize ? { customSize: o.customSize } : {}),
   };
 }
 

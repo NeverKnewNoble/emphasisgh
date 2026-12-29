@@ -35,6 +35,8 @@ export interface CartLine {
   sizeId?: string;
   /* uploads ids of the design files */
   fileIds?: string[];
+  /* ordered in several sizes (e.g. S × 2, L × 5): the quantity is their total and is changed on the product page */
+  sizeMix?: boolean;
 }
 
 /* A cart line as the cart and checkout show it: prices are the server's, plus a note when it can't be bought */

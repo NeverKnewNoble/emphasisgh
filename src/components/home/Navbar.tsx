@@ -7,6 +7,7 @@ import AccountMenuSkeleton from "@/components/skeleton/account/AccountMenuSkelet
 import type { NavbarProps, SearchFormProps } from "@/types/navigation";
 import { ACCOUNT_LINKS } from "@/utils/sampleData";
 import CategoryMenu from "./CategoryMenu";
+import MobileMenu, { MobileAccountLink } from "./MobileMenu";
 
 const iconProps = {
   width: 22,
@@ -20,19 +21,19 @@ const iconProps = {
   "aria-hidden": true,
 };
 
-function SearchForm({ className = "" }: SearchFormProps) {
+function SearchForm({ className = "", id = "site-search" }: SearchFormProps) {
   return (
     <form role="search" action="/search" className={className}>
-      <label htmlFor="site-search" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         Search products and services
       </label>
       <div className="group relative flex items-center rounded-full border border-line bg-paper transition-colors focus-within:border-ink focus-within:bg-white">
         <input
-          id="site-search"
+          id={id}
           name="q"
           type="search"
           placeholder="Search business cards, banners, T-shirts…"
-          className="h-12 w-full rounded-full bg-transparent pl-5 pr-14 text-[16px] text-ink placeholder:text-graphite/80 outline-none"
+          className="h-12 w-full rounded-full bg-transparent pl-5 pr-14 text-[15px] text-ink placeholder:text-graphite/80 outline-none"
         />
         <button
           type="submit"
@@ -58,7 +59,7 @@ function CartIconFallback() {
     <Link
       href="/account/cart"
       aria-label="Cart"
-      className={`relative flex items-center gap-2 rounded-lg px-2.5 py-2 text-[15px] font-medium transition-colors hover:text-cyan-deep sm:px-3 ${focusRing}`}
+      className={`relative flex items-center gap-2 rounded-lg px-2.5 py-2 text-[14px] font-medium transition-colors hover:text-cyan-deep sm:px-3 ${focusRing}`}
     >
       <svg {...iconProps}>
         <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -72,10 +73,15 @@ function CartIconFallback() {
   );
 }
 
+/* Phones (below md) get one row like a shopping app: ☰ menu, logo, account icon and cart,
+   with the search box under it and the categories in the ☰ drawer.
+   Tablets and computers keep the full bar with search, Contact, Sign in and the category bar. */
 export default function Navbar({ menu }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-360 items-center gap-3 px-4 py-4 sm:gap-6 sm:px-5 lg:gap-10 lg:px-10">
+      <div className="mx-auto flex max-w-360 items-center gap-2 px-4 py-2 sm:gap-6 md:py-4 sm:px-5 lg:gap-10 lg:px-10">
+        <MobileMenu items={menu} />
+
         <Link
           href="/"
           aria-label="EMFARSIS home"
@@ -93,11 +99,11 @@ export default function Navbar({ menu }: NavbarProps) {
 
         <SearchForm className="hidden flex-1 md:block" />
 
-        <nav aria-label="Account" className="ml-auto flex items-center gap-1 sm:gap-2 md:ml-0">
+        <nav aria-label="Account" className="ml-auto flex items-center gap-0.5 sm:gap-2 md:ml-0">
           <Link
             href="/contact"
             aria-label="Contact us"
-            className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-[16px] font-medium transition-colors hover:text-cyan-deep sm:px-3 lg:flex ${focusRing}`}
+            className={`hidden items-center gap-2 rounded-lg px-2.5 py-2 text-[15px] font-medium transition-colors hover:text-cyan-deep sm:px-3 md:flex ${focusRing}`}
           >
             <svg {...iconProps}>
               <path d="M4 5h16v11H8l-4 4V5Z" />
@@ -107,9 +113,17 @@ export default function Navbar({ menu }: NavbarProps) {
           </Link>
 
           {/* each reads a query on its first render, so each waits behind its own small boundary */}
-          <Suspense fallback={<AccountMenuSkeleton />}>
-            <AccountMenu links={ACCOUNT_LINKS} />
-          </Suspense>
+          {/* phones: a round account icon; the "Sign in" pill and account dropdown are for wider screens */}
+          <div className="md:hidden">
+            <Suspense fallback={<div className="size-11" />}>
+              <MobileAccountLink />
+            </Suspense>
+          </div>
+          <div className="hidden md:block">
+            <Suspense fallback={<AccountMenuSkeleton />}>
+              <AccountMenu links={ACCOUNT_LINKS} />
+            </Suspense>
+          </div>
 
           <Suspense fallback={<CartIconFallback />}>
             <CartButton />
@@ -117,8 +131,8 @@ export default function Navbar({ menu }: NavbarProps) {
         </nav>
       </div>
 
-      <div className="px-5 pb-3 md:hidden">
-        <SearchForm />
+      <div className="px-4 pb-3 md:hidden">
+        <SearchForm id="site-search-phone" />
       </div>
 
       <CategoryMenu items={menu} />

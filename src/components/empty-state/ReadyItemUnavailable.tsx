@@ -13,7 +13,7 @@ export default function ReadyItemUnavailable() {
         body="It may have sold out or been taken down."
         actions={
           <Link href="/ready-made" className={primaryButton}>
-            See all ready-made products
+            See everything in the shop
           </Link>
         }
       />

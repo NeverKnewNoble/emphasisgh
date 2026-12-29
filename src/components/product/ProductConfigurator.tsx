@@ -3,15 +3,36 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useState } from "react";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
+import PaymentIcons from "@/components/ui/PaymentIcons";
 import ProductArt from "@/components/products/ProductArt";
 import DesignUpload from "./DesignUpload";
-import { MaterialSample, ShapeIcon, StickerPreview } from "./StickerVisuals";
+import OptionField from "./OptionField";
+import SizeField from "./SizeField";
+import SizeMixField from "./SizeMixField";
+import { StickerPreview } from "./StickerVisuals";
 import type { CartLine } from "@/types/cart";
-import type { OptionFieldProps, PickedFile, PresetFromUrlProps, ProductConfiguratorProps, Selection } from "@/types/product";
+import type { PickedFile, PresetFromUrlProps, ProductConfiguratorProps, Selection } from "@/types/product";
 import { useAddToCart } from "@/hooks/useAddToCart";
 import { setBuyNow } from "@/utils/buyNow";
 import { formatCedi, pluralise } from "@/utils/format";
-import { basePrice, choiceLabel, defaultSelection, extraText, missingOptions, priceEach, selectedColour, tierFor } from "@/utils/pricing";
+import {
+  basePrice,
+  customSizeOf,
+  defaultSelection,
+  isCustomValue,
+  lineKey,
+  lineOptions,
+  missingOptions,
+  mixGroupOf,
+  parseCustomSize,
+  priceEach,
+  selectedColour,
+  sizeGroupOf,
+  sizeKey,
+  sizeMixValue,
+  sizeNumber,
+  tierFor,
+} from "@/utils/pricing";
 
 /* Gallery views of the one product drawing: on different backgrounds and a close-up */
 const VIEWS = [
@@ -21,195 +42,11 @@ const VIEWS = [
   { tone: "bg-paper", zoom: 1.8, label: "Close-up of the print" },
 ];
 
-const focusWithin = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cyan";
-
-/* a chosen option: light blue with a blue edge */
-const picked = "has-checked:border-cyan-ink has-checked:bg-cyan/10 has-checked:shadow-[inset_0_0_0_1px_var(--color-cyan-ink)]";
-const box = `relative cursor-pointer rounded-md border border-line bg-white transition-colors hover:border-ink/40 ${picked} ${focusWithin}`;
-
 /* Sticker items whose shape is fixed rather than chosen */
 const FIXED_SHAPES: Record<string, string> = { "die-cut": "die-cut", "round-stickers": "circle" };
 
-function RecommendedTag() {
-  return (
-    <span className="mt-1 inline-block rounded-full bg-cyan/15 px-2 py-0.5 text-[12px] font-semibold text-cyan-ink ring-1 ring-cyan-ink/30">
-      Recommended
-    </span>
-  );
-}
-
-function OptionField({ group, value, onChange, selection }: OptionFieldProps) {
-  const chosen = group.choices.find((c) => c.id === value);
-  const name = `option-${group.id}`;
-  const fieldId = useId();
-  /* set when the shopper tries to buy without choosing */
-  const [missing, setMissing] = useState(false);
-
-  if (group.display === "select")
-    return (
-      <div>
-        <label htmlFor={fieldId} className="mb-3 block text-[17px] font-semibold">
-          {group.label}
-        </label>
-        <div className="relative">
-          <select
-            id={fieldId}
-            name={name}
-            required={group.required}
-            value={value}
-            aria-invalid={missing || undefined}
-            aria-describedby={missing ? `${fieldId}-error` : undefined}
-            onInvalid={() => setMissing(true)}
-            onChange={(e) => {
-              setMissing(false);
-              onChange(e.target.value);
-            }}
-            className={`h-14 w-full cursor-pointer appearance-none rounded-md border bg-white pr-12 pl-4 text-[17px] outline-none transition-colors hover:border-ink/40 focus:border-cyan-ink focus:ring-2 focus:ring-cyan/30 ${missing ? "border-[#c8102e]" : "border-line"}`}
-          >
-            {group.required && (
-              <option value="" disabled>
-                Select…
-              </option>
-            )}
-            {group.choices.map((c) => {
-              const extra = extraText(c);
-              return (
-                <option key={c.id} value={c.id}>
-                  {choiceLabel(c, selection)}
-                  {c.recommended ? " (recommended)" : ""}
-                  {extra ? `  ${extra}` : ""}
-                </option>
-              );
-            })}
-          </select>
-          <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </div>
-        {chosen?.detail && <p className="mt-2 text-[15px] leading-relaxed text-graphite">{chosen.detail}</p>}
-        {missing && (
-          <p id={`${fieldId}-error`} className="mt-2 text-[15px] font-semibold text-[#c8102e]">
-            Please choose a {group.label.toLowerCase()}.
-          </p>
-        )}
-      </div>
-    );
-
-  /* cards with no descriptions are short centred boxes, like buttons */
-  const plainCards = group.display === "card" && group.choices.every((c) => !c.detail);
-
-  return (
-    <fieldset>
-      <legend className="mb-3 text-[17px] font-semibold">
-        {group.label}
-        {group.display === "swatch" && chosen && <span className="ml-2 font-normal text-graphite">{chosen.label}</span>}
-      </legend>
-
-      {group.display === "swatch" && (
-        <div className="flex flex-wrap gap-2.5">
-          {group.choices.map((c) => (
-            <label
-              key={c.id}
-              title={c.label}
-              className={`grid size-10 cursor-pointer place-items-center rounded-full border-2 border-transparent transition-colors hover:border-line has-checked:border-ink ${focusWithin}`}
-            >
-              <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
-              <span className="sr-only">{c.label}</span>
-              <span aria-hidden className="size-7 rounded-full ring-1 ring-black/15" style={{ background: c.hex }} />
-            </label>
-          ))}
-        </div>
-      )}
-
-      {group.display === "pill" && (
-        <div className="flex flex-wrap gap-3">
-          {group.choices.map((c) => (
-            <label key={c.id} className={`${box} flex min-h-16 min-w-30 flex-col justify-center px-4 py-2.5 text-[16px]`}>
-              <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
-              {choiceLabel(c, selection)}
-              {extraText(c) && <span className="text-[14px] text-graphite">{extraText(c)}</span>}
-              {c.recommended && <RecommendedTag />}
-            </label>
-          ))}
-        </div>
-      )}
-
-      {group.display === "shape" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {group.choices.map((c) => (
-            <label key={c.id} className={`${box} flex items-center gap-4 p-2.5 pr-4`}>
-              <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
-              <span className="grid size-16 shrink-0 place-items-center rounded-sm bg-paper p-3.5 text-ink/70">
-                <ShapeIcon shape={c.id} />
-              </span>
-              <span className="flex flex-col text-[16px]">
-                {c.label}
-                {c.priceDelta ? <span className="text-[14px] text-graphite">+{formatCedi(c.priceDelta)} each</span> : null}
-              </span>
-            </label>
-          ))}
-        </div>
-      )}
-
-      {group.display === "material" && (
-        <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
-          {group.choices.map((c, i) => (
-            <label key={c.id} className={`${box} flex flex-col p-2`}>
-              <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
-              {i === 0 && (
-                <span className="absolute -top-2.5 left-3 z-10 rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-cyan-ink ring-1 ring-cyan-ink/40">
-                  Recommended
-                </span>
-              )}
-              <span className="block aspect-[16/10] overflow-hidden rounded-sm">
-                <MaterialSample material={c.id} />
-              </span>
-              <span className="px-1.5 pt-2.5 text-[16px] font-semibold leading-snug">{c.label}</span>
-              {c.priceDelta ? <span className="px-1.5 text-[14px] text-graphite">+{formatCedi(c.priceDelta)} each</span> : null}
-              {c.detail && <span className="px-1.5 pt-1 pb-1 text-[14px] leading-snug text-graphite">{c.detail}</span>}
-            </label>
-          ))}
-        </div>
-      )}
-
-      {group.display === "card" && plainCards && (
-        <div className="grid grid-cols-2 gap-3">
-          {group.choices.map((c) => (
-            <label key={c.id} className={`${box} flex min-h-16 flex-col items-center justify-center px-3 py-3 text-center`}>
-              <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
-              <span className="text-[16px] font-semibold leading-snug">{c.label}</span>
-              {extraText(c) && <span className="text-[14px] text-graphite">{extraText(c)}</span>}
-              {c.recommended && <RecommendedTag />}
-            </label>
-          ))}
-        </div>
-      )}
-
-      {group.display === "card" && !plainCards && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {group.choices.map((c) => (
-            <label
-              key={c.id}
-              className={`${box} flex flex-col p-4`}
-            >
-              <input type="radio" name={name} value={c.id} checked={value === c.id} onChange={() => onChange(c.id)} className="sr-only" />
-              <span className="flex items-baseline justify-between gap-3 text-[16px] font-semibold">
-                {c.label}
-                {extraText(c) && <span className="shrink-0 text-[14px] font-medium text-graphite">{extraText(c)}</span>}
-              </span>
-              {c.detail && <span className="mt-1.5 text-[15px] leading-relaxed text-graphite">{c.detail}</span>}
-              {c.recommended && (
-                <span>
-                  <RecommendedTag />
-                </span>
-              )}
-            </label>
-          ))}
-        </div>
-      )}
-    </fieldset>
-  );
-}
+/* the sticker preview reads sizes in cm */
+const TO_CM = { ft: 30.48, in: 2.54, cm: 1 };
 
 /* Applies choices named in the URL once, e.g. ?type=foil opens business cards with Gold foil selected.
    It reads the URL in its own Suspense boundary so the rest of the page still prerenders. */
@@ -237,15 +74,31 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const [guide, setGuide] = useState(false);
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  /* set when the shopper tried to buy with an unfinished custom size */
+  const [sizeChecked, setSizeChecked] = useState(false);
+  /* "Order several sizes" (clothing): how many of each size, and the single size to go back to */
+  const [mixOn, setMixOn] = useState(false);
+  const [mixCounts, setMixCounts] = useState<Record<string, number>>({});
+  const [singleSize, setSingleSize] = useState("");
   const router = useRouter();
   const cart = useAddToCart();
   const isSticker = product.categorySlug === "stickers";
+  /* products that take a typed size show the size option with a "Standard sizes | Custom size" switch */
+  const cs = product.customSize;
+  const sizeGroup = cs ? sizeGroupOf(product) : undefined;
+  const sizeId = sizeKey(product);
 
-  const qty = Math.max(minQty, Number.isFinite(quantity) ? Math.floor(quantity) : minQty);
+  const typedQty = Math.max(minQty, Number.isFinite(quantity) ? Math.floor(quantity) : minQty);
+  /* sizes that can be split, e.g. S × 2, M × 20, L × 5; the line's quantity is then their total */
+  const mixGroup = mixGroupOf(product);
+  const mixTotal = Object.values(mixCounts).reduce((n, c) => n + c, 0);
+  const mixing = mixOn && !!mixGroup;
+  const qty = mixing ? mixTotal : typedQty;
   const each = priceEach(product, selection, qty);
   const total = Math.round(each * qty * 100) / 100;
   const tier = tierFor(product.tiers, qty);
   const nextTier = product.tiers.find((t) => t.qty > qty);
+  const mixShort = mixing && qty < minQty;
   const colour = selectedColour(product, selection);
   const lowest = priceEach(product, selection, product.tiers[product.tiers.length - 1].qty);
   /* required choices still empty: prices shown are "from" the cheapest */
@@ -254,8 +107,11 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   /* Stickers show a picture of the sticker itself, in the chosen shape, size and material */
   const labelOf = (groupId: string) => product.options.find((g) => g.id === groupId)?.choices.find((c) => c.id === selection[groupId])?.label;
   const shape = isSticker ? (selection.shape ?? FIXED_SHAPES[product.slug]) : undefined;
+  /* a typed size shows its long side, as the size choices' labels do (e.g. "7.5cm") */
+  const typedSize = parseCustomSize(selection[sizeId], cs);
+  const previewSize = typedSize && cs ? `${sizeNumber(Math.max(typedSize.w, typedSize.h) * TO_CM[cs.unit])}cm` : labelOf("size");
   const preview = shape ? (
-    <StickerPreview shape={shape} size={labelOf("size") ?? ""} material={selection.material ?? "white-vinyl"} />
+    <StickerPreview shape={shape} size={previewSize ?? ""} material={selection.material ?? "white-vinyl"} />
   ) : null;
   /* the preview leads the gallery; the product drawings follow */
   const views = [...(preview ? [{ tone: "bg-paper", zoom: 1, label: "Your sticker" }] : []), ...VIEWS];
@@ -267,12 +123,50 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
     if (preview && ["shape", "size", "material"].includes(groupId)) setView(0);
   };
 
-  /* both buttons submit the form: "Buy now" goes straight to checkout with this item alone,
+  const setMix = (counts: Record<string, number>) => {
+    if (!mixGroup) return;
+    setMixCounts(counts);
+    setProblem(null);
+    setSelection((s) => ({ ...s, [mixGroup.id]: sizeMixValue(mixGroup, counts) }));
+  };
+
+  /* on: the chosen size starts with the current quantity; off: that size comes back */
+  const toggleMix = () => {
+    if (!mixGroup) return;
+    setProblem(null);
+    if (mixOn) {
+      setMixOn(false);
+      setSelection((s) => ({ ...s, [mixGroup.id]: singleSize }));
+      return;
+    }
+    const current = selection[mixGroup.id] ?? "";
+    setSingleSize(current);
+    setMixOn(true);
+    setMix(mixGroup.choices.some((c) => c.id === current) ? { [current]: typedQty } : {});
+  };
+
+  /* both buttons submit the form: "Order now" goes straight to checkout with this item alone,
      "Add to cart" keeps the shopper on the page to add more */
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const buyNow = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "buy";
     setProblem(null);
+    /* several sizes: they must add up to at least the smallest order */
+    if (mixing && mixShort) {
+      setProblem(
+        qty === 0
+          ? `Enter how many of each ${mixGroup!.label.toLowerCase()} you want.`
+          : `The smallest order is ${pluralise(minQty, product.unitLabel)}. Your sizes add up to ${qty.toLocaleString("en-GH")}.`,
+      );
+      document.querySelector<HTMLInputElement>('input[name="size-mix-first"]')?.focus();
+      return;
+    }
+    /* a custom size must be in range before anything else */
+    if (cs && isCustomValue(selection[sizeId]) && !customSizeOf(product, selection)) {
+      setSizeChecked(true);
+      document.querySelector<HTMLInputElement>('input[name="custom-width"]')?.focus();
+      return;
+    }
     /* the browser stops the form while a required dropdown is empty; this covers browsers that don't */
     const missing = missingOptions(product, selection);
     if (missing.length > 0) {
@@ -288,19 +182,16 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
       setProblem("Your design files are still uploading. Please wait a moment.");
       return;
     }
-    const options = product.options.map((g) => {
-      const choice = g.choices.find((c) => c.id === selection[g.id]);
-      return { label: g.label, value: choice ? choiceLabel(choice, selection) : "" };
-    });
     const line: CartLine = {
-      id: [product.id, ...product.options.map((g) => selection[g.id])].join(":"),
+      id: lineKey(product, selection),
       productId: product.id,
       href: `/shop/${product.categorySlug}/${product.slug}`,
       name: product.name,
       art: product.art,
       color: colour,
-      options,
+      options: lineOptions(product, selection),
       quantity: qty,
+      ...(mixing ? { sizeMix: true } : {}),
       basePrice: basePrice(product, selection),
       tiers: product.tiers,
       unitLabel: product.unitLabel,
@@ -382,7 +273,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         <Suspense fallback={null}>
           <PresetFromUrl product={product} onPreset={(preset) => setSelection((s) => ({ ...s, ...preset }))} />
         </Suspense>
-        <h1 id={`${id}-title`} className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
+        <h1 id={`${id}-title`} className="font-display text-[clamp(1.53rem,2.55vw,2.21rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
           {product.name}
         </h1>
 
@@ -391,7 +282,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             {product.badges.map((b, i) => (
               <li
                 key={b}
-                className={`rounded-full px-3 py-1 text-[14px] font-semibold ${i === 0 ? "bg-ink text-white" : "bg-cyan/15 text-cyan-ink"}`}
+                className={`rounded-full px-3 py-1 text-[13px] font-semibold ${i === 0 ? "bg-ink text-white" : "bg-cyan/15 text-cyan-ink"}`}
               >
                 {b}
               </li>
@@ -399,9 +290,9 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
           </ul>
         )}
 
-        <p className="mt-5 max-w-[60ch] text-[17px] leading-relaxed text-ink/80">{product.summary}</p>
+        <p className="mt-5 max-w-[60ch] text-[16px] leading-relaxed text-ink/80">{product.summary}</p>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <a href="#details" className="text-[16px] font-semibold underline underline-offset-4 hover:text-cyan-ink">
+          <a href="#details" className="text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink">
             See details
           </a>
           <FavouriteButton
@@ -419,23 +310,23 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         </div>
 
         <div className="mt-8 border-t border-line pt-8">
-          <p className="text-[clamp(1.3rem,2vw,1.6rem)] font-semibold tracking-[-0.01em]">
-            {unchosen.length > 0 && <span className="text-[17px] font-normal text-graphite">From </span>}
-            {formatCedi(basePrice(product, selection))} <span className="text-[17px] font-normal text-graphite">per {product.unitLabel}</span>
+          <p className="text-[clamp(1.1rem,1.7vw,1.36rem)] font-semibold tracking-[-0.01em]">
+            {unchosen.length > 0 && <span className="text-[16px] font-normal text-graphite">From </span>}
+            {formatCedi(basePrice(product, selection))} <span className="text-[16px] font-normal text-graphite">per {product.unitLabel}</span>
           </p>
           {unchosen.length > 0 && (
-            <p className="mt-1.5 text-[15px] text-graphite">Choose a {unchosen.map((g) => g.label.toLowerCase()).join(" and ")} to see your price.</p>
+            <p className="mt-1.5 text-[14px] text-graphite">Choose a {unchosen.map((g) => g.label.toLowerCase()).join(" and ")} to see your price.</p>
           )}
           {product.tiers.length > 1 && (
-            <p className="mt-1.5 text-[16px] font-semibold text-cyan-ink">
+            <p className="mt-1.5 text-[15px] font-semibold text-cyan-ink">
               As low as {formatCedi(lowest)} each when you order {product.tiers[product.tiers.length - 1].qty}+
             </p>
           )}
         </div>
 
         <div className="mt-8 rounded-md bg-paper p-5">
-          <p className="text-[16px] font-semibold">{product.turnaround}</p>
-          <ul className="mt-3 flex flex-col gap-2 text-[15px]">
+          <p className="text-[15px] font-semibold">{product.turnaround}</p>
+          <ul className="mt-3 flex flex-col gap-2 text-[14px]">
             {delivery.map((d) => (
               <li key={d.label} className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <span>
@@ -450,70 +341,92 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         <div className="mt-10 flex flex-col gap-9">
           <div>
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <label htmlFor={`${id}-qty-pick`} className="text-[17px] font-semibold">
-                Quantity
-              </label>
+              {mixing ? (
+                <p className="text-[16px] font-semibold">Quantity</p>
+              ) : (
+                <label htmlFor={`${id}-qty-pick`} className="text-[16px] font-semibold">
+                  Quantity
+                </label>
+              )}
               {product.tiers.length > 1 && (
                 <button
                   type="button"
                   aria-expanded={guide}
                   aria-controls={`${id}-guide`}
                   onClick={() => setGuide((g) => !g)}
-                  className="rounded-sm text-[16px] font-semibold underline underline-offset-4 hover:text-cyan-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+                  className="rounded-sm text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
                 >
                   {guide ? "Hide pricing guide" : "Show pricing guide"}
                 </button>
               )}
             </div>
-            <div className="relative">
-              <select
-                id={`${id}-qty-pick`}
-                value={customQty || !product.tiers.some((t) => t.qty === qty) ? "custom" : String(qty)}
-                onChange={(e) => {
-                  if (e.target.value === "custom") {
-                    setCustomQty(true);
-                    return;
-                  }
-                  setCustomQty(false);
-                  setQuantity(Number(e.target.value));
-                }}
-                className="h-14 w-full cursor-pointer appearance-none rounded-md border border-line bg-white pr-12 pl-4 text-[17px] outline-none transition-colors hover:border-ink/40 focus:border-cyan-ink focus:ring-2 focus:ring-cyan/30"
-              >
-                {product.tiers.map((t) => (
-                  <option key={t.qty} value={t.qty}>
-                    {t.qty.toLocaleString("en-GH")}
-                    {t.discount > 0 ? ` (save ${Math.round(t.discount * 100)}%)` : ""}
-                  </option>
-                ))}
-                <option value="custom">Another amount…</option>
-              </select>
-              <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </div>
-            {(customQty || !product.tiers.some((t) => t.qty === qty)) && (
+            {mixing ? (
+              <p className="flex h-14 items-center rounded-md border border-line bg-paper px-4 text-[16px]" aria-live="polite">
+                <span>
+                  Total: <span className="font-semibold">{pluralise(qty, product.unitLabel)}</span>
+                  <span className="text-graphite"> from the {mixGroup!.label.toLowerCase()}s below</span>
+                </span>
+              </p>
+            ) : (
               <>
-                <label htmlFor={`${id}-qty`} className="mt-4 block text-[15px] text-graphite">
-                  How many {product.unitLabel}s?
-                </label>
-                <input
-                  id={`${id}-qty`}
-                  type="number"
-                  inputMode="numeric"
-                  min={minQty}
-                  step={1}
-                  value={quantity}
-                  onChange={(e) => {
-                    setQuantity(e.target.valueAsNumber);
-                  }}
-                  className="mt-2 h-12 w-40 rounded-md border border-line px-4 text-[16px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
-                />
+                <div className="relative">
+                  <select
+                    id={`${id}-qty-pick`}
+                    value={customQty || !product.tiers.some((t) => t.qty === qty) ? "custom" : String(qty)}
+                    onChange={(e) => {
+                      if (e.target.value === "custom") {
+                        setCustomQty(true);
+                        return;
+                      }
+                      setCustomQty(false);
+                      setQuantity(Number(e.target.value));
+                    }}
+                    className="h-14 w-full cursor-pointer appearance-none rounded-md border border-line bg-white pr-12 pl-4 text-[16px] outline-none transition-colors hover:border-ink/40 focus:border-cyan-ink focus:ring-2 focus:ring-cyan/30"
+                  >
+                    {product.tiers.map((t) => (
+                      <option key={t.qty} value={t.qty}>
+                        {t.qty.toLocaleString("en-GH")}
+                        {t.discount > 0 ? ` (save ${Math.round(t.discount * 100)}%)` : ""}
+                      </option>
+                    ))}
+                    <option value="custom">Another amount…</option>
+                  </select>
+                  <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
+                {(customQty || !product.tiers.some((t) => t.qty === qty)) && (
+                  <>
+                    <label htmlFor={`${id}-qty`} className="mt-4 block text-[14px] text-graphite">
+                      How many {product.unitLabel}s?
+                    </label>
+                    <input
+                      id={`${id}-qty`}
+                      type="number"
+                      inputMode="numeric"
+                      min={minQty}
+                      step={1}
+                      value={quantity}
+                      onChange={(e) => {
+                        setQuantity(e.target.valueAsNumber);
+                      }}
+                      className="mt-2 h-12 w-40 rounded-md border border-line px-4 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                    />
+                  </>
+                )}
               </>
             )}
-            <p className="mt-2 text-[15px] text-graphite">Minimum: {minQty.toLocaleString("en-GH")}</p>
+            <p className="mt-2 text-[14px] text-graphite">Minimum: {minQty.toLocaleString("en-GH")}</p>
+            {mixShort && (
+              <p className="mt-1 text-[14px] font-semibold text-[#c8102e]">
+                {qty === 0
+                  ? `Enter how many of each ${mixGroup!.label.toLowerCase()} you want.`
+                  : `Add ${pluralise(minQty - qty, product.unitLabel)} more to reach the minimum.`}
+              </p>
+            )}
 
             {guide && (
-              <table id={`${id}-guide`} className="mt-4 w-full overflow-hidden rounded-md text-left text-[15px] ring-1 ring-line">
+              <table id={`${id}-guide`} className="mt-4 w-full overflow-hidden rounded-md text-left text-[14px] ring-1 ring-line">
                 <caption className="sr-only">Price per {product.unitLabel} by quantity, with your current options</caption>
                 <thead className="bg-paper text-graphite">
                   <tr>
@@ -535,9 +448,44 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             )}
           </div>
 
-          {product.options.map((g) => (
-            <OptionField key={g.id} group={g} value={selection[g.id]} onChange={(c) => choose(g.id, c)} selection={selection} />
-          ))}
+          {product.options.map((g) =>
+            g.id === mixGroup?.id ? (
+              <div key={g.id}>
+                {mixing ? (
+                  <SizeMixField group={g} counts={mixCounts} onChange={setMix} />
+                ) : (
+                  <OptionField group={g} value={selection[g.id]} onChange={(c) => choose(g.id, c)} selection={selection} />
+                )}
+                <button
+                  type="button"
+                  aria-pressed={mixing}
+                  onClick={toggleMix}
+                  className="mt-3 rounded-sm text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+                >
+                  {mixing ? `Order one ${g.label.toLowerCase()} only` : `Order several ${g.label.toLowerCase()}s`}
+                </button>
+                {!mixing && (
+                  <p className="mt-1 text-[13px] text-graphite">For example S × 2, M × 20 and L × 5 on one order.</p>
+                )}
+              </div>
+            ) : g.id === sizeGroup?.id ? (
+              <SizeField
+                key={g.id}
+                product={product}
+                group={g}
+                value={selection[g.id]}
+                onChange={(v) => choose(g.id, v)}
+                selection={selection}
+                checked={sizeChecked}
+              />
+            ) : (
+              <OptionField key={g.id} group={g} value={selection[g.id]} onChange={(c) => choose(g.id, c)} selection={selection} />
+            ),
+          )}
+          {/* one standard size, but shoppers may type their own */}
+          {cs && !sizeGroup && (
+            <SizeField product={product} value={selection[sizeId]} onChange={(v) => choose(sizeId, v)} selection={selection} checked={sizeChecked} />
+          )}
 
           <DesignUpload
             files={files}
@@ -559,17 +507,17 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         <div className="mt-10 rounded-md border border-line p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[15px] text-graphite">
+              <p className="text-[14px] text-graphite">
                 {pluralise(qty, product.unitLabel)} at {formatCedi(each)} each
                 {tier.discount > 0 && <span className="font-semibold text-cyan-ink"> (save {Math.round(tier.discount * 100)}%)</span>}
               </p>
               <p className="mt-1 font-display text-[1.9rem] font-semibold tracking-[-0.02em]">
-                {unchosen.length > 0 && <span className="text-[17px] font-normal text-graphite">From </span>}
+                {unchosen.length > 0 && <span className="text-[16px] font-normal text-graphite">From </span>}
                 {formatCedi(total)}
               </p>
             </div>
             {nextTier && (
-              <p className="max-w-[22ch] text-right text-[14px] text-graphite">
+              <p className="max-w-[22ch] text-right text-[13px] text-graphite">
                 Order {nextTier.qty.toLocaleString("en-GH")}+ to save {Math.round(nextTier.discount * 100)}%
               </p>
             )}
@@ -578,9 +526,9 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             <button
               type="submit"
               value="buy"
-              className="flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+              className="flex h-13 items-center justify-center gap-2 rounded-full bg-orange text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
             >
-              Buy now
+              Order now
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
@@ -589,7 +537,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
               type="submit"
               value="cart"
               disabled={cart.isAdding}
-              className="flex h-13 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white text-[17px] font-semibold text-ink transition-[background-color,color,translate] hover:-translate-y-0.5 hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
+              className="flex h-13 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white text-[16px] font-semibold text-ink transition-[background-color,color,translate] hover:-translate-y-0.5 hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
             >
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -598,9 +546,10 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
               Add to cart
             </button>
           </div>
-          <p className="mt-3 text-center text-[15px] text-graphite">Buy just this item now, or add it to your cart and keep shopping.</p>
+          <p className="mt-3 text-center text-[14px] text-graphite">Order just this item now, or add it to your cart and keep shopping.</p>
+          <PaymentIcons variant="light" showSecureNote className="mt-4 items-center [&_ul]:justify-center" />
           {problem && (
-            <p role="alert" className="mt-4 text-[15px] font-semibold text-[#c8102e]">
+            <p role="alert" className="mt-4 text-[14px] font-semibold text-[#c8102e]">
               {problem}
             </p>
           )}

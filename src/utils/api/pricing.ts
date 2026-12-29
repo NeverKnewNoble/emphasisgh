@@ -59,6 +59,7 @@ export function toPricingProduct(row: ProductWithRelations): Product {
     story: row.story,
     specs: row.specs,
     turnaround: row.turnaround,
+    customSize: row.customSize ?? undefined,
   };
 }
 

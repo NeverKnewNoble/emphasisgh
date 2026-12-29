@@ -74,6 +74,7 @@ export const PATCH = handle<Ctx>("staff", async (req, ctx) => {
     if (patch.story !== undefined) values.story = patch.story;
     if (patch.specs !== undefined) values.specs = patch.specs;
     if (patch.turnaround !== undefined) values.turnaround = patch.turnaround;
+    if (patch.customSize !== undefined) values.customSize = patch.customSize;
 
     if (patch.variationIds !== undefined) {
       await checkVariationIds(patch.variationIds, tx);

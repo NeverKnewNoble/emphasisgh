@@ -14,6 +14,11 @@ export const heroSlides = pgTable("hero_slides", {
   image: text("image"),
   mobileImage: text("mobile_image"),
   alt: text("alt"),
+  /* optional text card on the banner: small line, heading, text and button label (shown when title is set) */
+  kicker: text("kicker"),
+  title: text("title"),
+  body: text("body"),
+  cta: text("cta"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

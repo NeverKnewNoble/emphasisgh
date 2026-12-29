@@ -10,7 +10,7 @@ import { focus } from "@/utils/ui";
 const SUBJECTS = ["General enquiry", "Request a quote", "Design support", "Delivery enquiry", "Partnership / bulk order", "Other"];
 
 const input =
-  "h-12 w-full rounded-md border border-line bg-white px-4 text-[16px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange";
+  "h-12 w-full rounded-md border border-line bg-white px-4 text-[15px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange";
 
 /* "Send a message" form. The message is saved for the studio (POST /api/contact), then
    WhatsApp opens with it typed out (or an email, with the link underneath). */
@@ -67,7 +67,7 @@ export default function ContactForm() {
 
   const fieldError = (name: string) =>
     errors[name] ? (
-      <p id={`${id}-${name}-error`} className="mt-1.5 text-[15px] font-semibold text-orange">
+      <p id={`${id}-${name}-error`} className="mt-1.5 text-[14px] font-semibold text-orange">
         {errors[name]}
       </p>
     ) : null;
@@ -81,8 +81,8 @@ export default function ContactForm() {
             <path d="m5 12.5 4.5 4.5L19 7.5" />
           </svg>
         </span>
-        <h2 className="mt-5 font-display text-[23px] font-bold tracking-[-0.02em]">Your message is ready in WhatsApp</h2>
-        <p className="mx-auto mt-2 max-w-[42ch] text-[16px] leading-relaxed text-graphite">
+        <h2 className="mt-5 font-display text-[21px] font-bold tracking-[-0.02em]">Your message is ready in WhatsApp</h2>
+        <p className="mx-auto mt-2 max-w-[42ch] text-[15px] leading-relaxed text-graphite">
           Press send in WhatsApp and we will reply within working hours. No WhatsApp?{" "}
           <a
             href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(sent)}`}
@@ -92,7 +92,7 @@ export default function ContactForm() {
           </a>
           .
         </p>
-        <button type="button" onClick={() => setSent(null)} className={`mt-6 rounded-sm text-[16px] font-semibold underline underline-offset-4 ${focus}`}>
+        <button type="button" onClick={() => setSent(null)} className={`mt-6 rounded-sm text-[15px] font-semibold underline underline-offset-4 ${focus}`}>
           Write another message
         </button>
       </div>
@@ -101,7 +101,7 @@ export default function ContactForm() {
 
   return (
     <form onSubmit={onSubmit} aria-labelledby={`${id}-title`} className="h-full rounded-md border border-line p-6 sm:p-8">
-      <h2 id={`${id}-title`} className="font-display text-[23px] font-bold tracking-[-0.02em]">
+      <h2 id={`${id}-title`} className="font-display text-[21px] font-bold tracking-[-0.02em]">
         Send a message
       </h2>
 
@@ -158,12 +158,12 @@ export default function ContactForm() {
       </div>
 
       <fieldset className="mt-6">
-        <legend className="mb-3 text-[16px] font-semibold">Subject</legend>
+        <legend className="mb-3 text-[15px] font-semibold">Subject</legend>
         <div className="flex flex-wrap gap-2.5">
           {SUBJECTS.map((s) => (
             <label
               key={s}
-              className="cursor-pointer rounded-full border border-line px-4 py-2 text-[16px] transition-colors hover:border-ink/40 has-checked:border-cyan-deep has-checked:bg-cyan-deep has-checked:font-semibold has-checked:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cyan"
+              className="cursor-pointer rounded-full border border-line px-4 py-2 text-[15px] transition-colors hover:border-ink/40 has-checked:border-cyan-deep has-checked:bg-cyan-deep has-checked:font-semibold has-checked:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cyan"
             >
               <input type="radio" name="subject" value={s} checked={subject === s} onChange={() => setSubject(s)} className="sr-only" />
               {s}
@@ -184,14 +184,14 @@ export default function ContactForm() {
         aria-invalid={!!errors.message || undefined}
         aria-describedby={describedBy("message")}
         placeholder="Tell us about your project: quantity, size, deadline, any special requirements…"
-        className="mt-6 w-full rounded-md border border-line px-4 py-3 text-[16px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange"
+        className="mt-6 w-full rounded-md border border-line px-4 py-3 text-[15px] outline-none transition-colors placeholder:text-graphite/70 focus:border-ink focus:ring-2 focus:ring-cyan/30 user-invalid:border-orange"
       />
       {fieldError("message")}
 
       <button
         type="submit"
         disabled={send.isPending}
-        className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-orange px-8 py-3.5 text-[17px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+        className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-orange px-8 py-3.5 text-[16px] font-semibold text-white transition-[background-color,translate] hover:-translate-y-0.5 hover:bg-[#e65c00] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink motion-reduce:hover:translate-y-0"
       >
         {send.isPending ? "Sending…" : "Send message"}
         <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -199,7 +199,7 @@ export default function ContactForm() {
         </svg>
       </button>
       {formError && (
-        <p role="alert" className="mt-3 text-[16px] font-semibold text-orange">
+        <p role="alert" className="mt-3 text-[15px] font-semibold text-orange">
           {formError}
         </p>
       )}

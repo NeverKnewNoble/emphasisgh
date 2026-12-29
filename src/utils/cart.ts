@@ -5,6 +5,7 @@ import { formatCedi, pluralise } from "./format";
 import { deviceLineInput } from "./deviceMerge";
 import { createLocalStore } from "./localStore";
 import { tierFor } from "./pricing";
+import { addSizeMixes, hasSizeMix } from "./sizeMix";
 
 /* The guest cart, saved in the browser and shared by every component that reads it.
    Signed-in shoppers use the server cart (useCart / useCartActions); this store is moved
@@ -56,19 +57,30 @@ export const getCartSnapshot = () => read();
 export const getCartServerSnapshot = () => null;
 
 export function addToCart(line: CartLine) {
-  const lines = read();
+  write(withLine(read(), line));
+}
+
+/* the lines with one more added: the same line adds to the quantity (and to each size of a split) */
+function withLine(lines: CartLine[], line: CartLine): CartLine[] {
   const existing = lines.find((l) => l.id === line.id);
-  write(
-    existing
-      ? lines.map((l) =>
-            l.id === line.id ? mergeLines(l, line) : l,
-          )
-      : [...lines, line],
+  if (!existing) return [...lines, line];
+  const mixed = existing.selection && line.selection ? addSizeMixes(existing.selection, line.selection) : null;
+  if (!mixed) return lines.map((l) => (l.id === line.id ? mergeLines(l, line) : l));
+  /* new counts give a new line id; that may match yet another line, which then takes it in */
+  let id = existing.id;
+  for (const [k, v] of Object.entries(existing.selection ?? {})) if (v !== mixed.selection[k]) id = id.replace(v, mixed.selection[k]);
+  const merged: CartLine = { ...mergeLines(existing, line), id, selection: mixed.selection, quantity: mixed.total, sizeMix: true };
+  return withLine(
+    lines.filter((l) => l.id !== existing.id),
+    merged,
   );
 }
 
+/* lines split into several sizes: their quantity is the sizes' total, changed only on the product page */
+export const isSizeMixLine = (line: Pick<CartLine, "sizeMix" | "selection">) => !!line.sizeMix || hasSizeMix(line.selection);
+
 export function setLineQuantity(id: string, quantity: number) {
-  write(read().map((l) => (l.id === id ? { ...l, quantity: Math.max(l.minQuantity, quantity) } : l)));
+  write(read().map((l) => (l.id === id && !isSizeMixLine(l) ? { ...l, quantity: Math.max(l.minQuantity, quantity) } : l)));
 }
 
 export function clearCart() {
@@ -156,7 +168,7 @@ export const EMPTY_CART_VIEW: CartView = { lines: [], subtotal: 0, dropped: [] }
 
 /* the server cart with one line's quantity changed, for the optimistic stepper */
 export function withQuantity(view: CartView, id: string, quantity: number): CartView {
-  const lines = view.lines.map((l) => (l.id === id ? { ...l, quantity: Math.max(l.minQuantity, quantity) } : l));
+  const lines = view.lines.map((l) => (l.id === id && !isSizeMixLine(l) ? { ...l, quantity: Math.max(l.minQuantity, quantity) } : l));
   return { ...view, lines, subtotal: cartSubtotal(lines) };
 }
 

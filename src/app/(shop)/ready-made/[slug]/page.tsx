@@ -15,7 +15,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/ready-made/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const item = await getLiveReadyItem(slug);
-  return { title: `${item?.name ?? "Ready-made"} | EMFARSIS`, description: item?.description };
+  return { title: `${item?.name ?? "Shop"} | EMFARSIS`, description: item?.description };
 }
 
 export default function ReadyItemPage({ params }: PageProps<"/ready-made/[slug]">) {

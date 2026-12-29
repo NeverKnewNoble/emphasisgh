@@ -8,7 +8,7 @@ const glass = "bg-ink/40 text-white ring-1 ring-white/30 backdrop-blur-md";
 export default function IconBadge({ kind, label, size = "md" }: IconBadgeProps) {
   if (size === "sm") {
     return (
-      <span className={`inline-flex items-center gap-2 rounded-full py-1.5 pr-4 pl-2 text-[15px] font-medium ${glass}`}>
+      <span className={`inline-flex items-center gap-2 rounded-full py-1.5 pr-4 pl-2 text-[14px] font-medium ${glass}`}>
         <span className="grid size-8 place-items-center rounded-full bg-white/15">
           <ProductIcon kind={kind} size={18} strokeWidth={1.8} />
         </span>
@@ -21,7 +21,7 @@ export default function IconBadge({ kind, label, size = "md" }: IconBadgeProps) 
       <span className={`grid size-20 place-items-center rounded-2xl ${glass}`}>
         <ProductIcon kind={kind} size={34} />
       </span>
-      {label && <span className="text-[14px] leading-tight font-medium text-white [text-shadow:0_1px_8px_rgb(17_17_17/0.9)]">{label}</span>}
+      {label && <span className="text-[13px] leading-tight font-medium text-white [text-shadow:0_1px_8px_rgb(17_17_17/0.9)]">{label}</span>}
     </span>
   );
 }

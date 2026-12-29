@@ -23,6 +23,7 @@ export const toAdminProduct = (p: ProductForAdmin): AdminProduct => ({
   unitLabel: p.unitLabel,
   tiers: p.tiers,
   variationIds: p.variations.map((v) => v.setId),
+  customSize: p.customSize ?? null,
   status: p.status,
   updated: isoDate(p.updatedAt),
 });

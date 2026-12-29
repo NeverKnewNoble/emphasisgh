@@ -16,7 +16,7 @@ export default function PaymentNotFound({ whatsapp }: EmptyHelpProps) {
           href={`https://wa.me/${whatsapp}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={`inline-flex rounded-full bg-[#25d366] px-7 py-3.5 text-[16px] font-semibold text-white ${focus}`}
+          className={`inline-flex rounded-full bg-[#25d366] px-7 py-3.5 text-[15px] font-semibold text-white ${focus}`}
         >
           Message us on WhatsApp
         </a>

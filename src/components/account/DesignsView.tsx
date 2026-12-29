@@ -24,7 +24,7 @@ function DesignCard({ design, whatsapp, onRemove }: DesignCardProps) {
       <div aria-hidden className="relative aspect-[4/3] bg-paper p-[12%]">
         <ProductArt kind={design.art} color={design.color} />
         <span
-          className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-[13px] font-semibold ${
+          className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
             approved ? "bg-ink text-white" : "bg-white text-orange ring-1 ring-orange/40"
           }`}
         >
@@ -32,19 +32,19 @@ function DesignCard({ design, whatsapp, onRemove }: DesignCardProps) {
         </span>
       </div>
       <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
-        <h2 className="text-[17px] font-semibold">{design.name}</h2>
-        <p className="mt-0.5 text-[15px] text-graphite">{design.product}</p>
-        <p className="mt-0.5 text-[14px] text-graphite">
+        <h2 className="text-[16px] font-semibold">{design.name}</h2>
+        <p className="mt-0.5 text-[14px] text-graphite">{design.product}</p>
+        <p className="mt-0.5 text-[13px] text-graphite">
           {approved ? "Approved" : "Updated"} {formatDate(design.updated)}
           <span className="sr-only">, {approved ? "ready to print" : "draft"}</span>
         </p>
         <div className="mt-auto flex items-center gap-4 pt-5">
           {approved ? (
-            <Link href={design.href} className={`${orangeButton} px-5 py-2.5 text-[15px]`}>
+            <Link href={design.href} className={`${orangeButton} px-5 py-2.5 text-[14px]`}>
               Order prints
             </Link>
           ) : (
-            <a href={changes} target="_blank" rel="noopener noreferrer" className={`${orangeButton} px-5 py-2.5 text-[15px]`}>
+            <a href={changes} target="_blank" rel="noopener noreferrer" className={`${orangeButton} px-5 py-2.5 text-[14px]`}>
               Finish with us
             </a>
           )}
@@ -52,7 +52,7 @@ function DesignCard({ design, whatsapp, onRemove }: DesignCardProps) {
             type="button"
             onClick={() => onRemove(design.id)}
             aria-label={`Remove ${design.name}`}
-            className={`rounded-sm text-[15px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
+            className={`rounded-sm text-[14px] font-semibold text-graphite underline underline-offset-4 hover:text-ink ${focus}`}
           >
             Remove
           </button>
@@ -95,7 +95,7 @@ export default function DesignsView({ whatsapp }: DesignsViewProps) {
   if (query.isPending) return <DesignsSkeleton />;
   if (query.isError)
     return (
-      <p role="alert" className="text-[17px] text-graphite">
+      <p role="alert" className="text-[16px] text-graphite">
         {errorManager.message(query.error)}
       </p>
     );
@@ -106,15 +106,15 @@ export default function DesignsView({ whatsapp }: DesignsViewProps) {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-semibold tracking-[-0.02em]">
+      <h1 className="font-display text-[clamp(1.53rem,2.55vw,2.04rem)] font-semibold tracking-[-0.02em]">
         Saved designs <span className="text-graphite">({designs.length})</span>
       </h1>
-      <p className="mt-2 max-w-[60ch] text-[16px] text-graphite">
+      <p className="mt-2 max-w-[60ch] text-[15px] text-graphite">
         Reprint anything marked ready to print with the same artwork.
         {drafts > 0 && ` ${pluralise(drafts, "draft")} ${drafts === 1 ? "is" : "are"} still waiting on your go-ahead.`}
       </p>
       {remove.isError && (
-        <p role="alert" className="mt-3 text-[16px] font-semibold text-orange">
+        <p role="alert" className="mt-3 text-[15px] font-semibold text-orange">
           {errorManager.message(remove.error)}
         </p>
       )}
@@ -130,11 +130,11 @@ export default function DesignsView({ whatsapp }: DesignsViewProps) {
             rel="noopener noreferrer"
             className={`flex h-full min-h-56 flex-col items-center justify-center rounded-md border-2 border-dashed border-line px-6 py-10 text-center transition-colors hover:border-cyan ${focus}`}
           >
-            <span aria-hidden className="grid size-12 place-items-center rounded-full bg-cyan/15 text-[27px] leading-none text-cyan-ink">
+            <span aria-hidden className="grid size-12 place-items-center rounded-full bg-cyan/15 text-[24px] leading-none text-cyan-ink">
               +
             </span>
-            <span className="mt-4 text-[17px] font-semibold">Send us new artwork</span>
-            <span className="mt-1 max-w-[28ch] text-[15px] text-graphite">Share a logo or file on WhatsApp and we&rsquo;ll set it up for print.</span>
+            <span className="mt-4 text-[16px] font-semibold">Send us new artwork</span>
+            <span className="mt-1 max-w-[28ch] text-[14px] text-graphite">Share a logo or file on WhatsApp and we&rsquo;ll set it up for print.</span>
           </a>
         </li>
       </ul>

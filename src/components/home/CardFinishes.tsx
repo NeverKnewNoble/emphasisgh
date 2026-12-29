@@ -64,12 +64,12 @@ function CardRender({ f }: CardRenderProps) {
         />
         <div className="relative leading-tight">
           <p
-            className="font-display text-[clamp(0.55rem,1vw,0.78rem)] font-semibold tracking-[-0.01em]"
+            className="font-display text-[clamp(0.47rem,0.85vw,0.66rem)] font-semibold tracking-[-0.01em]"
             style={f.effect === "foil" ? FOIL_TEXT : undefined}
           >
             Ama Mensah
           </p>
-          <p className="mt-[3%] text-[clamp(0.42rem,0.7vw,0.56rem)] opacity-70">
+          <p className="mt-[3%] text-[clamp(0.36rem,0.59vw,0.48rem)] opacity-70">
             Studio lead · 020 000 0000
           </p>
         </div>
@@ -86,17 +86,17 @@ export default function CardFinishes() {
           <div>
             <h2
               id="finishes-title"
-              className="font-display text-[clamp(1.9rem,3.5vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.02em]"
+              className="font-display text-[clamp(1.61rem,2.98vw,2.38rem)] font-bold leading-[1.1] tracking-[-0.02em]"
             >
               Business cards by finish
             </h2>
-            <p className="mt-2 text-[17px] text-graphite">
+            <p className="mt-2 text-[16px] text-graphite">
               Every finish is 30% off until 8 December. Prices are for 100 cards.
             </p>
           </div>
           <Link
             href="/shop/business-cards"
-            className="text-[16px] font-semibold text-cyan-ink underline-offset-4 hover:underline focus-visible:underline outline-none"
+            className="text-[15px] font-semibold text-cyan-ink underline-offset-4 hover:underline focus-visible:underline outline-none"
           >
             See all business cards
           </Link>
@@ -117,17 +117,17 @@ export default function CardFinishes() {
                   <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper transition-colors group-hover:border-ink/30">
                     <CardRender f={f} />
                   </div>
-                  <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">
+                  <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">
                     {f.name}
                   </h3>
-                  <p className="mt-0.5 text-[15px] text-graphite">{f.detail}</p>
-                  <p className="mt-2.5 text-[17px]">
+                  <p className="mt-0.5 text-[14px] text-graphite">{f.detail}</p>
+                  <p className="mt-2.5 text-[16px]">
                     <span className="sr-only">Was </span>
                     <s className="text-graphite">{formatCedi(f.was)}</s>{" "}
                     <span className="sr-only">now </span>
                     <span className="font-semibold">{formatCedi(now)}</span>
                   </p>
-                  <p className="mt-1 text-[15px] font-semibold text-cyan-ink">
+                  <p className="mt-1 text-[14px] font-semibold text-cyan-ink">
                     You save {formatCedi(f.was - now)}
                   </p>
                 </Link>

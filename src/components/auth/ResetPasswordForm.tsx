@@ -52,20 +52,20 @@ export default function ResetPasswordForm() {
 
   return (
     <>
-      <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
+      <h1 className="font-display text-[clamp(1.49rem,2.55vw,1.91rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
         Choose a new password
       </h1>
 
       {linkError ? (
         <>
-          <p className="mt-3 text-[17px] leading-relaxed text-graphite">{linkError}</p>
+          <p className="mt-3 text-[16px] leading-relaxed text-graphite">{linkError}</p>
           <Link href="/auth/forgot-password" className={`mt-8 inline-flex w-full items-center justify-center ${authSubmit}`}>
             Send a new link
           </Link>
         </>
       ) : (
         <>
-          <p className="mt-3 text-[17px] leading-relaxed text-graphite">You&apos;ll use it to sign in from now on.</p>
+          <p className="mt-3 text-[16px] leading-relaxed text-graphite">You&apos;ll use it to sign in from now on.</p>
           <form onSubmit={onSubmit} className="mt-9 flex flex-col gap-5">
             <Field label="New password" htmlFor={`${id}-password`} hint="At least 8 characters." error={passwordError}>
               <PasswordInput id={`${id}-password`} autoComplete="new-password" describedBy={`${id}-password-hint`} invalid={!!passwordError} />
@@ -78,7 +78,7 @@ export default function ResetPasswordForm() {
         </>
       )}
 
-      <p className="mt-8 border-t border-line pt-6 text-[16px] text-graphite">
+      <p className="mt-8 border-t border-line pt-6 text-[15px] text-graphite">
         <Link href="/auth/login" className={authTextLink}>
           Back to sign in
         </Link>

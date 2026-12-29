@@ -3,7 +3,8 @@ import type { HeroSlideInput } from "@/types/services";
 
 /* Home page slide helpers, shared by the slide tiles and the slide page */
 
-export const slideName = (s: HeroSlide) => s.alt?.trim() || "Banner";
+/* the heading names a banner with a text card; otherwise its description does */
+export const slideName = (s: HeroSlide) => s.title?.trim() || s.alt?.trim() || "Banner";
 
 export const slideKindLabel = (_s: HeroSlide) => "Banner";
 
@@ -18,4 +19,8 @@ export const toSlideInput = (s: HeroSlide): HeroSlideInput => ({
   alt: s.alt ?? null,
   href: s.href ?? null,
   hidden: !!s.hidden,
+  kicker: s.kicker ?? null,
+  title: s.title ?? null,
+  body: s.body ?? null,
+  cta: s.cta ?? null,
 });

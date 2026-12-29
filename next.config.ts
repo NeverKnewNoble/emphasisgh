@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  /* pictures uploaded in the admin are stored on Vercel Blob */
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/**" }],
+  },
   /* business card finishes used to be separate products; they are now the "Type" option of one */
   async redirects() {
     return ["matte", "gloss", "spot-uv", "foil", "kraft", "rounded", "linen"].map((type) => ({

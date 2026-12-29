@@ -93,7 +93,7 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
       }
       setSaved(result);
       setDraft(result);
-      setMessage(result.active ? "Saved. The Ready-made page shows these details now." : "Saved. This product is hidden from customers.");
+      setMessage(result.active ? "Saved. The Shop page shows these details now." : "Saved. This product is hidden from customers.");
     } catch (err) {
       const failed = saveFailure(err);
       setErrors(failed.fields);
@@ -139,7 +139,7 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
       <PageHeader
         back={BACK}
         title={title}
-        description={isNew ? "Add photos, a price and the sizes it comes in. It appears on the Ready-made page once saved." : undefined}
+        description={isNew ? "Add photos, a price and the sizes it comes in. It appears on the Shop page once saved." : undefined}
         actions={
           !isNew &&
           saved.active && (
