@@ -4,6 +4,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { body, clientIp, created, handle, rateLimit } from "../_lib/http";
 import { ApiError, notFound } from "../_lib/errors";
 import {
+  AVATAR_UPLOADS_PER_HOUR,
   DESIGN_UPLOADS_PER_HOUR,
   UPLOAD_WINDOW_SECONDS,
   assertMayUpload,
@@ -44,6 +45,8 @@ const startUpload = handle<Ctx, "public">("public", async (req, _ctx, viewer) =>
   assertMayUpload(input.kind, viewer);
   if (input.kind === "design_file" && !isStaff(viewer))
     rateLimit(`uploads:${clientIp(req)}`, DESIGN_UPLOADS_PER_HOUR, 60 * 60 * 1000);
+  if (input.kind === "avatar_image" && viewer)
+    rateLimit(`uploads:avatar:${viewer.id}`, AVATAR_UPLOADS_PER_HOUR, 60 * 60 * 1000);
 
   const { contentType } = checkFile(input);
   const { access } = storeFor(input.kind);

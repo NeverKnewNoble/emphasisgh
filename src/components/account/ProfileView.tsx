@@ -9,9 +9,9 @@ import { errorManager, isApiError } from "@/services";
 import type { ProfileFieldProps, ProfileFormProps, ProfileSubFormProps } from "@/types/account";
 import type { ProfileInput } from "@/types/services";
 import { canRetry } from "@/utils/retry";
-import { initials } from "@/utils/session";
 import { notify } from "@/utils/toast";
 import { ghostButton, primaryButton, textLink } from "@/utils/ui";
+import ProfilePhoto from "./ProfilePhoto";
 
 const input =
   "h-12 w-full rounded-md border border-line bg-white px-4 text-[15px] text-ink placeholder:text-graphite/70 outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30";
@@ -172,9 +172,7 @@ function ProfileForm({ session }: ProfileFormProps) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-5">
-        <span aria-hidden className="grid size-18 place-items-center rounded-full bg-cyan text-[22px] font-bold text-white">
-          {initials(session.name)}
-        </span>
+        <ProfilePhoto session={session} />
         <div>
           <h1 className="font-display text-[clamp(1.53rem,2.55vw,2.04rem)] font-semibold tracking-[-0.02em]">My profile</h1>
           <p className="mt-1 text-[15px] text-graphite">The details we use for proofs, receipts and delivery.</p>

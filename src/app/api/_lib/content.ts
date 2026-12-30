@@ -4,7 +4,7 @@ import { db } from "@/db";
 import type { SettingKey, SiteSettings, Tx } from "@/types/db";
 import { isFullOrder } from "@/db/queries/content-routes";
 import type { ArtKind } from "@/types/art";
-import type { SocialNetwork } from "@/types/home";
+import type { HeroSlideStyle, SocialNetwork } from "@/types/home";
 import { slugify } from "@/utils/format";
 import { unprocessable } from "./errors";
 
@@ -130,6 +130,43 @@ export const readyItemInput = z
 
 const hidden = z.boolean().nullish().transform((b) => !!b);
 
+/* optional text with its own "too long" message; empty becomes null */
+const longText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .nullish()
+    .transform((s) => s || null);
+
+/* a banner colour: "#rrggbb" (or "#rgb", widened); empty means the default */
+const slideColor = z
+  .string()
+  .trim()
+  .regex(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i, "Use a colour such as #0b1f3a")
+  .transform((s) => (s.length === 4 ? `#${[...s.slice(1)].map((c) => c + c).join("")}` : s).toLowerCase())
+  .nullish()
+  .or(z.literal(""))
+  .transform((s) => s || undefined);
+
+/* the text card's colours and alignment; only the values set are kept, nothing set saves as null */
+const slideStyle = z
+  .object({
+    cardColor: slideColor,
+    kickerColor: slideColor,
+    titleColor: slideColor,
+    bodyColor: slideColor,
+    buttonColor: slideColor,
+    buttonTextColor: slideColor,
+    align: z.enum(["left", "center", "right", "justify"], { error: "Choose how the text lines up" }).nullish().transform((a) => a ?? undefined),
+  })
+  .nullish()
+  .transform((v) => {
+    if (!v) return null;
+    const kept = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) as HeroSlideStyle;
+    return Object.keys(kept).length ? kept : null;
+  });
+
 export const heroSlideInput = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("image"),
@@ -139,11 +176,13 @@ export const heroSlideInput = z.discriminatedUnion("kind", [
     href: link.nullish().or(z.literal("")).transform((s) => s || null),
     hidden,
     /* optional text card on the banner; the home page shows it only when `title` is set */
-    kicker: optionalText(60),
-    title: optionalText(90),
-    body: optionalText(240),
-    cta: optionalText(30),
+    /* generous caps only to stop runaway pastes; the card scrolls when the words are long */
+    kicker: longText(200, "Keep the small line under 200 characters."),
+    title: longText(300, "Keep the heading under 300 characters."),
+    body: longText(2000, "Keep the text under 2,000 characters."),
+    cta: longText(80, "Keep the button label under 80 characters."),
     ctaHref: link.nullish().or(z.literal("")).transform((s) => s || null),
+    style: slideStyle,
   })
     /* a button with nowhere to go would look clickable and do nothing, so it's rejected
        (rather than silently dropped) and the admin sees why next to the field */

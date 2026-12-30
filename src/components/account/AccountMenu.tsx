@@ -7,7 +7,7 @@ import { useSession } from "@/hooks/useSession";
 import { useMergeAfterGoogle } from "@/hooks/useSignIn";
 import { useSignOut } from "@/hooks/useSignOut";
 import type { AccountMenuProps } from "@/types/account";
-import { initials } from "@/utils/session";
+import Avatar from "./Avatar";
 import AccountMenuSkeleton from "@/components/skeleton/account/AccountMenuSkeleton";
 import { AccountIcon } from "./AccountIcon";
 
@@ -82,9 +82,7 @@ export default function AccountMenu({ links }: AccountMenuProps) {
         onClick={() => setOpen((o) => !o)}
         className={`flex items-center gap-2.5 rounded-full py-1.5 pr-3 pl-1.5 text-[14px] font-semibold transition-colors hover:bg-paper aria-expanded:bg-paper ${focus}`}
       >
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-ink text-[12px] font-bold tracking-wide text-white">
-          {initials(session.name)}
-        </span>
+        <Avatar name={session.name} image={session.image} className="size-8 bg-ink text-[12px] tracking-wide" />
         <span className="hidden flex-col items-start leading-tight lg:flex">
           <span className="text-[12px] font-normal text-graphite">Hello, {firstName}</span>
           <span>My account</span>
@@ -101,9 +99,7 @@ export default function AccountMenu({ links }: AccountMenuProps) {
         className="absolute top-[calc(100%+0.75rem)] right-0 z-50 w-[min(19rem,calc(100vw-2.5rem))] overflow-hidden rounded-md bg-white shadow-[0_24px_60px_-20px_rgba(17,17,17,0.35)] ring-1 ring-line"
       >
         <div className="flex items-center gap-3 border-b border-line bg-paper px-5 py-4">
-          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-cyan text-[15px] font-bold text-white">
-            {initials(session.name)}
-          </span>
+          <Avatar name={session.name} image={session.image} className="size-11 bg-cyan text-[15px]" />
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold">{session.name}</p>
             <p className="truncate text-[13px] text-graphite">{session.email}</p>

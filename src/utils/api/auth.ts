@@ -20,6 +20,7 @@ export const toPublicUser = (u: UserRow): PublicUser => ({
   ...(u.business && { business: u.business }),
   ...(u.address && { address: u.address }),
   smsUpdates: u.smsUpdates,
+  ...(u.image && { image: u.image }),
   role: u.role,
 });
 

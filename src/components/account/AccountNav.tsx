@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useSession } from "@/hooks/useSession";
 import { useSignOut } from "@/hooks/useSignOut";
 import type { AccountNavProps } from "@/types/account";
-import { initials } from "@/utils/session";
 import { focus } from "@/utils/ui";
 import AccountUserSkeleton from "@/components/skeleton/account/AccountUserSkeleton";
 import { AccountIcon } from "./AccountIcon";
+import Avatar from "./Avatar";
 
 /* Side navigation for the account pages; a scrolling row of tabs on small screens */
 export default function AccountNav({ links }: AccountNavProps) {
@@ -21,9 +21,7 @@ export default function AccountNav({ links }: AccountNavProps) {
       {isPending && <AccountUserSkeleton />}
       {session && (
         <div className="mb-6 hidden items-center gap-3 lg:flex">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-cyan text-[16px] font-bold text-white">
-            {initials(session.name)}
-          </span>
+          <Avatar name={session.name} image={session.image} className="size-12 bg-cyan text-[16px]" />
           <div className="min-w-0">
             <p className="truncate text-[16px] font-semibold">{session.name}</p>
             <p className="truncate text-[13px] text-graphite">{session.email}</p>

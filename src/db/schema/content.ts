@@ -1,4 +1,5 @@
 import type { ArtKind } from "@/types/art";
+import type { HeroSlideStyle } from "@/types/home";
 import { boolean, index, integer, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { createdAt, money, updatedAt } from "./columns";
 import { applicationStatus, heroSlideKind, messageStatus } from "./enums";
@@ -21,6 +22,8 @@ export const heroSlides = pgTable("hero_slides", {
   cta: text("cta"),
   /* where the button goes; empty means the banner's own link */
   ctaHref: text("cta_href"),
+  /* colours of the card, its words and button, and how the words line up; empty means the navy defaults */
+  style: jsonb("style").$type<HeroSlideStyle>(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
