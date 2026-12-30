@@ -6,6 +6,8 @@ import { ApiError, conflict, notFound } from "../../_lib/errors";
 import { deleteAccountInput, profileInput } from "../../_lib/auth";
 import { auth, endSession, hasPassword, toApiError } from "../../_lib/betterAuth";
 import { toPublicUser } from "@/utils/api/auth";
+import { findUploadByUrl } from "@/db/queries/uploads-routes";
+import { releasePictures } from "../../_lib/pictures";
 
 /* GET /api/account/profile: types/account.ts Session (plus id and role) */
 export const GET = handle("user", async (_req, _ctx, viewer) => {
@@ -14,7 +16,11 @@ export const GET = handle("user", async (_req, _ctx, viewer) => {
   return toPublicUser(user);
 });
 
-/* PATCH /api/account/profile: { name?, email?, phone?, business?, address?, smsUpdates? } */
+/*
+  PATCH /api/account/profile: { name?, email?, phone?, business?, address?, smsUpdates?, image? }
+  image is the url from POST /api/uploads/[id]/complete for an "avatar_image" upload this account made,
+  or null to remove the photo. The photo it replaces is deleted from storage (releasePictures).
+*/
 export const PATCH = handle("user", async (req, _ctx, viewer) => {
   const input = await body(req, profileInput);
   const user = await findUserById(viewer.id);
@@ -31,11 +37,16 @@ export const PATCH = handle("user", async (req, _ctx, viewer) => {
   if (byPhone && byPhone.id !== user.id) fields.phone = "Another account already uses this phone number.";
   if (Object.keys(fields).length) throw conflict("Those details belong to another account.", fields);
 
+  const imageChanged = input.image !== undefined && input.image !== user.image;
+  if (imageChanged && input.image) await assertOwnAvatar(input.image, user.id);
+
   if (!Object.keys(input).length) return toPublicUser(user);
   const updated = await updateUser(user.id, {
     ...input,
     ...(emailChanged && { emailVerified: false }),
   });
+  /* only our own uploads are deleted, so a Google picture url is simply forgotten */
+  if (imageChanged) await releasePictures([user.image]);
   return toPublicUser(updated ?? user);
 });
 
@@ -69,5 +80,13 @@ export const DELETE = handle("user", async (req, _ctx, viewer) => {
     await deleteUser(user.id, tx);
   });
   await endSession();
+  await releasePictures([user.image]);
   return noContent();
 });
+
+/* The new photo must be a finished profile-photo upload from this account */
+async function assertOwnAvatar(url: string, userId: string) {
+  const row = await findUploadByUrl(url);
+  if (!row || row.kind !== "avatar_image" || !row.confirmed || row.userId !== userId)
+    throw new ApiError("VALIDATION", "Upload the photo again.", { image: "Upload the photo again" });
+}

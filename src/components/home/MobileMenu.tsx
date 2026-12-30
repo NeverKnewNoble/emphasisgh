@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useSession } from "@/hooks/useSession";
 import type { MobileMenuProps } from "@/types/navigation";
-import { initials } from "@/utils/session";
+import Avatar from "@/components/account/Avatar";
 import { isActive, MORE_HREFS } from "./CategoryMenu";
 
 const focusRing = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan";
@@ -27,7 +27,7 @@ function TagIcon() {
 }
 
 /* Phones' account button in the navbar: a round person icon instead of the blue "Sign in" pill.
-   Signed out it opens sign-in; signed in it shows your initials and opens your account. */
+   Signed out it opens sign-in; signed in it shows your photo (or initials) and opens your account. */
 export function MobileAccountLink() {
   const { user } = useSession();
   return (
@@ -37,9 +37,7 @@ export function MobileAccountLink() {
       className="grid size-11 cursor-pointer place-items-center rounded-full transition-colors hover:text-cyan-deep outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
     >
       {user ? (
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-ink text-[12px] font-bold tracking-wide text-white">
-          {initials(user.name)}
-        </span>
+        <Avatar name={user.name} image={user.image} className="size-8 bg-ink text-[12px] tracking-wide" />
       ) : (
         <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" {...stroke} strokeWidth="1.7">
           <circle cx="12" cy="8" r="4" />

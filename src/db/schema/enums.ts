@@ -21,4 +21,4 @@ export const heroSlideKind = pgEnum("hero_slide_kind", ["image"]);
 export const discountType = pgEnum("discount_type", ["percent", "fixed"]);
 export const applicationStatus = pgEnum("application_status", ["new", "contacted", "enrolled", "declined"]);
 export const messageStatus = pgEnum("message_status", ["new", "replied", "closed"]);
-export const uploadKind = pgEnum("upload_kind", ["design_file", "product_image", "category_image", "slide_image", "ready_image", "deal_image"]);
+export const uploadKind = pgEnum("upload_kind", ["design_file", "product_image", "category_image", "slide_image", "ready_image", "deal_image", "avatar_image"]);

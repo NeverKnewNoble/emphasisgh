@@ -85,7 +85,26 @@ export interface HeroImageSlide {
   cta?: string;
   /* where the button goes; falls back to `href` */
   ctaHref?: string;
+  /* colours and alignment of the text card; missing values use the navy defaults */
+  style?: HeroSlideStyle;
 }
+
+export type HeroSlideAlign = "left" | "center" | "right" | "justify";
+
+/* How a banner's text card looks. Colours are "#rrggbb"; a missing one keeps the default:
+   navy card, white heading, slightly faded white small line and text, white button with navy words. */
+export interface HeroSlideStyle {
+  cardColor?: string;
+  kickerColor?: string;
+  titleColor?: string;
+  bodyColor?: string;
+  buttonColor?: string;
+  buttonTextColor?: string;
+  /* lines up the small line, heading, text and button; left when missing */
+  align?: HeroSlideAlign;
+}
+
+export type HeroSlideColorKey = Exclude<keyof HeroSlideStyle, "align">;
 
 export type HeroSlide = HeroImageSlide;
 

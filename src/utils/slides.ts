@@ -1,4 +1,5 @@
-import type { HeroImageSlide, HeroSlide } from "@/types/home";
+import type { CSSProperties } from "react";
+import type { HeroImageSlide, HeroSlide, HeroSlideAlign, HeroSlideStyle } from "@/types/home";
 import type { HeroSlideInput } from "@/types/services";
 
 /* Home page slide helpers, shared by the slide tiles and the slide page */
@@ -24,4 +25,41 @@ export const toSlideInput = (s: HeroSlide): HeroSlideInput => ({
   body: s.body ?? null,
   cta: s.cta ?? null,
   ctaHref: s.ctaHref ?? null,
+  style: s.style ?? null,
 });
+
+/* ---------- text card look (home page banner and the admin preview) ---------- */
+
+/* the card's default colours, used when the admin hasn't picked one */
+export const SLIDE_DEFAULTS: Required<Omit<HeroSlideStyle, "align">> = {
+  cardColor: "#0b1f3a",
+  kickerColor: "rgba(255,255,255,0.75)",
+  titleColor: "#ffffff",
+  bodyColor: "rgba(255,255,255,0.8)",
+  buttonColor: "#ffffff",
+  buttonTextColor: "#0b1f3a",
+};
+
+/* The card's colours as CSS variables, read by classes such as bg-(--card) and text-(--title) */
+export const slideCardVars = (style?: HeroSlideStyle | null) =>
+  ({
+    "--card": style?.cardColor || SLIDE_DEFAULTS.cardColor,
+    "--kicker": style?.kickerColor || SLIDE_DEFAULTS.kickerColor,
+    "--title": style?.titleColor || SLIDE_DEFAULTS.titleColor,
+    "--body": style?.bodyColor || SLIDE_DEFAULTS.bodyColor,
+    "--button": style?.buttonColor || SLIDE_DEFAULTS.buttonColor,
+    "--button-text": style?.buttonTextColor || SLIDE_DEFAULTS.buttonTextColor,
+  }) as CSSProperties;
+
+/* true when the admin picked the button's colours, so the hover stops swapping to cyan */
+export const customButton = (style?: HeroSlideStyle | null) => !!(style?.buttonColor || style?.buttonTextColor);
+
+/* text-align for the words and where the button sits; justify keeps the button on the left */
+export const SLIDE_ALIGN: Record<HeroSlideAlign, { text: string; items: string }> = {
+  left: { text: "text-left", items: "items-start" },
+  center: { text: "text-center", items: "items-center" },
+  right: { text: "text-right", items: "items-end" },
+  justify: { text: "text-justify", items: "items-start" },
+};
+
+export const slideAlign = (style?: HeroSlideStyle | null) => SLIDE_ALIGN[style?.align ?? "left"];

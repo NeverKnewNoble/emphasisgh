@@ -81,6 +81,8 @@ export const profileInput = z
     business: optionalText(120),
     address: optionalText(300),
     smsUpdates: z.boolean(),
+    /* profile photo: the url of an avatar_image upload from this account, or null to remove it */
+    image: z.url({ protocol: /^https$/, error: "Upload the photo again" }).max(2048).nullable(),
   })
   .partial();
 

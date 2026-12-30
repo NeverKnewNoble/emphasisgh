@@ -9,6 +9,11 @@ import type { CategoryLabelProps, CategoryMenuProps, CategoryPictureProps } from
 const tab =
   "relative flex items-center gap-1.5 px-3 py-2.5 text-[15px] leading-[1.2] whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform outline-none focus-visible:after:scale-x-100 xl:px-2.5";
 
+/* A category tab with a panel: the same look as `tab`, but the padding sits on its
+   two parts (the name link and the chevron button), so the overall size is unchanged */
+const tabBox =
+  "relative flex items-stretch text-[15px] leading-[1.2] whitespace-nowrap transition-colors after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform";
+
 /* These sit in the "More" dropdown at the end of the bar instead of making the bar scroll */
 /* in the order they are listed under More: Deals first */
 export const MORE_HREFS = ["/sale", "/ready-made", "/training"];
@@ -75,9 +80,10 @@ function CategoryPicture({ picture, sizes, className = "" }: CategoryPictureProp
   );
 }
 
-/* The category bar under the navbar. Each category opens a panel with its options
-   (e.g. Stationery → Letterheads, Envelopes, Notepads…): on hover with a mouse,
-   on click or tap everywhere. All Products opens a panel of every category.
+/* The category bar under the navbar. Clicking a category name opens its page;
+   its panel of options (e.g. Stationery → Letterheads, Envelopes, Notepads…) opens on
+   hover with a mouse, or with the chevron beside the name on touch and keyboard.
+   All Products opens a panel of every category.
    Ready-made, Deals and Training are in a "More" dropdown that stays at the right end.
    Computers and tablets only: phones get the same links in the ☰ drawer (MobileMenu). */
 export default function CategoryMenu({ items }: CategoryMenuProps) {
@@ -121,21 +127,41 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
             return (
               <li key={cat.href} className="flex shrink-0" onPointerEnter={hoverOpen(hasPanel ? cat.href : null)}>
                 {hasPanel ? (
-                  <button
-                    type="button"
-                    aria-expanded={open === cat.href}
-                    aria-controls="category-panel"
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setOpen((o) => (o === cat.href ? null : cat.href))}
-                    className={`${tab} hover:after:scale-x-100 ${
+                  /* One tab made of two parts: the name links to the category page,
+                     the chevron opens the panel for touch and keyboard (a mouse opens it on hover).
+                     The wrapper carries the tab look so the underline runs under both. */
+                  <div
+                    className={`${tabBox} hover:after:scale-x-100 has-focus-visible:after:scale-x-100 ${
                       all ? "font-semibold text-orange after:bg-orange" : "text-ink/80 after:bg-cyan hover:text-ink"
                     } ${active && !all ? "bg-cyan/10 font-semibold text-ink" : ""} ${
                       open === cat.href || active ? `${all ? "" : "text-ink"} after:scale-x-100` : "after:scale-x-0"
                     }`}
                   >
-                    <CategoryLabel text={cat.label} />
-                    <Chevron open={open === cat.href} />
-                  </button>
+                    <Link
+                      href={cat.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        clearTimeout(hoverTimer.current);
+                        setOpen(null);
+                      }}
+                      className="flex items-center py-2.5 pr-0.5 pl-3 outline-none xl:pl-2.5"
+                    >
+                      <CategoryLabel text={cat.label} />
+                    </Link>
+                    <button
+                      type="button"
+                      aria-expanded={open === cat.href}
+                      aria-controls="category-panel"
+                      aria-label={`Show ${cat.label} options`}
+                      onClick={() => {
+                        clearTimeout(hoverTimer.current);
+                        setOpen((o) => (o === cat.href ? null : cat.href));
+                      }}
+                      className="flex items-center rounded-sm py-2.5 pr-3 pl-1 opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan xl:pr-2.5"
+                    >
+                      <Chevron open={open === cat.href} />
+                    </button>
+                  </div>
                 ) : (
                   <Link
                     href={cat.href}

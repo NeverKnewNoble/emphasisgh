@@ -81,7 +81,7 @@ export function toReadyItem(r: ReadyRow): ReadyItem {
 
 /* ---------- hero slides ---------- */
 
-const EMPTY_SLIDE = { href: null, image: null, mobileImage: null, alt: null, kicker: null, title: null, body: null, cta: null, ctaHref: null };
+const EMPTY_SLIDE = { href: null, image: null, mobileImage: null, alt: null, kicker: null, title: null, body: null, cta: null, ctaHref: null, style: null };
 
 /* every column set, so a slide that changes kind doesn't keep the old kind's fields */
 export const heroSlideRow = (v: HeroSlideInput) => ({ ...EMPTY_SLIDE, ...v });

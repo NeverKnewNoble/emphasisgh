@@ -9,6 +9,8 @@ export interface PublicUser {
   business?: string;
   address?: string;
   smsUpdates: boolean;
+  /* profile photo: one of our Blob urls, or a Google picture url */
+  image?: string;
   role: Role;
 }
 

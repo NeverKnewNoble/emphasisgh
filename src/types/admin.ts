@@ -1,6 +1,6 @@
 import type { FormEvent, ReactNode } from "react";
 import type { ArtKind } from "./art";
-import type { HeroImageSlide, HeroSlide, SocialLink } from "./home";
+import type { HeroImageSlide, HeroSlide, HeroSlideAlign, SocialLink } from "./home";
 import type { CustomSize, OptionChoice, OptionDisplay, QuantityTier, SizeUnit } from "./product";
 import type { ContactSettings, PhotoFit, PromoDeal, PromoPage, ReadyItem, ReadySize, TrainingSession } from "./site";
 
@@ -500,7 +500,6 @@ export interface SlideTextFieldProps {
   id: string;
   label: string;
   value?: string;
-  max: number;
   placeholder?: string;
   multiline?: boolean;
   error?: string;
@@ -509,6 +508,24 @@ export interface SlideTextFieldProps {
 
 export interface BannerPreviewProps {
   slide: Editable;
+}
+
+/* one colour of a banner's text card: swatches, a colour picker and a hex box; empty means the default */
+export interface SlideColorFieldProps {
+  id: string;
+  label: string;
+  value?: string;
+  /* shown on the "Default" swatch, e.g. the navy of the card */
+  defaultColor: string;
+  error?: string;
+  onChange: (value: string | undefined) => void;
+}
+
+/* the Left / Center / Right / Justify buttons for a banner's text card */
+export interface SlideAlignFieldProps {
+  id: string;
+  value?: HeroSlideAlign;
+  onChange: (value: HeroSlideAlign) => void;
 }
 
 export interface SlideEditorProps {

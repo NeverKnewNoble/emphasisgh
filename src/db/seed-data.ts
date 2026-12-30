@@ -184,6 +184,7 @@ export const heroSlideRows = (): Insert<typeof heroSlides>[] =>
     body: s.body ?? null,
     cta: s.cta ?? null,
     ctaHref: s.ctaHref ?? null,
+    style: s.style ?? null,
   }));
 
 export const promoDealRows = (): Insert<typeof promoDeals>[] =>

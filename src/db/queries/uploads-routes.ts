@@ -2,7 +2,7 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { Tx } from "@/types/db";
-import { categories, heroSlides, orderItems, productImages, promoDeals, readyItems, siteSettings, uploads } from "@/db/schema";
+import { categories, heroSlides, orderItems, productImages, promoDeals, readyItems, siteSettings, uploads, users } from "@/db/schema";
 
 /* Extra upload queries for the /api/uploads routes */
 
@@ -36,7 +36,7 @@ export const deleteUpload = async (id: string, tx: Tx = db) => {
 
 /*
   True while anything still shows this picture: a banner, deal, category, ready-made item,
-  product photo, the sale page banner, or a past order's line (orders keep their pictures forever).
+  product photo, the sale page banner, someone's profile photo, or a past order's line (orders keep their pictures forever).
 */
 export const isPictureInUse = async (url: string, tx: Tx = db) => {
   const rows = await tx.execute<{ used: boolean }>(sql`
@@ -47,6 +47,7 @@ export const isPictureInUse = async (url: string, tx: Tx = db) => {
       or exists (select 1 from ${readyItems} where ${readyItems.images} @> ${JSON.stringify([url])}::jsonb)
       or exists (select 1 from ${productImages} where ${productImages.url} = ${url})
       or exists (select 1 from ${orderItems} where ${orderItems.image} = ${url})
+      or exists (select 1 from ${users} where ${users.image} = ${url})
       or exists (select 1 from ${siteSettings} where ${siteSettings.key} = 'promo_page' and ${siteSettings.value}->>'image' = ${url})
     ) as used
   `);

@@ -12,7 +12,8 @@ import type { BannerPreviewProps, Editable, SlideEditorProps, SlideFormProps, Sl
 import { isNotFound, saveFailure } from "@/utils/adminContent";
 import { adminError, adminInput, adminLabel, adminPanel, adminTextarea } from "@/utils/adminUi";
 import { isPendingPicture } from "@/utils/pictures";
-import { blankPicture, slideKindLabel, slideName, toSlideInput } from "@/utils/slides";
+import type { HeroSlideColorKey, HeroSlideStyle } from "@/types/home";
+import { blankPicture, SLIDE_DEFAULTS, slideAlign, slideCardVars, slideKindLabel, slideName, toSlideInput } from "@/utils/slides";
 import { notify } from "@/utils/toast";
 import { textLink } from "@/utils/ui";
 import ItemNotFound from "@/components/empty-state/admin/ItemNotFound";
@@ -20,19 +21,30 @@ import { AddedNote, ItemPage, QueryErrorNote } from "../collection/ItemPage";
 import ImagePicker from "../ImagePicker";
 import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
 import Switch from "../Switch";
+import AlignField from "./AlignField";
+import ColorField from "./ColorField";
 
 const BACK = { href: "/admin/home-page", label: "All banners" };
+
+/* the colour fields of the text card, in the order they appear on it */
+const COLOURS: { key: HeroSlideColorKey; label: string }[] = [
+  { key: "cardColor", label: "Card colour" },
+  { key: "kickerColor", label: "Small line colour" },
+  { key: "titleColor", label: "Heading colour" },
+  { key: "bodyColor", label: "Text colour" },
+  { key: "buttonColor", label: "Button colour" },
+  { key: "buttonTextColor", label: "Button text colour" },
+];
 
 /* banner picture sizes: wide fills the hero on computers, tall fills it on phones */
 const WIDE = { width: 1920, height: 720 };
 const TALL = { width: 1080, height: 1920 };
 
 /* One optional line of the banner's text card; an empty box saves as no text */
-function TextField({ id, label, value, max, placeholder, multiline, error, onChange }: SlideTextFieldProps) {
+function TextField({ id, label, value, placeholder, multiline, error, onChange }: SlideTextFieldProps) {
   const common = {
     id,
     value: value ?? "",
-    maxLength: max,
     placeholder,
     "aria-invalid": !!error || undefined,
     "aria-describedby": error ? `${id}-error` : undefined,
@@ -43,7 +55,7 @@ function TextField({ id, label, value, max, placeholder, multiline, error, onCha
         {label}
       </label>
       {multiline ? (
-        <textarea {...common} rows={3} onChange={(e) => onChange(e.target.value)} className={adminTextarea} />
+        <textarea {...common} rows={6} onChange={(e) => onChange(e.target.value)} className={`${adminTextarea} min-h-32 resize-y`} />
       ) : (
         <input {...common} onChange={(e) => onChange(e.target.value)} className={adminInput} />
       )}
@@ -56,10 +68,12 @@ function TextField({ id, label, value, max, placeholder, multiline, error, onCha
   );
 }
 
-/* A rough look at the banner with its text card: navy card on the left of the wide picture.
-   The home page draws the real one; this only helps the admin judge the words. */
+/* A rough look at the banner with its text card on the left of the wide picture, in the chosen
+   colours and alignment. The home page draws the real one; this only helps the admin judge the words.
+   Long words scroll inside the card, as they do on computers. */
 function BannerPreview({ slide }: BannerPreviewProps) {
   const title = slide.title?.trim();
+  const align = slideAlign(slide.style);
   return (
     <figure className="grid content-start gap-2">
       <figcaption className="text-[14px] font-semibold text-graphite">Preview</figcaption>
@@ -69,13 +83,18 @@ function BannerPreview({ slide }: BannerPreviewProps) {
           <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
         {title ? (
-          <div className="absolute inset-y-[8%] left-[4%] flex w-[46%] flex-col justify-center gap-1 overflow-hidden rounded-md bg-[#0b1f3a] p-3 text-white">
-            {slide.kicker?.trim() && <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-white/80">{slide.kicker}</p>}
-            <p className="line-clamp-2 text-[14px] font-bold leading-tight">{title}</p>
-            {slide.body?.trim() && <p className="line-clamp-2 text-[10px] leading-snug text-white/85">{slide.body}</p>}
-            {slide.cta?.trim() && (
-              <span className="mt-1 w-fit rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-[#0b1f3a]">{slide.cta}</span>
-            )}
+          <div className="absolute inset-y-[8%] left-[4%] flex w-[46%] items-center">
+            <div
+              style={slideCardVars(slide.style)}
+              className={`flex max-h-full w-full flex-col ${align.items} ${align.text} gap-1 overflow-y-auto overscroll-contain rounded-md bg-(--card) px-3 pt-3 pb-4 text-(--title) wrap-break-word [scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] [scrollbar-width:thin]`}
+            >
+              {slide.kicker?.trim() && <p className="w-full text-[10px] font-semibold tracking-wide text-(--kicker) uppercase">{slide.kicker}</p>}
+              <p className="w-full text-[14px] leading-tight font-bold">{title}</p>
+              {slide.body?.trim() && <p className="w-full text-[10px] leading-snug whitespace-pre-line text-(--body)">{slide.body}</p>}
+              {slide.cta?.trim() && (
+                <span className="mt-1.5 mb-1 w-fit shrink-0 rounded-full bg-(--button) px-2.5 py-1 text-[10px] font-semibold text-(--button-text)">{slide.cta}</span>
+              )}
+            </div>
           </div>
         ) : (
           !slide.image && <p className="absolute inset-0 grid place-items-center text-[13px] text-graphite">Add a picture or a heading to see the banner</p>
@@ -102,6 +121,13 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
     setSlide((s) => ({ ...s, ...patch }));
     setMessage(null);
   };
+
+  /* one colour or the alignment of the text card; a style with nothing set is no style */
+  const setStyle = (patch: HeroSlideStyle) =>
+    setSlide((s) => {
+      const next = Object.fromEntries(Object.entries({ ...s.style, ...patch }).filter(([, v]) => v !== undefined)) as HeroSlideStyle;
+      return { ...s, style: Object.keys(next).length ? next : undefined };
+    });
 
   const viewHome = { label: "View on home page", onClick: () => window.open("/", "_blank", "noopener") };
 
@@ -264,14 +290,15 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
             <h2 className="text-[17px] font-bold text-ink">
               Text on the banner <span className="font-normal text-graphite">(optional)</span>
             </h2>
-            <p className="mt-1 text-[14px] text-graphite">Leave the heading empty for a picture-only banner. Give the button its own link, or it uses the banner&apos;s link.</p>
+            <p className="mt-1 text-[14px] text-graphite">Leave the heading empty for a picture-only banner. Give the button its own link, or it uses the banner&apos;s link. Short text looks best: the more words, the smaller they get so the card fits the banner.</p>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="grid content-start gap-4">
-              <TextField id={`${id}-kicker`} label="Small line above the heading" value={slide.kicker} max={60} placeholder="Introducing EMFARSIS Pro" error={errors.kicker} onChange={(kicker) => set({ kicker })} />
-              <TextField id={`${id}-title`} label="Heading" value={slide.title} max={90} placeholder="Print that works as hard as you do" error={errors.title} onChange={(title) => set({ title })} />
-              <TextField id={`${id}-body`} label="Text" value={slide.body} max={240} multiline placeholder="Business cards, flyers and banners, delivered across Ghana." error={errors.body} onChange={(body) => set({ body })} />
-              <TextField id={`${id}-cta`} label="Button label" value={slide.cta} max={30} placeholder="Get started" error={errors.cta} onChange={(cta) => set({ cta })} />
+              <TextField id={`${id}-kicker`} label="Small line above the heading" value={slide.kicker} placeholder="Introducing EMFARSIS Pro" error={errors.kicker} onChange={(kicker) => set({ kicker })} />
+              <TextField id={`${id}-title`} label="Heading" value={slide.title} placeholder="Print that works as hard as you do" error={errors.title} onChange={(title) => set({ title })} />
+              <AlignField id={`${id}-align`} value={slide.style?.align} onChange={(align) => setStyle({ align })} />
+              <TextField id={`${id}-body`} label="Text" value={slide.body} multiline placeholder="Business cards, flyers and banners, delivered across Ghana." error={errors.body} onChange={(body) => set({ body })} />
+              <TextField id={`${id}-cta`} label="Button label" value={slide.cta} placeholder="Get started" error={errors.cta} onChange={(cta) => set({ cta })} />
               <div>
                 <label htmlFor={`${id}-cta-href`} className={adminLabel}>
                   Button link <span className="font-normal text-graphite">(optional)</span>
@@ -291,7 +318,26 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
                 )}
               </div>
             </div>
-            <BannerPreview slide={slide} />
+            <div className="grid content-start gap-4 lg:sticky lg:top-4">
+              <BannerPreview slide={slide} />
+            </div>
+          </div>
+          <div className="border-t border-line pt-4">
+            <h3 className="text-[16px] font-bold text-ink">Colours</h3>
+            <p className="mt-1 text-[14px] text-graphite">Match the card to the picture. Pick a swatch, any colour, or type a code such as #0b1f3a. Default keeps the usual navy look.</p>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {COLOURS.map((c) => (
+                <ColorField
+                  key={c.key}
+                  id={`${id}-style.${c.key}`}
+                  label={c.label}
+                  value={slide.style?.[c.key]}
+                  defaultColor={SLIDE_DEFAULTS[c.key]}
+                  error={errors[`style.${c.key}`]}
+                  onChange={(v) => setStyle({ [c.key]: v })}
+                />
+              ))}
+            </div>
           </div>
         </section>
       </div>

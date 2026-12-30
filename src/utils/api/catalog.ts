@@ -187,6 +187,7 @@ export function toHeroSlide(row: HeroSlideRow): HeroSlide {
     body: opt(row.body),
     cta: opt(row.cta),
     ctaHref: opt(row.ctaHref),
+    style: opt(row.style),
   };
 }
 

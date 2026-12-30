@@ -13,6 +13,8 @@ export interface Session {
   address?: string;
   /* text when an order is ready */
   smsUpdates?: boolean;
+  /* profile photo url; the initials show when there is none */
+  image?: string;
 }
 
 export type AccountLinkIcon = "profile" | "orders" | "cart" | "favourites" | "designs";
@@ -132,3 +134,18 @@ export interface AccountIconProps {
   icon: AccountLinkIcon;
 }
 
+
+/* ---------- Profile photo ---------- */
+
+/* A round profile photo, or the person's initials when there is none (or it fails to load) */
+export interface AvatarProps {
+  name: string;
+  image?: string | null;
+  /* size, background and text classes, e.g. "size-12 bg-cyan text-[16px]" */
+  className: string;
+}
+
+/* the avatar with "Upload photo" / "Change photo" and "Remove" at the top of the profile page */
+export interface ProfilePhotoProps {
+  session: Session;
+}
