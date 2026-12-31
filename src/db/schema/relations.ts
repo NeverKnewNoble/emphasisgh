@@ -3,7 +3,7 @@ import { categories, categoryGroups, productImages, productVariations, products,
 import { promoCodes } from "./checkout";
 import { trainingApplications, trainingCourses } from "./content";
 import { orderEvents, orderItemFiles, orderItems, orders, payments } from "./orders";
-import { readyItemSizes, readyItems } from "./ready";
+import { readyItemSizes, readyItems, readySections } from "./ready";
 import { cartItems, favourites, savedDesigns } from "./shopping";
 import { uploads } from "./uploads";
 import { accounts, sessions, users } from "./users";
@@ -52,7 +52,11 @@ export const productVariationsRelations = relations(productVariations, ({ one })
   set: one(variationSets, { fields: [productVariations.setId], references: [variationSets.id] }),
 }));
 
-export const readyItemsRelations = relations(readyItems, ({ many }) => ({ sizes: many(readyItemSizes) }));
+export const readyItemsRelations = relations(readyItems, ({ many, one }) => ({
+  sizes: many(readyItemSizes),
+  section: one(readySections, { fields: [readyItems.sectionId], references: [readySections.id] }),
+}));
+export const readySectionsRelations = relations(readySections, ({ many }) => ({ items: many(readyItems) }));
 export const readyItemSizesRelations = relations(readyItemSizes, ({ one }) => ({
   item: one(readyItems, { fields: [readyItemSizes.itemId], references: [readyItems.id] }),
 }));

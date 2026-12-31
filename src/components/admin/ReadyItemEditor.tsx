@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { useCollectionWrites } from "@/hooks/useAdminContent";
 import { usePendingPictures } from "@/hooks/usePendingPictures";
-import { readyItemsCollection } from "@/queries/admin";
+import { readyItemsCollection, readySectionsCollection } from "@/queries/admin";
 import { adminReadyItemsService } from "@/services";
 import type { FormProps, ReadyItemEditorProps } from "@/types/admin";
 import type { ReadyItem } from "@/types/site";
@@ -20,6 +20,8 @@ import { textLink } from "@/utils/ui";
 import { QueryErrorNote } from "./collection/ItemPage";
 import PageHeader from "./PageHeader";
 import { PhotoStrip, SizeList } from "./ReadyItemParts";
+import ReadyColorList from "./ready/ReadyColorList";
+import SectionSelect from "./ready/SectionSelect";
 import SaveBar from "./SaveBar";
 import ItemEditorSkeleton from "@/components/skeleton/admin/ItemEditorSkeleton";
 import ItemNotFound from "@/components/empty-state/admin/ItemNotFound";
@@ -33,7 +35,7 @@ const STOCK_CHOICES = [
   [true, "Sold out", "It stays on the site marked “Sold out”, but customers can't buy it. Choose “In stock” when it is back."],
 ] as const;
 
-function ReadyItemForm({ initial, isNew, all }: FormProps) {
+function ReadyItemForm({ initial, isNew, all, sections }: FormProps) {
   const id = useId();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -56,14 +58,15 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
   /* the page of a product customers can see, in a new tab (the admin stays open) */
   const viewInShop = (x: ReadyItem) => (x.active ? { label: "View in shop", onClick: () => window.open(`/ready-made/${x.slug}`, "_blank", "noopener") } : undefined);
 
-  /* uploads the photos not saved yet, in order; each address is written back straight away
-     so "Try again" after a failure doesn't upload the same photo twice */
+  /* uploads the photos (and colour photos) not saved yet, in order; each address is written back
+     straight away so "Try again" after a failure doesn't upload the same photo twice */
   const uploadPhotos = async (next: ReadyItem) => {
-    const waiting = next.images.filter(isPendingPicture).length;
+    const waiting = next.images.filter(isPendingPicture).length + next.colors.filter((c) => isPendingPicture(c.image)).length;
     if (!waiting) return next;
     notify.loading(waiting > 1 ? `Uploading ${waiting} photos…` : "Uploading photo…", { id: toastId });
     setUploading(true);
     const images = [...next.images];
+    const colors = [...next.colors];
     try {
       for (const [i, src] of images.entries()) {
         if (!isPendingPicture(src)) continue;
@@ -71,10 +74,17 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
         const done = [...images];
         setDraft((x) => ({ ...x, images: done }));
       }
+      for (const [i, c] of colors.entries()) {
+        if (!isPendingPicture(c.image)) continue;
+        const url = await pictures.upload(c.image, `${next.slug || "photo"}-${c.id}`);
+        colors[i] = { ...c, image: url ?? c.image };
+        const done = colors[i];
+        setDraft((x) => ({ ...x, colors: x.colors.map((y) => (y.id === done.id && y.image === c.image ? done : y)) }));
+      }
     } finally {
       setUploading(false);
     }
-    return { ...next, images };
+    return { ...next, images, colors };
   };
 
   const save = async (draft: ReadyItem) => {
@@ -115,12 +125,19 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
     e.preventDefault();
     if (uploading || writes.create.isPending || writes.update.isPending) return;
     /* fill in a missing web address from the name */
-    const next = { ...item, name: item.name.trim(), slug: slugify(item.slug || item.name) };
+    const next = {
+      ...item,
+      name: item.name.trim(),
+      slug: slugify(item.slug || item.name),
+      colors: item.colors.map((c) => ({ ...c, name: c.name.trim() })),
+    };
     const errs: Record<string, string> = {};
     if (!next.name) errs.name = "Enter the product name.";
     if (!(next.price > 0)) errs.price = "Enter a price above zero.";
     else if (next.was !== undefined && next.was <= next.price) errs.was = "The earlier price should be higher than the price.";
     if (next.slug && all.some((y) => y.id !== next.id && y.slug === next.slug)) errs.slug = "Another product already uses this web address.";
+    if (next.colors.some((c) => !c.name)) errs.colors = "Give every colour a name, or remove it.";
+    else if (new Set(next.colors.map((c) => c.name.toLowerCase())).size !== next.colors.length) errs.colors = "Each colour can only be listed once.";
     setErrors(errs);
     setDraft(next);
     if (Object.keys(errs).length) {
@@ -191,22 +208,22 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
                 />
               </div>
               <div>
-                <label htmlFor={`${id}-tag`} className={adminLabel}>
-                  Type <span className="font-normal text-graphite">(for the filter)</span>
-                </label>
-                <input
-                  id={`${id}-tag`}
-                  value={item.tag ?? ""}
-                  onChange={(e) => set({ tag: e.target.value || undefined })}
-                  placeholder="T-shirts"
-                  list={`${id}-tags`}
-                  className={adminInput}
+                <SectionSelect
+                  id={`${id}-sectionId`}
+                  value={item.sectionId}
+                  sections={sections}
+                  onChange={(sectionId) => set({ sectionId })}
+                  error={errors.sectionId}
                 />
-                <datalist id={`${id}-tags`}>
-                  {[...new Set(all.map((x) => x.tag).filter(Boolean))].map((t) => (
-                    <option key={t} value={t} />
-                  ))}
-                </datalist>
+                {item.tag && (
+                  /* the free-text type from before Shop sections; kept until it is removed */
+                  <p className="mt-2 text-[14px] text-graphite">
+                    Old type: <span className="font-semibold text-ink">{item.tag}</span>{" "}
+                    <button type="button" onClick={() => set({ tag: undefined })} className={`${textLink} text-[14px]`}>
+                      Remove
+                    </button>
+                  </p>
+                )}
               </div>
               <div>
                 <label htmlFor={`${id}-slug`} className={adminLabel}>
@@ -232,6 +249,10 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
 
           <section aria-label="Sizes" className={`${adminPanel} p-5`}>
             <SizeList item={item} onChange={(sizes) => set({ sizes })} />
+          </section>
+
+          <section id={`${id}-colors`} tabIndex={-1} aria-label="Colours" className={`${adminPanel} p-5 outline-none`}>
+            <ReadyColorList colors={item.colors} onChange={(colors) => set({ colors })} error={errors.colors} />
           </section>
         </div>
 
@@ -359,14 +380,17 @@ function ReadyItemForm({ initial, isNew, all }: FormProps) {
 /* The admin page of one product for sale; leave out itemId to add a new one */
 export default function ReadyItemEditor({ itemId, added }: ReadyItemEditorProps) {
   const queryClient = useQueryClient();
-  /* every product, so web addresses stay unique and the type list can be offered */
+  /* every product, so web addresses stay unique; the sections for the Shop section menu */
   const list = useQuery(readyItemsCollection.list());
+  const sectionList = useQuery(readySectionsCollection.list());
+  /* the menu still works (only "None") if the sections can't be loaded */
+  const sections = sectionList.data ?? [];
   const detail = useQuery({ ...readyItemsCollection.detail(itemId ?? "", queryClient), enabled: !!itemId });
   const all = list.data;
 
   if (list.error && !all) return <QueryErrorNote error={list.error} />;
-  if (!all) return <ItemEditorSkeleton label="Loading product" side="fields" mainPanels={3} sidePanels={2} />;
-  if (!itemId) return <ReadyItemForm initial={blankItem()} isNew all={all} />;
+  if (!all || sectionList.isPending) return <ItemEditorSkeleton label="Loading product" side="fields" mainPanels={3} sidePanels={2} />;
+  if (!itemId) return <ReadyItemForm initial={blankItem()} isNew all={all} sections={sections} />;
 
   const item = detail.data;
   if (!item && detail.error && !isNotFound(detail.error)) return <QueryErrorNote error={detail.error} />;
@@ -375,7 +399,7 @@ export default function ReadyItemEditor({ itemId, added }: ReadyItemEditorProps)
   return (
     <>
       {added && <p className="mb-4 rounded-md bg-cyan/10 px-4 py-3 text-[16px] font-semibold text-cyan-ink">Product added.</p>}
-      <ReadyItemForm key={item.id} initial={item} isNew={false} all={all} />
+      <ReadyItemForm key={item.id} initial={item} isNew={false} all={all} sections={sections} />
     </>
   );
 }

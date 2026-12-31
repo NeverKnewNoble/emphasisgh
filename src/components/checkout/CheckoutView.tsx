@@ -10,6 +10,7 @@ import PaymentIcons from "@/components/ui/PaymentIcons";
 import CheckoutSkeleton from "@/components/skeleton/account/CheckoutSkeleton";
 import ProductArt from "@/components/products/ProductArt";
 import { useBuyNow } from "@/hooks/useBuyNow";
+import { buyNowLines } from "@/utils/buyNow";
 import { useCart, useQuotedLines, useSavedPromo } from "@/hooks/useCart";
 import { goToPayment, useOrderStatus, usePayOrder, usePlaceOrder } from "@/hooks/useCheckout";
 import { useSession } from "@/hooks/useSession";
@@ -299,7 +300,7 @@ function CheckoutForm({ delivery, rush, buyMode }: CheckoutViewProps & { buyMode
   const { user, isPending: sessionPending } = useSession();
   const { contact: studio } = useSiteContent();
   const { whatsapp } = studio;
-  const quotedBuyNow = useQuotedLines(buyNow?.line ? [buyNow.line] : buyNow ? [] : null, buyMode);
+  const quotedBuyNow = useQuotedLines(buyNowLines(buyNow), buyMode);
   const promo = useSavedPromo();
   const place = usePlaceOrder();
 
@@ -570,7 +571,11 @@ function CheckoutForm({ delivery, rush, buyMode }: CheckoutViewProps & { buyMode
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-semibold">{l.name}</span>
-                  <span className="block text-[14px] text-graphite">{pluralise(l.quantity, l.unitLabel)}</span>
+                  <span className="block text-[14px] text-graphite">
+                    {pluralise(l.quantity, l.unitLabel)}
+                    {/* Shop products: "Royal blue · M" */}
+                    {l.href.startsWith("/ready-made/") && l.options.length > 0 && ` · ${l.options.map((o) => o.value).join(" · ")}`}
+                  </span>
                   {l.files && l.files.length > 0 && (
                     <span className="block text-[14px] text-cyan-ink">{pluralise(l.files.length, "design file")}</span>
                   )}

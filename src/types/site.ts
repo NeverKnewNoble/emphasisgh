@@ -75,6 +75,37 @@ export interface ReadySize {
   soldOut?: boolean;
 }
 
+/* A tile on the Shop page (e.g. "T-shirts"), listed under its group heading (e.g. "Clothing").
+   Managed in the admin; /ready-made/c/{slug} lists its products. */
+export interface ReadySection {
+  id: string;
+  slug: string;
+  name: string;
+  /* heading the tile sits under on the Shop page and in its side menu, e.g. "Clothing" */
+  group: string;
+  /* uploaded tile picture; the products' drawing is shown when there is none */
+  picture?: string;
+  position: number;
+  visible: boolean;
+}
+
+/* A colour a Shop product comes in; picking it shows its own photo when it has one */
+export interface ReadyColor {
+  id: string;
+  /* e.g. "Royal blue" */
+  name: string;
+  /* the swatch, "#rrggbb" */
+  hex: string;
+  image?: string;
+}
+
+/* The Shop page banner (site setting "shop_page"); empty image = the stock photo */
+export interface ShopPage {
+  image?: string;
+  title: string;
+  intro: string;
+}
+
 /* A finished product the studio has made and sells as it is, on /ready-made */
 export interface ReadyItem {
   id: string;
@@ -91,8 +122,12 @@ export interface ReadyItem {
   color?: string;
   /* empty when the item comes in one size */
   sizes: ReadySize[];
-  /* group for the filter chips, e.g. "T-shirts" */
+  /* group for the filter chips, e.g. "T-shirts" (replaced by sectionId; kept for old items) */
   tag?: string;
+  /* the Shop page tile it is listed under (ReadySection id) */
+  sectionId?: string;
+  /* colours it comes in; empty = one colour, nothing to pick */
+  colors: ReadyColor[];
   /* short note under the price, e.g. "Only 4 left" */
   stockNote?: string;
   /* sold out in every size */
@@ -157,6 +192,8 @@ export interface FitOptions {
 
 export interface ReadyItemDetailsProps {
   item: ReadyItem;
+  /* the Shop section it is listed under, for the breadcrumb */
+  section?: ReadySection;
 }
 
 export type ReadyItemPageParams = PageProps<"/ready-made/[slug]">["params"];
@@ -167,4 +204,58 @@ export interface ReadyItemContentProps {
 
 export interface DealCardProps {
   deal: PromoDeal;
+}
+
+/* ---------- Shop page (/ready-made) storefront ---------- */
+
+/* A group heading on the Shop page with its sections, e.g. Clothing → T-shirts, Polo shirts */
+export interface ShopGroup {
+  name: string;
+  slug: string;
+  sections: ReadySection[];
+}
+
+export interface ShopMenuProps {
+  /* the section (or group) slug being shown */
+  current?: string;
+}
+
+export interface ShopFrameProps {
+  /* the section (or group) slug being shown, marked in the menu */
+  current?: string;
+  children: import("react").ReactNode;
+}
+
+export interface ShopSectionRowProps {
+  group: ShopGroup;
+  items: ReadyItem[];
+}
+
+export interface ShopSectionTileProps {
+  section: ReadySection;
+  items: ReadyItem[];
+}
+
+export interface ReadySectionViewProps {
+  slug: string;
+}
+
+export type ReadySectionPageParams = PageProps<"/ready-made/c/[section]">["params"];
+
+export interface ReadySectionContentProps {
+  params: ReadySectionPageParams;
+}
+
+export interface ColorDotsProps {
+  colors: ReadyColor[];
+  /* how many swatches before "+n" */
+  max?: number;
+}
+
+export interface ColorSwatchesProps {
+  id: string;
+  colors: ReadyColor[];
+  value: string;
+  onChange: (colorId: string) => void;
+  error?: string;
 }

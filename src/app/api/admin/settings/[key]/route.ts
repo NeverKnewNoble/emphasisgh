@@ -25,8 +25,9 @@ async function save<K extends SettingKey>(key: K, value: SiteSettings[SettingKey
   return value;
 }
 
-/* promo_page holds the /sale banner picture: the saved one, so a change can free the old picture */
-const pictureOf = async (key: SettingKey) => (key === "promo_page" ? (await getSetting("promo_page"))?.image : undefined);
+/* promo_page holds the /sale banner picture and shop_page the Shop page one: the saved one, so a change can free the old picture */
+const pictureOf = async (key: SettingKey) =>
+  key === "promo_page" ? (await getSetting("promo_page"))?.image : key === "shop_page" ? (await getSetting("shop_page"))?.image : undefined;
 
 /* The value for that key, checked with its own schema; returns what was saved */
 export const PUT = handle<Ctx, "staff">("staff", async (req, ctx, viewer) => {
@@ -34,7 +35,8 @@ export const PUT = handle<Ctx, "staff">("staff", async (req, ctx, viewer) => {
   const before = await pictureOf(key);
   const value = await save(key, await body(req, settingSchemas[key] as ZodType<SiteSettings[SettingKey]>), viewer.id);
   invalidateFor(key);
-  if (key === "promo_page") await releasePictures(droppedPictures([before], [(value as SiteSettings["promo_page"]).image]));
+  if (key === "promo_page" || key === "shop_page")
+    await releasePictures(droppedPictures([before], [(value as SiteSettings["promo_page"] | SiteSettings["shop_page"]).image]));
   return value;
 });
 

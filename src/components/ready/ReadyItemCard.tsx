@@ -3,26 +3,28 @@ import ProductArt from "@/components/products/ProductArt";
 import type { ReadyItemCardProps } from "@/types/site";
 import { formatCedi } from "@/utils/format";
 import { hasSizePrices, isSoldOut } from "@/utils/readyItems";
+import ColorDots from "./ColorDots";
 
-/* A ready-made product tile: main photo, name and price */
+/* A ready-made product tile: main photo, name, the colours it comes in and price */
 export default function ReadyItemCard({ item }: ReadyItemCardProps) {
   const soldOut = isSoldOut(item);
+  const photo = item.images[0] ?? item.colors.find((c) => c.image)?.image;
   return (
     <Link
       href={`/ready-made/${item.slug}`}
       className="group block rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
     >
       <div className="relative aspect-square overflow-hidden rounded-md bg-paper">
-        {item.images[0] ? (
+        {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- photo uploaded by the admin
           <img
-            src={item.images[0]}
+            src={photo}
             alt=""
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
           />
         ) : (
           <div className="h-full w-full p-[10%] transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-            <ProductArt kind={item.art} color={item.color} />
+            <ProductArt kind={item.art} color={item.color ?? item.colors[0]?.hex} />
           </div>
         )}
         {soldOut ? (
@@ -38,6 +40,7 @@ export default function ReadyItemCard({ item }: ReadyItemCardProps) {
       </div>
       {item.tag && <p className="mt-4 text-[13px] font-semibold text-cyan-ink">{item.tag}</p>}
       <h3 className={`${item.tag ? "mt-1" : "mt-4"} text-[17px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4`}>{item.name}</h3>
+      <ColorDots colors={item.colors} />
       <p className="mt-1.5 text-[16px]">
         {item.was !== undefined && item.was > item.price && (
           <>

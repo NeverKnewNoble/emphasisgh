@@ -13,6 +13,7 @@ import {
   basePrice, customSizeProblem, isCustomValue, isMixValue, lineKey, lineOptions, missingOptions, mixGroupOf, parseCustomSize, parseSizeMix,
   selectedColour, sizeKey, sizeMixTotal, tierFor,
 } from "@/utils/pricing";
+import { READY_COLOR_KEY, readyLineId } from "@/utils/readyItems";
 import { unprocessable } from "./errors";
 
 /*
@@ -181,9 +182,21 @@ async function priceReadyLine(input: Extract<LineInput, { kind: "ready" }>, tx: 
     if (size.soldOut) return problem(`${item.name} in ${size.label} is sold out.`, { name: item.name });
   }
 
+  /* items that come in several colours need one of them; the id is checked against the item's own list */
+  const colors = item.colors ?? [];
+  let colour: (typeof colors)[number] | undefined;
+  if (colors.length) {
+    colour = input.colorId ? colors.find((c) => c.id === input.colorId) : undefined;
+    if (!colour) return problem(`Choose the colour again for ${item.name}.`, { name: item.name });
+  }
+
   const unit = round2(item.price + (size?.priceDelta ?? 0));
-  const image = item.images[0] ?? null;
-  const key = [item.id, size?.id ?? "one-size"].join(":");
+  const image = colour?.image ?? item.images[0] ?? null;
+  const key = readyLineId(item.id, size?.id, colour?.id);
+  const options = [
+    ...(colour ? [{ label: "Colour", value: colour.name }] : []),
+    ...(size ? [{ label: "Size", value: size.label }] : []),
+  ];
 
   return {
     ok: true,
@@ -192,7 +205,8 @@ async function priceReadyLine(input: Extract<LineInput, { kind: "ready" }>, tx: 
     productId: null,
     readyItemId: item.id,
     readySizeId: size?.id ?? null,
-    selection: {},
+    /* cart_items and order_items keep the colour id here; the order also keeps its name in options */
+    selection: colour ? { [READY_COLOR_KEY]: colour.id } : {},
     fileIds: [],
     line: {
       id: key,
@@ -200,9 +214,12 @@ async function priceReadyLine(input: Extract<LineInput, { kind: "ready" }>, tx: 
       href: `/ready-made/${item.slug}`,
       name: item.name,
       art: item.art,
-      color: item.color ?? undefined,
+      color: colour?.hex ?? item.color ?? undefined,
       ...(image ? { image } : {}),
-      options: size ? [{ label: "Size", value: size.label }] : [],
+      options,
+      kind: "ready",
+      ...(size ? { sizeId: size.id } : {}),
+      ...(colour ? { colorId: colour.id } : {}),
       quantity: input.quantity,
       basePrice: unit,
       tiers: [{ qty: 1, discount: 0 }],

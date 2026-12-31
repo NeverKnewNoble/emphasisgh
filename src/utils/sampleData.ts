@@ -7,7 +7,7 @@ import type { AdminNavLink, AdminOrder } from "@/types/admin";
 import type { Category } from "@/types/catalog";
 import type { Bestseller, CategoryTile, Finish, HeroSlide, Promo, Proof, SocialLink } from "@/types/home";
 import type { CategoryPicture, NavLink } from "@/types/navigation";
-import type { BandPhoto, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, TrainingSession } from "@/types/site";
+import type { BandPhoto, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, ShopPage, TrainingSession } from "@/types/site";
 import type { CustomSize, DeliveryOption, OptionGroup, ProductOverride, ProductTemplate } from "@/types/product";
 import { sizeLabel } from "./pricing";
 
@@ -153,6 +153,12 @@ export const CATEGORY_PHOTOS: Record<string, CategoryPicture> = {
   stickers: { src: "/images/categories/stickers.jpg" },
 };
 
+/* Shop page (/ready-made) banner until the admin sets one (site setting "shop_page"); no image = READY_MADE_PHOTO */
+export const SHOP_PAGE: ShopPage = {
+  title: "Shop",
+  intro: "T-shirts, caps, mugs and more, designed and made in our studio. Already printed and ready to buy.",
+};
+
 export const PROMO_PAGE: PromoPage = {
   title: "Promotions",
   intro: "Our best prices of the year on cards, flyers, banners, mugs and stickers. Order before the sale ends; printing can follow later.",
@@ -172,6 +178,7 @@ export const READY_ITEMS: ReadyItem[] = [
     price: 120,
     images: [],
     art: "tee",
+    colors: [],
     color: "#111111",
     sizes: CLOTHING_SIZES.map((s) => (s.id === "xxl" ? { ...s, soldOut: true } : s)),
     tag: "T-shirts",
@@ -187,6 +194,7 @@ export const READY_ITEMS: ReadyItem[] = [
     was: 110,
     images: [],
     art: "cap",
+    colors: [],
     color: "#07aaf7",
     sizes: [],
     tag: "Caps",
@@ -202,6 +210,7 @@ export const READY_ITEMS: ReadyItem[] = [
     price: 65,
     images: [],
     art: "mug",
+    colors: [],
     sizes: [],
     tag: "Mugs",
     active: true,
@@ -215,6 +224,7 @@ export const READY_ITEMS: ReadyItem[] = [
     price: 150,
     images: [],
     art: "frame",
+    colors: [],
     /* measured sizes, kept in inches and shown in cm and inches like the banner sizes */
     sizes: [
       { w: 8, h: 10 },
@@ -233,6 +243,7 @@ export const READY_ITEMS: ReadyItem[] = [
     price: 70,
     images: [],
     art: "tote",
+    colors: [],
     sizes: [],
     tag: "Bags",
     active: true,

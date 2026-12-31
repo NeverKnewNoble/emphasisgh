@@ -157,7 +157,7 @@ function SettingsForm({ initial }: EditorProps<Draft>) {
                 Check this place on Google Maps
               </a>
             </div>
-            <ContactMap query={mapPreview} label={c.location || "the studio"} className="aspect-[16/10]" />
+            <ContactMap query={mapPreview} label={c.location || "the studio"} className="aspect-16/10" />
           </div>
         </section>
 

@@ -16,6 +16,7 @@ import {
   PROMO_PAGE,
   RUSH_ORDER,
   SEARCH_SYNONYMS,
+  SHOP_PAGE,
   SOCIAL_LINKS,
 } from "@/utils/sampleData";
 import { SITE_DEFAULTS } from "@/utils/siteContent";
@@ -30,6 +31,7 @@ export const SETTING_DEFAULTS: SiteSettings = {
   contact: SITE_DEFAULTS.contact,
   socials: SOCIAL_LINKS,
   promo_page: PROMO_PAGE,
+  shop_page: SHOP_PAGE,
   photo_defaults: PHOTO_DEFAULTS,
   rush_order: RUSH_ORDER,
 };
@@ -163,6 +165,8 @@ export const toReadyItem = (row: ReadyItemRow & { sizes: ReadyItemSizeRow[] }): 
       soldOut: s.soldOut || undefined,
     })),
     tag: opt(row.tag),
+    sectionId: opt(row.sectionId),
+    colors: row.colors ?? [],
     stockNote: opt(row.stockNote),
     soldOut: row.soldOut || undefined,
     active: row.active,

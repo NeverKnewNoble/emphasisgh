@@ -16,6 +16,14 @@ import PromoCode from "./PromoCode";
 
 const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
 
+/* the product page opened with this line's choices, so the size boxes come back filled in */
+const changeSizesHref = (line: CartLineProps["line"]) => {
+  const params = new URLSearchParams(Object.entries(line.selection ?? {}).filter(([, v]) => v));
+  /* the product page swaps this line for the new one when it is added */
+  params.set("replace", line.id);
+  return `${line.href}?${params}`;
+};
+
 function CartLineRow({ line, onQuantity, onRemove }: CartLineProps) {
   const step = line.minQuantity > 1 ? line.minQuantity : 1;
   const each = lineUnitPrice(line);
@@ -65,7 +73,7 @@ function CartLineRow({ line, onQuantity, onRemove }: CartLineProps) {
             <>
               <p className="text-[15px] font-semibold">{pluralise(line.quantity, line.unitLabel)}</p>
               <Link
-                href={line.href}
+                href={changeSizesHref(line)}
                 aria-label={`Change sizes of ${line.name}`}
                 className={`rounded-sm text-[14px] font-semibold text-cyan-ink underline underline-offset-4 hover:text-ink ${focus}`}
               >

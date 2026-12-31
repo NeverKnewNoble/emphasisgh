@@ -96,6 +96,18 @@ const readySizeInput = z.object({
   soldOut: z.boolean().nullish().transform((b) => !!b),
 });
 
+/* a colour a product comes in (types/site.ts ReadyColor); id is made in the browser */
+const readyColorInput = z.object({
+  id: z.string().trim().min(1).max(60),
+  name: required(40, "Name the colour"),
+  hex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-f]{6}$/i, "Use a colour such as #1d4ed8")
+    .transform((s) => s.toLowerCase()),
+  image: optionalPicture.transform((s) => s ?? undefined),
+});
+
 export const readyItemInput = z
   .object({
     slug: z
@@ -113,6 +125,9 @@ export const readyItemInput = z
     color,
     sizes: z.array(readySizeInput).max(100).default([]),
     tag: optionalText(40),
+    /* the Shop page tile it is listed under; null = none */
+    sectionId: z.uuid("Choose a section").nullish().or(z.literal("")).transform((s) => s || null),
+    colors: z.array(readyColorInput).max(30, "Keep it to 30 colours.").default([]),
     stockNote: optionalText(80),
     soldOut: z.boolean().nullish().transform((b) => !!b),
     active: z.boolean().default(true),
@@ -124,7 +139,29 @@ export const readyItemInput = z
   .refine((v) => new Set(v.sizes.map((s) => s.label.toLowerCase())).size === v.sizes.length, {
     path: ["sizes"],
     message: "Each size can only be listed once.",
-  });
+  })
+  .refine((v) => new Set(v.colors.map((c) => c.name.toLowerCase())).size === v.colors.length, {
+    path: ["colors"],
+    message: "Each colour can only be listed once.",
+  })
+  .refine((v) => new Set(v.colors.map((c) => c.id)).size === v.colors.length, { path: ["colors"], message: "Each colour can only be listed once." });
+
+/* a Shop page tile (ready_sections); the web address comes from the name when left empty */
+export const readySectionInput = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .max(100)
+      .nullish()
+      .transform((s) => (s ? slugify(s) : "")),
+    name: required(80, "Enter the section name"),
+    group: required(60, "Enter the group heading, such as Clothing"),
+    picture: optionalPicture,
+    visible: z.boolean().default(true),
+  })
+  .transform((v) => ({ ...v, slug: v.slug || slugify(v.name) }))
+  .refine((v) => v.slug.length > 0, { path: ["slug"], message: "Enter a web address" });
 
 /* ---------- hero slides ---------- */
 
@@ -149,6 +186,9 @@ const slideColor = z
   .or(z.literal(""))
   .transform((s) => s || undefined);
 
+/* how one part of the text card lines up */
+const slideAlign = z.enum(["left", "center", "right", "justify"], { error: "Choose how the text lines up" }).nullish().transform((a) => a ?? undefined);
+
 /* the text card's colours and alignment; only the values set are kept, nothing set saves as null */
 const slideStyle = z
   .object({
@@ -158,7 +198,11 @@ const slideStyle = z
     bodyColor: slideColor,
     buttonColor: slideColor,
     buttonTextColor: slideColor,
-    align: z.enum(["left", "center", "right", "justify"], { error: "Choose how the text lines up" }).nullish().transform((a) => a ?? undefined),
+    kickerAlign: slideAlign,
+    titleAlign: slideAlign,
+    bodyAlign: slideAlign,
+    /* older banners: one alignment for the whole card */
+    align: slideAlign,
   })
   .nullish()
   .transform((v) => {
@@ -304,6 +348,13 @@ export const promoPageInput = z.object({
   image: pictureUrl.or(z.literal("")).default(""),
 });
 
+/* the Shop page (/ready-made) banner; an empty image means the stock photo */
+export const shopPageInput = z.object({
+  image: optionalPicture.transform((s) => s ?? undefined),
+  title: required(80, "Give the Shop page a heading"),
+  intro: text(300),
+});
+
 export const settingSchemas: { [K in SettingKey]: ZodType<SiteSettings[K]> } = {
   contact: z.object({
     phone: required(30, "Enter the main phone number."),
@@ -331,6 +382,7 @@ export const settingSchemas: { [K in SettingKey]: ZodType<SiteSettings[K]> } = {
     .refine((list) => new Set(list.map((s) => s.network)).size === list.length, "Each network can only be listed once.")
     .transform((list) => list.filter((s) => s.url)),
   promo_page: promoPageInput,
+  shop_page: shopPageInput,
   photo_defaults: z.object({
     shape: z.enum(["square", "portrait", "landscape"]),
     fit: z.enum(["contain", "cover"]),

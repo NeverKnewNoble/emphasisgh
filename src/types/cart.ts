@@ -33,6 +33,8 @@ export interface CartLine {
   selection?: Record<string, string>;
   /* ready-made size id */
   sizeId?: string;
+  /* ready-made colour id (ReadyColor); the colour name is in options as "Colour" */
+  colorId?: string;
   /* uploads ids of the design files */
   fileIds?: string[];
   /* ordered in several sizes (e.g. S × 2, L × 5): the quantity is their total and is changed on the product page */

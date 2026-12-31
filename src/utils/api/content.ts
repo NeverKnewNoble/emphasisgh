@@ -9,10 +9,12 @@ import type {
   PromoCodeRow,
   ReadyItemInput,
   ReadyRow,
+  ReadySectionInput,
+  ReadySectionRow,
   TrainingApplication,
 } from "@/types/api/content";
 import type { DeliveryOption } from "@/types/product";
-import type { ReadyItem, ReadySize } from "@/types/site";
+import type { ReadyItem, ReadySection, ReadySize } from "@/types/site";
 import { formatCedi } from "@/utils/format";
 
 /*
@@ -34,6 +36,8 @@ export const readyItemRow = (v: ReadyItemInput) => ({
   art: v.art,
   color: v.color,
   tag: v.tag,
+  sectionId: v.sectionId,
+  colors: v.colors,
   stockNote: v.stockNote,
   soldOut: v.soldOut,
   active: v.active,
@@ -72,12 +76,37 @@ export function toReadyItem(r: ReadyRow): ReadyItem {
       }),
     ),
     ...(r.tag && { tag: r.tag }),
+    ...(r.sectionId && { sectionId: r.sectionId }),
+    colors: r.colors ?? [],
     ...(r.stockNote && { stockNote: r.stockNote }),
     ...(r.soldOut && { soldOut: true }),
     active: r.active,
     featured: r.featured,
   };
 }
+
+/* every picture a product shows: its photos and its colours' photos (for releasePictures) */
+export const readyItemPictures = (r: Pick<ReadyRow, "images" | "colors">) => [...r.images, ...(r.colors ?? []).map((c) => c.image)];
+
+/* ---------- Shop page sections ---------- */
+
+export const readySectionRow = (v: ReadySectionInput) => ({
+  slug: v.slug,
+  name: v.name,
+  group: v.group,
+  picture: v.picture,
+  visible: v.visible,
+});
+
+export const toReadySection = (r: ReadySectionRow): ReadySection => ({
+  id: r.id,
+  slug: r.slug,
+  name: r.name,
+  group: r.group,
+  ...(r.picture && { picture: r.picture }),
+  position: r.position,
+  visible: r.visible,
+});
 
 /* ---------- hero slides ---------- */
 
