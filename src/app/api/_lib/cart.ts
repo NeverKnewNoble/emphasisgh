@@ -31,6 +31,8 @@ export const cartLineInput = z.discriminatedUnion("kind", [
     kind: z.literal("ready"),
     readyItemId: id,
     sizeId: id.optional(),
+    /* ReadyColor id, for items that come in several colours */
+    colorId: id.optional(),
     quantity,
   }),
 ]);

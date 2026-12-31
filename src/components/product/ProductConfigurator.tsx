@@ -8,7 +8,7 @@ import ProductArt from "@/components/products/ProductArt";
 import DesignUpload from "./DesignUpload";
 import OptionField from "./OptionField";
 import SizeField from "./SizeField";
-import SizeMixField from "./SizeMixField";
+import SizeQuantityGrid, { sizeQuantityTotal } from "./SizeQuantityGrid";
 import { StickerPreview } from "./StickerVisuals";
 import type { CartLine } from "@/types/cart";
 import type { PickedFile, PresetFromUrlProps, ProductConfiguratorProps, Selection } from "@/types/product";
@@ -19,11 +19,13 @@ import {
   basePrice,
   customSizeOf,
   defaultSelection,
+  extraText,
   isCustomValue,
   lineKey,
   lineOptions,
   missingOptions,
   mixGroupOf,
+  parseSizeMix,
   parseCustomSize,
   priceEach,
   selectedColour,
@@ -54,11 +56,15 @@ function PresetFromUrl({ product, onPreset }: PresetFromUrlProps) {
   const params = useSearchParams();
   useEffect(() => {
     const preset: Selection = {};
+    /* clothing sizes may also come as a split, e.g. ?size=mix:s=3,m=56 from the cart's "Change sizes" */
+    const mixGroup = mixGroupOf(product);
     for (const g of product.options) {
       const wanted = params.get(g.id);
-      if (wanted && g.choices.some((c) => c.id === wanted)) preset[g.id] = wanted;
+      if (!wanted) continue;
+      if (g.choices.some((c) => c.id === wanted) || (g.id === mixGroup?.id && parseSizeMix(wanted, g))) preset[g.id] = wanted;
     }
-    if (Object.keys(preset).length > 0) onPreset(preset);
+    const qty = Number(params.get("qty"));
+    if (Object.keys(preset).length > 0) onPreset(preset, Number.isInteger(qty) && qty > 0 ? qty : undefined, params.get("replace") ?? undefined);
     // only on arrival: later changes are the shopper's own choices
   }, [params]);
   return null;
@@ -68,18 +74,24 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const id = useId();
   const minQty = product.tiers[0].qty;
   const [view, setView] = useState(0);
-  const [selection, setSelection] = useState<Selection>(() => defaultSelection(product));
+  /* clothing sizes are typed as counts ("Size and quantity"), so no size starts chosen */
+  const mixGroup = mixGroupOf(product);
+  const [selection, setSelection] = useState<Selection>(() => ({
+    ...defaultSelection(product),
+    ...(mixGroup ? { [mixGroup.id]: "" } : {}),
+  }));
   const [quantity, setQuantity] = useState(minQty);
   const [customQty, setCustomQty] = useState(false);
   const [guide, setGuide] = useState(false);
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  /* the cart line being changed, when the shopper came from the cart's "Change sizes" */
+  const [replaceId, setReplaceId] = useState<string | null>(null);
   /* set when the shopper tried to buy with an unfinished custom size */
   const [sizeChecked, setSizeChecked] = useState(false);
-  /* "Order several sizes" (clothing): how many of each size, and the single size to go back to */
-  const [mixOn, setMixOn] = useState(false);
-  const [mixCounts, setMixCounts] = useState<Record<string, number>>({});
-  const [singleSize, setSingleSize] = useState("");
+  /* "Size and quantity" (clothing): how many of each size, and why it can't be ordered yet */
+  const [sizeCounts, setSizeCounts] = useState<Record<string, number>>({});
+  const [countsProblem, setCountsProblem] = useState<string | null>(null);
   const router = useRouter();
   const cart = useAddToCart();
   const isSticker = product.categorySlug === "stickers";
@@ -89,20 +101,21 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const sizeId = sizeKey(product);
 
   const typedQty = Math.max(minQty, Number.isFinite(quantity) ? Math.floor(quantity) : minQty);
-  /* sizes that can be split, e.g. S × 2, M × 20, L × 5; the line's quantity is then their total */
-  const mixGroup = mixGroupOf(product);
-  const mixTotal = Object.values(mixCounts).reduce((n, c) => n + c, 0);
-  const mixing = mixOn && !!mixGroup;
-  const qty = mixing ? mixTotal : typedQty;
+  /* clothing: the quantity is the total of the size boxes, e.g. S 3 + M 56 + L 4 = 63 */
+  const qty = mixGroup ? sizeQuantityTotal(sizeCounts) : typedQty;
+  /* two or more sizes filled: the line is a split of sizes */
+  const mixing = !!mixGroup && Object.values(sizeCounts).filter((n) => n > 0).length > 1;
   const each = priceEach(product, selection, qty);
   const total = Math.round(each * qty * 100) / 100;
   const tier = tierFor(product.tiers, qty);
   const nextTier = product.tiers.find((t) => t.qty > qty);
-  const mixShort = mixing && qty < minQty;
+  /* clothing with nothing typed yet: prices show as "from" and the total waits */
+  const noCounts = !!mixGroup && qty === 0;
   const colour = selectedColour(product, selection);
   const lowest = priceEach(product, selection, product.tiers[product.tiers.length - 1].qty);
   /* required choices still empty: prices shown are "from" the cheapest */
-  const unchosen = missingOptions(product, selection);
+  const unchosen = missingOptions(product, selection).filter((g) => g.id !== mixGroup?.id);
+  const fromPrice = unchosen.length > 0 || noCounts;
 
   /* Stickers show a picture of the sticker itself, in the chosen shape, size and material */
   const labelOf = (groupId: string) => product.options.find((g) => g.id === groupId)?.choices.find((c) => c.id === selection[groupId])?.label;
@@ -123,27 +136,36 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
     if (preview && ["shape", "size", "material"].includes(groupId)) setView(0);
   };
 
-  const setMix = (counts: Record<string, number>) => {
+  /* The size boxes decide the size choice: none filled = no size, one = that size, two or more = a split */
+  const setCounts = (counts: Record<string, number>) => {
     if (!mixGroup) return;
-    setMixCounts(counts);
+    setSizeCounts(counts);
+    setCountsProblem(null);
     setProblem(null);
-    setSelection((s) => ({ ...s, [mixGroup.id]: sizeMixValue(mixGroup, counts) }));
+    const filled = mixGroup.choices.filter((c) => counts[c.id] > 0);
+    const value = filled.length === 0 ? "" : filled.length === 1 ? filled[0].id : sizeMixValue(mixGroup, counts);
+    setSelection((s) => ({ ...s, [mixGroup.id]: value }));
   };
 
-  /* on: the chosen size starts with the current quantity; off: that size comes back */
-  const toggleMix = () => {
-    if (!mixGroup) return;
-    setProblem(null);
-    if (mixOn) {
-      setMixOn(false);
-      setSelection((s) => ({ ...s, [mixGroup.id]: singleSize }));
-      return;
+  /* choices from the URL; a clothing size fills its box (with ?qty= or the smallest order) */
+  const applyPreset = (preset: Selection, presetQty?: number, replace?: string) => {
+    if (replace) setReplaceId(replace);
+    const rest = { ...preset };
+    if (mixGroup && preset[mixGroup.id]) {
+      const wanted = preset[mixGroup.id];
+      delete rest[mixGroup.id];
+      const mix = parseSizeMix(wanted, mixGroup);
+      setCounts(mix ? Object.fromEntries(mix.map((e) => [e.id, e.count])) : { [wanted]: presetQty ?? minQty });
+    } else if (presetQty) {
+      setQuantity(presetQty);
     }
-    const current = selection[mixGroup.id] ?? "";
-    setSingleSize(current);
-    setMixOn(true);
-    setMix(mixGroup.choices.some((c) => c.id === current) ? { [current]: typedQty } : {});
+    setSelection((s) => ({ ...s, ...rest }));
   };
+
+  const gridId = `${id}-sizes`;
+  /* shown under the size boxes: the last failed check, or how far below the smallest order */
+  const countsError =
+    countsProblem ?? (mixGroup && qty > 0 && qty < minQty ? `Add ${pluralise(minQty - qty, product.unitLabel)} more to reach the minimum.` : undefined);
 
   /* both buttons submit the form: "Order now" goes straight to checkout with this item alone,
      "Add to cart" keeps the shopper on the page to add more */
@@ -151,14 +173,14 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
     e.preventDefault();
     const buyNow = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "buy";
     setProblem(null);
-    /* several sizes: they must add up to at least the smallest order */
-    if (mixing && mixShort) {
-      setProblem(
+    /* clothing: the size boxes must add up to at least the smallest order */
+    if (mixGroup && qty < minQty) {
+      setCountsProblem(
         qty === 0
-          ? `Enter how many of each ${mixGroup!.label.toLowerCase()} you want.`
+          ? "Enter how many you want in at least one size."
           : `The smallest order is ${pluralise(minQty, product.unitLabel)}. Your sizes add up to ${qty.toLocaleString("en-GH")}.`,
       );
-      document.querySelector<HTMLInputElement>('input[name="size-mix-first"]')?.focus();
+      document.getElementById(`${gridId}-first`)?.focus();
       return;
     }
     /* a custom size must be in range before anything else */
@@ -207,8 +229,42 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
       return;
     }
     /* the toast says "Added to cart" (with "View cart") or why it couldn't be added */
-    await cart.add(line);
+    if (await cart.add(line, replaceId ?? undefined)) setReplaceId(null);
   };
+
+  /* "Show pricing guide" and its table: under the quantity, or under the size boxes for clothing */
+  const guideButton = product.tiers.length > 1 && (
+    <button
+      type="button"
+      aria-expanded={guide}
+      aria-controls={`${id}-guide`}
+      onClick={() => setGuide((g) => !g)}
+      className="rounded-sm text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+    >
+      {guide ? "Hide pricing guide" : "Show pricing guide"}
+    </button>
+  );
+  const guideTable = guide && (
+    <table id={`${id}-guide`} className="mt-4 w-full overflow-hidden rounded-md text-left text-[14px] ring-1 ring-line">
+      <caption className="sr-only">Price per {product.unitLabel} by quantity, with your current options</caption>
+      <thead className="bg-paper text-graphite">
+        <tr>
+          <th scope="col" className="px-4 py-2.5 font-semibold">Quantity</th>
+          <th scope="col" className="px-4 py-2.5 font-semibold">Each</th>
+          <th scope="col" className="px-4 py-2.5 font-semibold">You save</th>
+        </tr>
+      </thead>
+      <tbody>
+        {product.tiers.map((t) => (
+          <tr key={t.qty} className={`border-t border-line ${tier.qty === t.qty ? "bg-cyan/10 font-semibold" : ""}`}>
+            <td className="px-4 py-2.5">{t.qty.toLocaleString("en-GH")}+</td>
+            <td className="px-4 py-2.5">{formatCedi(priceEach(product, selection, t.qty))}</td>
+            <td className="px-4 py-2.5">{t.discount > 0 ? `${Math.round(t.discount * 100)}%` : "–"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 xl:gap-20">
@@ -271,7 +327,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
       {/* Details and options */}
       <form onSubmit={onSubmit} aria-labelledby={`${id}-title`}>
         <Suspense fallback={null}>
-          <PresetFromUrl product={product} onPreset={(preset) => setSelection((s) => ({ ...s, ...preset }))} />
+          <PresetFromUrl product={product} onPreset={applyPreset} />
         </Suspense>
         <h1 id={`${id}-title`} className="font-display text-[clamp(1.53rem,2.55vw,2.21rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
           {product.name}
@@ -311,7 +367,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
 
         <div className="mt-8 border-t border-line pt-8">
           <p className="text-[clamp(1.1rem,1.7vw,1.36rem)] font-semibold tracking-[-0.01em]">
-            {unchosen.length > 0 && <span className="text-[16px] font-normal text-graphite">From </span>}
+            {fromPrice && <span className="text-[16px] font-normal text-graphite">From </span>}
             {formatCedi(basePrice(product, selection))} <span className="text-[16px] font-normal text-graphite">per {product.unitLabel}</span>
           </p>
           {unchosen.length > 0 && (
@@ -339,134 +395,82 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         </div>
 
         <div className="mt-10 flex flex-col gap-9">
-          <div>
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              {mixing ? (
-                <p className="text-[16px] font-semibold">Quantity</p>
-              ) : (
+          {/* clothing takes its quantity from the "Size and quantity" boxes instead */}
+          {!mixGroup && (
+            <div>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <label htmlFor={`${id}-qty-pick`} className="text-[16px] font-semibold">
                   Quantity
                 </label>
-              )}
-              {product.tiers.length > 1 && (
-                <button
-                  type="button"
-                  aria-expanded={guide}
-                  aria-controls={`${id}-guide`}
-                  onClick={() => setGuide((g) => !g)}
-                  className="rounded-sm text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+                {guideButton}
+              </div>
+              <div className="relative">
+                <select
+                  id={`${id}-qty-pick`}
+                  value={customQty || !product.tiers.some((t) => t.qty === qty) ? "custom" : String(qty)}
+                  onChange={(e) => {
+                    if (e.target.value === "custom") {
+                      setCustomQty(true);
+                      return;
+                    }
+                    setCustomQty(false);
+                    setQuantity(Number(e.target.value));
+                  }}
+                  className="h-14 w-full cursor-pointer appearance-none rounded-md border border-line bg-white pr-12 pl-4 text-[16px] outline-none transition-colors hover:border-ink/40 focus:border-cyan-ink focus:ring-2 focus:ring-cyan/30"
                 >
-                  {guide ? "Hide pricing guide" : "Show pricing guide"}
-                </button>
-              )}
-            </div>
-            {mixing ? (
-              <p className="flex h-14 items-center rounded-md border border-line bg-paper px-4 text-[16px]" aria-live="polite">
-                <span>
-                  Total: <span className="font-semibold">{pluralise(qty, product.unitLabel)}</span>
-                  <span className="text-graphite"> from the {mixGroup!.label.toLowerCase()}s below</span>
-                </span>
-              </p>
-            ) : (
-              <>
-                <div className="relative">
-                  <select
-                    id={`${id}-qty-pick`}
-                    value={customQty || !product.tiers.some((t) => t.qty === qty) ? "custom" : String(qty)}
-                    onChange={(e) => {
-                      if (e.target.value === "custom") {
-                        setCustomQty(true);
-                        return;
-                      }
-                      setCustomQty(false);
-                      setQuantity(Number(e.target.value));
-                    }}
-                    className="h-14 w-full cursor-pointer appearance-none rounded-md border border-line bg-white pr-12 pl-4 text-[16px] outline-none transition-colors hover:border-ink/40 focus:border-cyan-ink focus:ring-2 focus:ring-cyan/30"
-                  >
-                    {product.tiers.map((t) => (
-                      <option key={t.qty} value={t.qty}>
-                        {t.qty.toLocaleString("en-GH")}
-                        {t.discount > 0 ? ` (save ${Math.round(t.discount * 100)}%)` : ""}
-                      </option>
-                    ))}
-                    <option value="custom">Another amount…</option>
-                  </select>
-                  <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </div>
-                {(customQty || !product.tiers.some((t) => t.qty === qty)) && (
-                  <>
-                    <label htmlFor={`${id}-qty`} className="mt-4 block text-[14px] text-graphite">
-                      How many {product.unitLabel}s?
-                    </label>
-                    <input
-                      id={`${id}-qty`}
-                      type="number"
-                      inputMode="numeric"
-                      min={minQty}
-                      step={1}
-                      value={quantity}
-                      onChange={(e) => {
-                        setQuantity(e.target.valueAsNumber);
-                      }}
-                      className="mt-2 h-12 w-40 rounded-md border border-line px-4 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
-                    />
-                  </>
-                )}
-              </>
-            )}
-            <p className="mt-2 text-[14px] text-graphite">Minimum: {minQty.toLocaleString("en-GH")}</p>
-            {mixShort && (
-              <p className="mt-1 text-[14px] font-semibold text-[#c8102e]">
-                {qty === 0
-                  ? `Enter how many of each ${mixGroup!.label.toLowerCase()} you want.`
-                  : `Add ${pluralise(minQty - qty, product.unitLabel)} more to reach the minimum.`}
-              </p>
-            )}
-
-            {guide && (
-              <table id={`${id}-guide`} className="mt-4 w-full overflow-hidden rounded-md text-left text-[14px] ring-1 ring-line">
-                <caption className="sr-only">Price per {product.unitLabel} by quantity, with your current options</caption>
-                <thead className="bg-paper text-graphite">
-                  <tr>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Quantity</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Each</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">You save</th>
-                  </tr>
-                </thead>
-                <tbody>
                   {product.tiers.map((t) => (
-                    <tr key={t.qty} className={`border-t border-line ${tier.qty === t.qty ? "bg-cyan/10 font-semibold" : ""}`}>
-                      <td className="px-4 py-2.5">{t.qty.toLocaleString("en-GH")}+</td>
-                      <td className="px-4 py-2.5">{formatCedi(priceEach(product, selection, t.qty))}</td>
-                      <td className="px-4 py-2.5">{t.discount > 0 ? `${Math.round(t.discount * 100)}%` : "–"}</td>
-                    </tr>
+                    <option key={t.qty} value={t.qty}>
+                      {t.qty.toLocaleString("en-GH")}
+                      {t.discount > 0 ? ` (save ${Math.round(t.discount * 100)}%)` : ""}
+                    </option>
                   ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+                  <option value="custom">Another amount…</option>
+                </select>
+                <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
+              {(customQty || !product.tiers.some((t) => t.qty === qty)) && (
+                <>
+                  <label htmlFor={`${id}-qty`} className="mt-4 block text-[14px] text-graphite">
+                    How many {product.unitLabel}s?
+                  </label>
+                  <input
+                    id={`${id}-qty`}
+                    type="number"
+                    inputMode="numeric"
+                    min={minQty}
+                    step={1}
+                    value={quantity}
+                    onChange={(e) => {
+                      setQuantity(e.target.valueAsNumber);
+                    }}
+                    className="mt-2 h-12 w-40 rounded-md border border-line px-4 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                  />
+                </>
+              )}
+              <p className="mt-2 text-[14px] text-graphite">Minimum: {minQty.toLocaleString("en-GH")}</p>
+              {guideTable}
+            </div>
+          )}
 
           {product.options.map((g) =>
             g.id === mixGroup?.id ? (
               <div key={g.id}>
-                {mixing ? (
-                  <SizeMixField group={g} counts={mixCounts} onChange={setMix} />
-                ) : (
-                  <OptionField group={g} value={selection[g.id]} onChange={(c) => choose(g.id, c)} selection={selection} />
-                )}
-                <button
-                  type="button"
-                  aria-pressed={mixing}
-                  onClick={toggleMix}
-                  className="mt-3 rounded-sm text-[15px] font-semibold underline underline-offset-4 hover:text-cyan-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
-                >
-                  {mixing ? `Order one ${g.label.toLowerCase()} only` : `Order several ${g.label.toLowerCase()}s`}
-                </button>
-                {!mixing && (
-                  <p className="mt-1 text-[13px] text-graphite">For example S × 2, M × 20 and L × 5 on one order.</p>
-                )}
+                <SizeQuantityGrid
+                  id={gridId}
+                  sizes={g.choices.map((c) => ({ id: c.id, label: c.label, note: extraText(c) ?? undefined }))}
+                  values={sizeCounts}
+                  onChange={setCounts}
+                  unit={pluralise(2, product.unitLabel).replace(/^\S+ /, "")}
+                  label="Size and quantity"
+                  error={countsError}
+                />
+                <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <p className="text-[14px] text-graphite">Minimum: {minQty.toLocaleString("en-GH")}</p>
+                  {guideButton}
+                </div>
+                {guideTable}
               </div>
             ) : g.id === sizeGroup?.id ? (
               <SizeField
@@ -508,15 +512,15 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[14px] text-graphite">
-                {pluralise(qty, product.unitLabel)} at {formatCedi(each)} each
+                {noCounts ? `Enter quantities to see your total. From ${formatCedi(each)} each` : `${pluralise(qty, product.unitLabel)} at ${formatCedi(each)} each`}
                 {tier.discount > 0 && <span className="font-semibold text-cyan-ink"> (save {Math.round(tier.discount * 100)}%)</span>}
               </p>
               <p className="mt-1 font-display text-[1.9rem] font-semibold tracking-[-0.02em]">
-                {unchosen.length > 0 && <span className="text-[16px] font-normal text-graphite">From </span>}
+                {unchosen.length > 0 && !noCounts && <span className="text-[16px] font-normal text-graphite">From </span>}
                 {formatCedi(total)}
               </p>
             </div>
-            {nextTier && (
+            {nextTier && nextTier.discount > 0 && !noCounts && (
               <p className="max-w-[22ch] text-right text-[13px] text-graphite">
                 Order {nextTier.qty.toLocaleString("en-GH")}+ to save {Math.round(nextTier.discount * 100)}%
               </p>

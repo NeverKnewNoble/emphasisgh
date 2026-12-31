@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { HeroImageBannerProps } from "@/types/home";
-import { customButton, slideAlign, slideCardVars } from "@/utils/slides";
+import { buttonAlign, customButton, partAlign, slideCardVars } from "@/utils/slides";
 
 /* the card's colour (navy unless the admin picked one), set as --card by slideCardVars */
 const CARD = "bg-(--card)";
@@ -50,7 +50,6 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
   const button = Boolean(title && cta && buttonHref);
   // with a heading the words are real text, so the picture itself is decoration
   const alt = title ? "" : slide.alt?.trim() || label;
-  const align = slideAlign(slide.style);
   const fit = fitFor(kicker, title, body);
   // a picked button colour keeps its look on hover (a slight fade) instead of turning cyan
   const buttonHover = customButton(slide.style) ? "hover:opacity-90" : "hover:bg-cyan hover:text-white";
@@ -72,7 +71,7 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
     >
       {/* the picture: 1920×720 wide or the tall phone picture, cropped no taller than 4:5 */}
       <div
-        className={`relative shrink-0 ${slide.mobileImage ? "aspect-4/5" : "aspect-[1920/720]"} lg:absolute lg:inset-0 lg:aspect-auto`}
+        className={`relative shrink-0 ${slide.mobileImage ? "aspect-4/5" : "aspect-1920/720"} lg:absolute lg:inset-0 lg:aspect-auto`}
       >
         {slide.href && !button ? (
           <Link href={slide.href} aria-label={slide.alt?.trim() || title || label} className={`absolute inset-0 block rounded-2xl lg:rounded-none ${linkFocus}`}>
@@ -88,17 +87,17 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
           {/* phones: the card grows under the picture. Computers: it sits over the picture in the
               fixed-height hero, so long words scroll inside the card */}
           <div
-            className={`flex w-full flex-col ${align.items} ${align.text} px-5 pt-5 pb-7 text-(--title) wrap-break-word lg:pointer-events-auto lg:max-h-[calc(100%-2rem)] ${fit.card} lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl lg:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.6)] lg:[scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] lg:[scrollbar-width:thin] ${CARD}`}
+            className={`flex w-full flex-col px-5 pt-5 pb-7 text-(--title) wrap-break-word lg:pointer-events-auto lg:max-h-[calc(100%-2rem)] ${fit.card} lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl lg:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.6)] lg:[scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] lg:scrollbar-thin ${CARD}`}
           >
-            {kicker && <p className="w-full text-[12px] font-semibold tracking-wide text-(--kicker) uppercase lg:text-[13px]">{kicker}</p>}
-            <h2 className={`mt-1.5 w-full font-display text-[clamp(1.06rem,3.82vw,1.36rem)] leading-tight font-bold tracking-[-0.01em] text-balance ${fit.title}`}>
+            {kicker && <p className={`w-full text-[12px] font-semibold tracking-wide text-(--kicker) uppercase lg:text-[13px] ${partAlign(slide.style, "kicker").text}`}>{kicker}</p>}
+            <h2 className={`mt-1.5 w-full font-display text-[clamp(1.06rem,3.82vw,1.36rem)] leading-tight font-bold tracking-[-0.01em] text-balance ${partAlign(slide.style, "title").text} ${fit.title}`}>
               {title}
             </h2>
-            {body && <p className={`mt-2 w-full text-[14px] leading-relaxed whitespace-pre-line text-(--body) ${fit.body}`}>{body}</p>}
+            {body && <p className={`mt-2 w-full text-[14px] leading-relaxed whitespace-pre-line text-(--body) ${partAlign(slide.style, "body").text} ${fit.body}`}>{body}</p>}
             {button && buttonHref && (
               <Link
                 href={buttonHref}
-                className={`mt-4 mb-1 inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full bg-(--button) px-5 py-2.5 text-left text-[14px] font-semibold text-(--button-text) transition-[background-color,color,opacity] ${buttonHover} outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--title) ${fit.button}`}
+                className={`mt-4 mb-1 inline-flex shrink-0 ${buttonAlign(slide.style)} cursor-pointer items-center gap-2 rounded-full bg-(--button) px-5 py-2.5 text-left text-[14px] font-semibold text-(--button-text) transition-[background-color,color,opacity] ${buttonHover} outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--title) ${fit.button}`}
               >
                 {cta}
                 <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">

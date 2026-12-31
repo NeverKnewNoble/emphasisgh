@@ -9,7 +9,7 @@ import type { cartLineInput } from "@/app/api/_lib/cart";
 import type { categoryInput, productInput, variationInput } from "@/app/api/_lib/admin-catalog";
 import type {
   contactInput, deliveryOptionInput, heroSlideInput, promoCodeInput, promoDealInput, promoPageInput,
-  readyItemInput, trainingApplicationInput, trainingInput, APPLICATION_STATUSES, MESSAGE_STATUSES,
+  readyItemInput, readySectionInput, shopPageInput, trainingApplicationInput, trainingInput, APPLICATION_STATUSES, MESSAGE_STATUSES,
 } from "@/app/api/_lib/content";
 import type { uploadRequestInput } from "@/app/api/_lib/uploads";
 
@@ -35,6 +35,8 @@ export type CategoryInput = z.input<typeof categoryInput>;
 export type VariationInput = z.input<typeof variationInput>;
 
 export type ReadyItemInput = z.input<typeof readyItemInput>;
+export type ReadySectionInput = z.input<typeof readySectionInput>;
+export type ShopPageInput = z.input<typeof shopPageInput>;
 export type HeroSlideInput = z.input<typeof heroSlideInput>;
 export type PromoDealInput = z.input<typeof promoDealInput>;
 export type PromoPageInput = z.input<typeof promoPageInput>;

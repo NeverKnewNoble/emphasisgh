@@ -1,66 +1,64 @@
 "use client";
 
-import { useState } from "react";
 import EmptyReadyMade from "@/components/empty-state/EmptyReadyMade";
-import HeaderPhoto from "@/components/ui/HeaderPhoto";
-import { useSiteContent } from "@/hooks/useSiteContent";
-import { liveItems, readyTags } from "@/utils/readyItems";
-import { READY_MADE_PHOTO } from "@/utils/sampleData";
-import { focus } from "@/utils/ui";
+import Carousel from "@/components/home/Carousel";
 import ReadyItemCard from "./ReadyItemCard";
+import ShopBanner from "./ShopBanner";
+import ShopFrame from "./ShopFrame";
+import ShopSectionRow from "./ShopSectionRow";
+import { useShop } from "./useShop";
 
-const chip = `rounded-full px-4 py-2 text-[14px] font-semibold ring-1 transition-colors ${focus}`;
+const heading = "font-display text-[clamp(1.4rem,2.4vw,1.9rem)] font-bold leading-[1.1] tracking-[-0.02em]";
 
-/* The /ready-made page: finished products the studio sells as they are, with filter chips by tag */
+/* The /ready-made Shop page, laid out like Vistaprint's Clothing & Bags page: the banner, the
+   section menu on the left, a row of section tiles per group, the featured products, then
+   every product (so items without a section are never hidden) */
 export default function ReadyMadeView() {
-  const items = liveItems(useSiteContent().readyItems);
-  const tags = readyTags(items);
-  const [tag, setTag] = useState<string | null>(null);
-  const shown = tag && tags.includes(tag) ? items.filter((i) => i.tag?.trim() === tag) : items;
+  const { items, groups } = useShop();
+  const featured = items.filter((i) => i.featured);
 
   return (
     <>
-      <div className="relative isolate overflow-hidden bg-ink text-white">
-        <HeaderPhoto photo={READY_MADE_PHOTO} />
-        <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
-          <h1 className="max-w-[18ch] font-display text-[clamp(1.87rem,4.25vw,3.06rem)] font-bold leading-[1.02] tracking-[-0.025em] text-balance">
-            Shop
-          </h1>
-          <p className="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-white/85">
-            T-shirts, caps, mugs and more, designed and made in our studio. Already printed and ready to buy.
-          </p>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-360 px-5 py-12 lg:px-10 lg:py-16">
-        {tags.length > 1 && (
-          <div role="group" aria-label="Filter by type" className="mb-10 flex flex-wrap gap-2.5">
-            {[null, ...tags].map((t) => (
-              <button
-                key={t ?? "all"}
-                type="button"
-                aria-pressed={tag === t}
-                onClick={() => setTag(t)}
-                className={`${chip} ${tag === t ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-line hover:ring-ink/40"}`}
-              >
-                {t ?? "All"}
-              </button>
+      <ShopBanner />
+      <ShopFrame>
+        {items.length ? (
+          <div className="flex flex-col gap-14 lg:gap-16">
+            {groups.map((g) => (
+              <ShopSectionRow key={g.slug} group={g} items={items} />
             ))}
+
+            {featured.length > 0 && (
+              <section aria-labelledby="shop-featured-title">
+                <h2 id="shop-featured-title" className={`mb-5 ${heading}`}>
+                  Featured
+                </h2>
+                <Carousel labelledBy="shop-featured-title" itemsLabel="featured products" inset={false}>
+                  {featured.map((item) => (
+                    <li key={item.id} className="w-[60%] shrink-0 snap-start sm:w-[38%] md:w-[30%] xl:w-[calc((100%-3*1.25rem)/4)]">
+                      <ReadyItemCard item={item} />
+                    </li>
+                  ))}
+                </Carousel>
+              </section>
+            )}
+
+            <section aria-labelledby="shop-all-title">
+              <h2 id="shop-all-title" className={`mb-6 ${heading}`}>
+                All products
+              </h2>
+              <ul className="grid grid-cols-1 gap-x-5 gap-y-10 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <ReadyItemCard item={item} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
-        )}
-
-        {shown.length ? (
-          <ul className="grid grid-cols-1 gap-x-5 gap-y-10 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {shown.map((item) => (
-              <li key={item.id}>
-                <ReadyItemCard item={item} />
-              </li>
-            ))}
-          </ul>
         ) : (
           <EmptyReadyMade />
         )}
-      </div>
+      </ShopFrame>
     </>
   );
 }

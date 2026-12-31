@@ -12,7 +12,7 @@ import { adminSubtotal, adminTotal } from "@/utils/adminOrders";
 import { allProductParams, getProduct } from "@/utils/product";
 import {
   ADMIN_DRAFT_IDS, ADMIN_ORDERS, CATEGORIES, CATEGORY_PHOTOS, CONTACT, DELIVERY_OPTIONS, HERO_SLIDES, PHOTO_DEFAULTS,
-  PROMO_DEALS, PROMO_PAGE, READY_ITEMS, RUSH_ORDER, SOCIAL_LINKS, TRAINING_SESSIONS,
+  PROMO_DEALS, PROMO_PAGE, READY_ITEMS, RUSH_ORDER, SHOP_PAGE, SOCIAL_LINKS, TRAINING_SESSIONS,
 } from "@/utils/sampleData";
 
 /* ---------- Categories and groups ---------- */
@@ -165,6 +165,7 @@ export const siteSettingValues = (): SiteSettings => ({
   },
   socials: SOCIAL_LINKS,
   promo_page: PROMO_PAGE,
+  shop_page: SHOP_PAGE,
   photo_defaults: PHOTO_DEFAULTS,
   rush_order: RUSH_ORDER,
 });

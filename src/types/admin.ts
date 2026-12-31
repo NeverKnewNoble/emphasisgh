@@ -1,6 +1,6 @@
 import type { FormEvent, ReactNode } from "react";
 import type { ArtKind } from "./art";
-import type { HeroImageSlide, HeroSlide, HeroSlideAlign, SocialLink } from "./home";
+import type { HeroImageSlide, HeroSlide, HeroSlideAlign, HeroSlideColorKey, SocialLink } from "./home";
 import type { CustomSize, OptionChoice, OptionDisplay, QuantityTier, SizeUnit } from "./product";
 import type { ContactSettings, PhotoFit, PromoDeal, PromoPage, ReadyItem, ReadySize, TrainingSession } from "./site";
 
@@ -442,6 +442,8 @@ export interface FormProps {
   isNew: boolean;
   /* every product, so web addresses stay unique and saving updates the list */
   all: ReadyItem[];
+  /* the Shop page sections, for the "Shop section" menu */
+  sections: import("./site").ReadySection[];
 }
 
 export interface ReadyItemEditorProps {
@@ -504,6 +506,10 @@ export interface SlideTextFieldProps {
   multiline?: boolean;
   error?: string;
   onChange: (value: string) => void;
+  /* shown at the right of the label row, e.g. the alignment buttons */
+  aside?: ReactNode;
+  /* shown under the box, e.g. the colour chip */
+  children?: ReactNode;
 }
 
 export interface BannerPreviewProps {
@@ -521,14 +527,83 @@ export interface SlideColorFieldProps {
   onChange: (value: string | undefined) => void;
 }
 
-/* the Left / Center / Right / Justify buttons for a banner's text card */
-export interface SlideAlignFieldProps {
+/* a colour chip that opens one colour's palette in a popover under it */
+export interface SlideColorChipProps {
   id: string;
-  value?: HeroSlideAlign;
+  label: string;
+  value?: string;
+  defaultColor: string;
+  error?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onChange: (value: string | undefined) => void;
+  /* which edge of the chip the popover lines up with; "end" for a chip on the right */
+  placement?: "start" | "end";
+}
+
+/* the colour chips of a banner's text card, in the order they appear on it */
+export interface SlideColorOption {
+  key: HeroSlideColorKey;
+  label: string;
+}
+
+/* the small Left / Center / Right / Justify buttons for one part of a banner's text card */
+export interface SlideAlignFieldProps {
+  /* the part's name in the button labels, e.g. "small line" */
+  part: string;
+  value: HeroSlideAlign;
   onChange: (value: HeroSlideAlign) => void;
+}
+
+/* the floating "Preview" button and sheet on phones and tablets */
+export interface BannerPreviewSheetProps {
+  slide: Editable;
 }
 
 export interface SlideEditorProps {
   slideId?: string;
   added?: boolean;
+}
+
+/* ---------- Shop page sections, banner and product colours (components/admin/ready) ---------- */
+
+export interface ShopPageSettingsProps {
+  initial: import("./site").ShopPage;
+}
+
+export interface ReadySectionFormProps {
+  initial: import("./site").ReadySection;
+  isNew: boolean;
+  /* every section, so web addresses stay unique and the group headings can be offered */
+  all: import("./site").ReadySection[];
+}
+
+export interface ReadySectionEditorProps {
+  sectionId?: string;
+  added?: boolean;
+  /* group heading a new section starts with (from ?group=) */
+  group?: string;
+}
+
+export interface ReadyColorListProps {
+  colors: import("./site").ReadyColor[];
+  onChange: (colors: import("./site").ReadyColor[]) => void;
+  error?: string;
+}
+
+export interface ReadyColorRowProps {
+  color: import("./site").ReadyColor;
+  index: number;
+  total: number;
+  onChange: (patch: Partial<import("./site").ReadyColor>) => void;
+  onMove: (to: number) => void;
+  onRemove: () => void;
+}
+
+export interface SectionSelectProps {
+  id: string;
+  value?: string;
+  sections: import("./site").ReadySection[];
+  onChange: (sectionId: string | undefined) => void;
+  error?: string;
 }

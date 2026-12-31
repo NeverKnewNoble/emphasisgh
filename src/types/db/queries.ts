@@ -1,6 +1,6 @@
 /* Filter and parameter types taken by the query functions in src/db/queries */
 import type {
-  contactMessages, deliveryOptions, heroSlides, orders, promoDeals, readyItems, trainingApplications, trainingCourses,
+  contactMessages, deliveryOptions, heroSlides, orders, promoDeals, readyItems, readySections, trainingApplications, trainingCourses,
 } from "@/db/schema";
 import type { OrderStatusValue, PaymentStatusValue } from "./rows";
 
@@ -55,6 +55,6 @@ export interface OrderListFilter {
 /* ---------- content-routes.ts ---------- */
 
 /* tables with a position column, ordered by hand in the admin */
-export type Positioned = typeof heroSlides | typeof promoDeals | typeof trainingCourses | typeof readyItems;
+export type Positioned = typeof heroSlides | typeof promoDeals | typeof trainingCourses | typeof readyItems | typeof readySections;
 export type ApplicationStatus = (typeof trainingApplications.$inferSelect)["status"];
 export type MessageStatus = (typeof contactMessages.$inferSelect)["status"];

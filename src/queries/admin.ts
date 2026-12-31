@@ -9,6 +9,7 @@ import {
   adminPromoCodesService,
   adminPromotionsService,
   adminReadyItemsService,
+  adminReadySectionsService,
   adminSettingsService,
   adminStaffService,
   adminTrainingService,
@@ -76,6 +77,7 @@ function collection<T extends { id: string }>(name: string, service: AdminCollec
 }
 
 export const readyItemsCollection = collection("ready-items", adminReadyItemsService);
+export const readySectionsCollection = collection("ready-sections", adminReadySectionsService);
 export const heroSlidesCollection = collection("hero-slides", adminHeroSlidesService);
 export const promotionsCollection = collection("promotions", adminPromotionsService);
 export const trainingCollection = collection("training", adminTrainingService);

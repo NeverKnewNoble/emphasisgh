@@ -4,25 +4,30 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import ProductArt from "@/components/products/ProductArt";
 import { useCollectionWrites } from "@/hooks/useAdminContent";
-import { readyItemsCollection } from "@/queries/admin";
+import { adminQueries, readyItemsCollection, readySectionsCollection } from "@/queries/admin";
 import { adminReadyItemsService } from "@/services";
 import { move } from "@/utils/adminUi";
 import type { ReadyItem } from "@/types/site";
 import { formatCedi, pluralise } from "@/utils/format";
 import { hasSizePrices, isSoldOut, sizeSummary } from "@/utils/readyItems";
 import { notify } from "@/utils/toast";
-import { textLink } from "@/utils/ui";
+import { focus, textLink } from "@/utils/ui";
 import { AddButton, TileGrid } from "./collection/AdminTiles";
 import { QueryErrorNote } from "./collection/ItemPage";
 import PageHeader from "./PageHeader";
+import ShopPageSettings from "./ready/ShopPageSettings";
 import TileGridSkeleton from "@/components/skeleton/admin/TileGridSkeleton";
 
 /* The admin "Products for sale" page: one tile per ready-made product; selecting a tile opens it */
 export default function ReadyItemsList() {
   const { data: items, error } = useQuery(readyItemsCollection.list());
+  const settings = useQuery(adminQueries.settings());
+  const sections = useQuery(readySectionsCollection.list()).data;
   const writes = useCollectionWrites(readyItemsCollection.keys, adminReadyItemsService);
   if (error && !items) return <QueryErrorNote error={error} />;
-  if (!items) return <TileGridSkeleton label="Loading products for sale" mediaRatio="1 / 1" />;
+  if (settings.error && !settings.data) return <QueryErrorNote error={settings.error} />;
+  if (!items || !settings.data) return <TileGridSkeleton label="Loading products for sale" mediaRatio="1 / 1" />;
+  const sectionName = (x: ReadyItem) => sections?.find((s) => s.id === x.sectionId)?.name;
 
   /* each write says in a toast once it is saved, or why it wasn't; the switch offers Undo */
   const setOnSite = (x: ReadyItem, on: boolean) =>
@@ -60,10 +65,18 @@ export default function ReadyItemsList() {
             <Link href="/ready-made" target="_blank" className={`${textLink} self-center`}>
               View the Shop page
             </Link>
+            <Link
+              href="/admin/ready-made/sections"
+              className={`inline-flex min-h-13 items-center gap-2.5 rounded-full border-2 border-cyan-ink bg-white px-6 text-[17px] font-bold text-cyan-ink transition-colors hover:bg-cyan/10 ${focus}`}
+            >
+              Shop sections
+            </Link>
             <AddButton href="/admin/ready-made/new" label="Add a product" />
           </>
         }
       />
+      <ShopPageSettings initial={settings.data.shop_page} />
+
       <p className="mb-4 text-[15px] text-graphite">
         {pluralise(items.length, "product")}, {live} on the site. Featured products also show on the home page.
       </p>
@@ -93,7 +106,8 @@ export default function ReadyItemsList() {
               </span>
             </span>,
             sizeSummary(x),
-            [x.tag, x.featured ? "Featured" : null].filter(Boolean).join(", ") || null,
+            [sectionName(x) ?? x.tag, x.colors.length ? `${x.colors.length} colours` : null, x.featured ? "Featured" : null].filter(Boolean).join(", ") ||
+              null,
           ],
           badge: isSoldOut(x) ? { label: "Sold out", tone: "ink" } : !x.active ? { label: "Hidden", tone: "ink" } : undefined,
           dimmed: !x.active,

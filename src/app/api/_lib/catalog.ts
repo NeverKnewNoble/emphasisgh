@@ -13,6 +13,9 @@ import { getSettings, listHeroSlides, listPromoDeals, listTrainingCourses } from
 import { nearestProductNames } from "@/db/queries/search";
 import { listFavourites } from "@/db/queries/shopping";
 import { findReadyItemBySlug, listReadyItems } from "@/db/queries/ready";
+import { findVisibleReadySection, listVisibleReadySections } from "@/db/queries/ready-sections-public";
+import type { readySections } from "@/db/schema";
+import type { ReadySection } from "@/types/site";
 import type { SiteSettings } from "@/types/db";
 import type { SiteContent } from "@/types/home";
 import type { FavouriteItem } from "@/types/favourites";
@@ -197,6 +200,34 @@ export async function getLiveReadyItem(slug: string) {
   return row?.active ? toReadyItem(row) : null;
 }
 
+/* a ready_sections row as the storefront's ReadySection */
+const toReadySection = (row: typeof readySections.$inferSelect): ReadySection => ({
+  id: row.id,
+  slug: row.slug,
+  name: row.name,
+  group: row.group,
+  ...(row.picture ? { picture: row.picture } : {}),
+  position: row.position,
+  visible: row.visible,
+});
+
+/* the visible Shop page tiles, in shop order */
+export async function listLiveReadySections() {
+  "use cache";
+  cacheTag(TAGS.ready);
+  cacheLife("hours");
+  return (await listVisibleReadySections()).map(toReadySection);
+}
+
+/* one visible tile for /ready-made/c/[section], or null (hidden and unknown sections 404) */
+export async function getLiveReadySection(slug: string) {
+  "use cache";
+  cacheTag(TAGS.ready);
+  cacheLife("hours");
+  const row = await findVisibleReadySection(slug);
+  return row ? toReadySection(row) : null;
+}
+
 /* ---------- site content ---------- */
 
 /* every setting, saved value or default */
@@ -205,17 +236,19 @@ async function allSettings(): Promise<SiteSettings> {
   return { ...SETTING_DEFAULTS, ...Object.fromEntries(Object.entries(saved).filter(([, v]) => v != null)) };
 }
 
-/* what useSiteContent() returns: visible slides, settings, active deals, open courses, active ready items */
+/* what useSiteContent() returns: visible slides, settings, active deals, open courses, active ready items,
+   the visible Shop page sections and the Shop page banner */
 export async function getSiteContent(): Promise<SiteContent> {
   "use cache";
   cacheTag(TAGS.site, TAGS.ready);
   cacheLife("hours");
-  const [slides, settings, deals, courses, ready] = await Promise.all([
+  const [slides, settings, deals, courses, ready, sections] = await Promise.all([
     listHeroSlides({ visibleOnly: true }),
     allSettings(),
     listPromoDeals({ activeOnly: true }),
     listTrainingCourses({ openOnly: true }),
     listReadyItems({ activeOnly: true }),
+    listVisibleReadySections(),
   ]);
   return {
     heroSlides: slides.map(toHeroSlide),
@@ -226,6 +259,8 @@ export async function getSiteContent(): Promise<SiteContent> {
     training: courses.map(toTrainingSession),
     photoDefaults: settings.photo_defaults,
     readyItems: ready.map(toReadyItem),
+    readySections: sections.map(toReadySection),
+    shopPage: settings.shop_page,
   };
 }
 

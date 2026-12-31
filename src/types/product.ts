@@ -175,11 +175,26 @@ export interface SizeFieldProps {
 }
 
 /* The size option split into one number box per size, e.g. S × 2, M × 20, L × 5 (clothing) */
-export interface SizeMixFieldProps {
-  group: OptionGroup;
-  /* how many of each size, by choice id */
-  counts: Record<string, number>;
-  onChange: (counts: Record<string, number>) => void;
+/* One size box in the "Size and quantity" grid (SizeQuantityGrid) */
+export interface SizeQuantityOption {
+  id: string;
+  label: string;
+  /* small note under the box, e.g. "+GH₵ 5" */
+  note?: string;
+  disabled?: boolean;
+}
+
+export interface SizeQuantityGridProps {
+  /* base for the boxes' ids; the first box is `${id}-first` so an error can focus it */
+  id: string;
+  sizes: SizeQuantityOption[];
+  /* how many of each size, by size id; 0 or missing = none */
+  values: Record<string, number>;
+  onChange: (values: Record<string, number>) => void;
+  /* plural word for the total line, e.g. "shirts" */
+  unit?: string;
+  label?: string;
+  error?: string;
 }
 
 /* A design file picked on the product page, with a preview address for pictures and videos */
@@ -231,5 +246,7 @@ export interface GradientsProps {
 
 export interface PresetFromUrlProps {
   product: ProductConfiguratorProps["product"];
-  onPreset: (s: Selection) => void;
+  /* qty: the ?qty= number, used with a single clothing size */
+  /* `replace`: the cart line being changed (?replace=), swapped for the new one when it is added */
+  onPreset: (s: Selection, qty?: number, replace?: string) => void;
 }

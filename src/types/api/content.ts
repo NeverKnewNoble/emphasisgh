@@ -6,15 +6,19 @@ import type {
   promoCodeInput,
   promoDealInput,
   readyItemInput,
+  readySectionInput,
+  shopPageInput,
   trainingInput,
 } from "@/app/api/_lib/content";
 import type {
-  contactMessages, deliveryOptions, promoCodes, readyItemSizes, readyItems, trainingApplications,
+  contactMessages, deliveryOptions, promoCodes, readyItemSizes, readyItems, readySections, trainingApplications,
 } from "@/db/schema";
 
 /* Admin content route bodies (ready items, slides, promotions, codes, training, messages) and responses. */
 
 export type ReadyItemInput = z.infer<typeof readyItemInput>;
+export type ReadySectionInput = z.infer<typeof readySectionInput>;
+export type ShopPageInput = z.infer<typeof shopPageInput>;
 export type HeroSlideInput = z.infer<typeof heroSlideInput>;
 export type PromoDealInput = z.infer<typeof promoDealInput>;
 export type PromoCodeInput = z.infer<typeof promoCodeInput>;
@@ -25,6 +29,7 @@ export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 
 /* rows the mappers in utils/api/content.ts take */
 export type ReadyRow = typeof readyItems.$inferSelect & { sizes: (typeof readyItemSizes.$inferSelect)[] };
+export type ReadySectionRow = typeof readySections.$inferSelect;
 export type PromoCodeRow = typeof promoCodes.$inferSelect;
 export type ApplicationRow = typeof trainingApplications.$inferSelect;
 export type MessageRow = typeof contactMessages.$inferSelect;

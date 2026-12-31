@@ -1,5 +1,5 @@
 import type { ArtKind } from "./art";
-import type { ContactSettings, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, TrainingSession } from "./site";
+import type { ContactSettings, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, ReadySection, ShopPage, TrainingSession } from "./site";
 
 export type FinishEffect = "gloss" | "foil" | "spot" | "kraft" | "linen";
 
@@ -100,11 +100,20 @@ export interface HeroSlideStyle {
   bodyColor?: string;
   buttonColor?: string;
   buttonTextColor?: string;
-  /* lines up the small line, heading, text and button; left when missing */
+  /* how each part lines up; the button follows the text (justify keeps it on the left) */
+  kickerAlign?: HeroSlideAlign;
+  titleAlign?: HeroSlideAlign;
+  bodyAlign?: HeroSlideAlign;
+  /* older banners: one alignment for the whole card, used when a part has none; left when missing */
   align?: HeroSlideAlign;
 }
 
-export type HeroSlideColorKey = Exclude<keyof HeroSlideStyle, "align">;
+/* the parts of the text card that line up on their own */
+export type HeroSlidePart = "kicker" | "title" | "body";
+
+export type HeroSlideAlignKey = `${HeroSlidePart}Align` | "align";
+
+export type HeroSlideColorKey = Exclude<keyof HeroSlideStyle, HeroSlideAlignKey>;
 
 export type HeroSlide = HeroImageSlide;
 
@@ -132,6 +141,10 @@ export interface SiteContent {
   training: TrainingSession[];
   photoDefaults: PhotoDefaults;
   readyItems: ReadyItem[];
+  /* the visible Shop page tiles, in order */
+  readySections: ReadySection[];
+  /* the Shop page banner */
+  shopPage: ShopPage;
 }
 
 export interface SocialIconsProps {

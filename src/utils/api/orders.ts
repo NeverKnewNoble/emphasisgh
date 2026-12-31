@@ -47,7 +47,8 @@ export const toCustomerOrder = (o: OrderRow & { items: OrderItemRow[] }): Custom
     color: i.color ?? undefined,
     quantity: i.quantity,
     unitLabel: i.unitLabel,
-    details: i.options.map((opt) => opt.value).join(", "),
+    /* Shop products read "Royal blue · M" */
+    details: i.options.map((opt) => opt.value).join(i.kind === "ready" ? " · " : ", "),
     total: i.lineTotal,
   })),
   delivery: o.deliveryFee,

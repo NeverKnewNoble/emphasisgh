@@ -80,5 +80,6 @@ export type DeviceCartLine = import("@/types/cart").CartLine & {
   kind?: "product" | "ready";
   selection?: Record<string, string>;
   sizeId?: string;
+  colorId?: string;
   fileIds?: string[];
 };

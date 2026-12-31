@@ -7,7 +7,7 @@ import type { Selection } from "@/types/product";
 
 export type LineInput =
   | { kind: "product"; productId: string; selection: Selection; quantity: number; fileIds?: string[] }
-  | { kind: "ready"; readyItemId: string; sizeId?: string; quantity: number };
+  | { kind: "ready"; readyItemId: string; sizeId?: string; colorId?: string; quantity: number };
 
 export interface LineSnapshot {
   productCode: string | null;

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { HeroImageSlide, HeroSlide, HeroSlideAlign, HeroSlideStyle } from "@/types/home";
+import type { HeroImageSlide, HeroSlide, HeroSlideAlign, HeroSlideColorKey, HeroSlidePart, HeroSlideStyle } from "@/types/home";
 import type { HeroSlideInput } from "@/types/services";
 
 /* Home page slide helpers, shared by the slide tiles and the slide page */
@@ -31,7 +31,7 @@ export const toSlideInput = (s: HeroSlide): HeroSlideInput => ({
 /* ---------- text card look (home page banner and the admin preview) ---------- */
 
 /* the card's default colours, used when the admin hasn't picked one */
-export const SLIDE_DEFAULTS: Required<Omit<HeroSlideStyle, "align">> = {
+export const SLIDE_DEFAULTS: Record<HeroSlideColorKey, string> = {
   cardColor: "#0b1f3a",
   kickerColor: "rgba(255,255,255,0.75)",
   titleColor: "#ffffff",
@@ -54,12 +54,19 @@ export const slideCardVars = (style?: HeroSlideStyle | null) =>
 /* true when the admin picked the button's colours, so the hover stops swapping to cyan */
 export const customButton = (style?: HeroSlideStyle | null) => !!(style?.buttonColor || style?.buttonTextColor);
 
-/* text-align for the words and where the button sits; justify keeps the button on the left */
-export const SLIDE_ALIGN: Record<HeroSlideAlign, { text: string; items: string }> = {
-  left: { text: "text-left", items: "items-start" },
-  center: { text: "text-center", items: "items-center" },
-  right: { text: "text-right", items: "items-end" },
-  justify: { text: "text-justify", items: "items-start" },
+/* text-align for the words and where the button sits (`self`); justify keeps the button on the left */
+export const SLIDE_ALIGN: Record<HeroSlideAlign, { text: string; self: string }> = {
+  left: { text: "text-left", self: "self-start" },
+  center: { text: "text-center", self: "self-center" },
+  right: { text: "text-right", self: "self-end" },
+  justify: { text: "text-justify", self: "self-start" },
 };
 
-export const slideAlign = (style?: HeroSlideStyle | null) => SLIDE_ALIGN[style?.align ?? "left"];
+/* How one part lines up: its own choice, else the card's older single alignment, else left */
+export const partAlignValue = (style: HeroSlideStyle | null | undefined, part: HeroSlidePart): HeroSlideAlign =>
+  style?.[`${part}Align`] ?? style?.align ?? "left";
+
+export const partAlign = (style: HeroSlideStyle | null | undefined, part: HeroSlidePart) => SLIDE_ALIGN[partAlignValue(style, part)];
+
+/* the button sits under the text, so it lines up with it */
+export const buttonAlign = (style?: HeroSlideStyle | null) => partAlign(style, "body").self;
