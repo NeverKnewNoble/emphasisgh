@@ -1,13 +1,16 @@
 import type {
   DeliveryOptionRow, HeroSlideRow, PromoDealRow, ReadyItemRow, ReadyItemSizeRow, SiteSettings, TrainingCourseRow,
 } from "@/types/db";
-import type { FavouriteSource, MenuCategory, ProductWithRelations } from "@/types/api/catalog";
+import type { FavouriteSource, MenuCategory, ProductWithRelations, TypePageRow } from "@/types/api/catalog";
+import type { ProductType } from "@/types/catalog";
 import type { FavouriteItem } from "@/types/favourites";
 import type { HeroSlide } from "@/types/home";
 import type { CategoryMenuItem, CategoryPicture } from "@/types/navigation";
 import type { DeliveryOption, Product } from "@/types/product";
 import type { PromoDeal, ReadyItem, TrainingSession } from "@/types/site";
+import { groupItems } from "@/utils/catalog";
 import { formatCedi } from "@/utils/format";
+import { productHref } from "@/utils/product";
 import { isSoldOut } from "@/utils/readyItems";
 import {
   CATEGORY_PHOTOS,
@@ -47,6 +50,7 @@ export function toProduct(row: ProductWithRelations): Product & { images: string
     categorySlug: row.category.slug,
     categoryName: row.category.name,
     groupName,
+    ...(row.type && { typeSlug: row.type.slug, typeName: row.type.name, typeCount: row.type.publishedCount }),
     name: row.name,
     art: row.art,
     color: opt(row.color),
@@ -87,11 +91,40 @@ export function toProduct(row: ProductWithRelations): Product & { images: string
   };
 }
 
+/* ---------- product types ---------- */
+
+/* a type's list page; each card links under the type's address */
+export const toProductType = (row: TypePageRow): ProductType => ({
+  id: row.id,
+  slug: row.slug,
+  name: row.name,
+  intro: row.intro,
+  picture: opt(row.picture) ?? row.products[0]?.images[0]?.url,
+  categorySlug: row.category.slug,
+  categoryName: row.category.name,
+  groupSlug: row.group?.slug,
+  groupName: row.group?.name,
+  products: row.products.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    summary: p.summary,
+    art: p.art,
+    color: opt(p.color),
+    image: p.images[0]?.url,
+    price: p.unitPrice,
+    href: productHref({ categorySlug: row.category.slug, slug: p.slug, typeSlug: row.slug, typeCount: row.products.length }),
+  })),
+});
+
 /* ---------- favourites ---------- */
+
+/* the product's link, under its type's address when the type holds 2+ published products */
+export const hrefOf = (p: { slug: string; category: { slug: string }; type?: { slug: string; publishedCount: number } | null }) =>
+  productHref({ categorySlug: p.category.slug, slug: p.slug, typeSlug: p.type?.slug, typeCount: p.type?.publishedCount });
 
 export const toFavourite = (p: FavouriteSource): FavouriteItem => ({
   id: `${p.category.slug}/${p.slug}`,
-  href: `/shop/${p.category.slug}/${p.slug}`,
+  href: hrefOf(p),
   name: p.name,
   categoryName: p.category.name,
   art: p.art,
@@ -126,8 +159,8 @@ export function toMenu(cats: MenuCategory[]): CategoryMenuItem[] {
     slug: c.slug,
     picture: pictureOf(c),
     groups: c.groups
-      .filter((g) => g.products.length > 0)
-      .map((g) => ({ slug: g.slug, name: g.name, items: g.products.map(({ slug, name }) => ({ slug, name })) })),
+      .map((g) => ({ slug: g.slug, name: g.name, items: groupItems(g).map(({ slug, name }) => ({ slug, name })) }))
+      .filter((g) => g.items.length > 0),
   }));
   const extras = NAV_CATEGORIES.filter((n) => !n.href.startsWith("/shop"));
   return [all, ...shop, ...extras];

@@ -70,7 +70,7 @@ function PresetFromUrl({ product, onPreset }: PresetFromUrlProps) {
   return null;
 }
 
-export default function ProductConfigurator({ product, delivery }: ProductConfiguratorProps) {
+export default function ProductConfigurator({ product, delivery, href }: ProductConfiguratorProps) {
   const id = useId();
   const minQty = product.tiers[0].qty;
   const [view, setView] = useState(0);
@@ -207,7 +207,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
     const line: CartLine = {
       id: lineKey(product, selection),
       productId: product.id,
-      href: `/shop/${product.categorySlug}/${product.slug}`,
+      href,
       name: product.name,
       art: product.art,
       color: colour,
@@ -355,7 +355,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
             variant="full"
             item={{
               id: `${product.categorySlug}/${product.slug}`,
-              href: `/shop/${product.categorySlug}/${product.slug}`,
+              href,
               name: product.name,
               categoryName: product.categoryName,
               art: product.art,

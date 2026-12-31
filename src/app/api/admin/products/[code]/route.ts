@@ -2,7 +2,11 @@ import { db } from "@/db";
 import type { NewProduct } from "@/types/db";
 import { listCategories, setProductImages, setProductVariations, updateProduct } from "@/db/queries/catalog";
 import { deleteProductsByCodes, findAdminProductByCode, listProductImageUrlsByCodes } from "@/db/queries/admin-catalog-routes";
-import { assertProductSlugFree, checkVariationIds, listVariationSetsWithUsage, loadProductDetail, normaliseTiers, productPatch, resolveCategoryAndGroup, resolvePictures, slugOrFromName } from "@/app/api/_lib/admin-catalog";
+import {
+  applyProductType, assertProductSlugFree, checkVariationIds, listVariationSetsWithUsage, loadProductDetail, normaliseTiers, planProductType,
+  productPatch, resolveCategoryAndGroup, resolvePictures, slugOrFromName,
+} from "@/app/api/_lib/admin-catalog";
+import { listTypesWithCounts } from "@/db/queries/product-types";
 import { droppedPictures, releasePictures } from "@/app/api/_lib/pictures";
 import { toCategoryOptions } from "@/utils/api/admin-catalog";
 import { TAGS, invalidate } from "@/app/api/_lib/cache";
@@ -11,15 +15,16 @@ import { body, handle, noContent } from "@/app/api/_lib/http";
 
 type Ctx = RouteContext<"/api/admin/products/[code]">;
 
-/* GET → { product, categories, variations }: everything ProductEditor needs */
+/* GET → { product, categories, variations }: everything ProductEditor needs (categories carry their menu items) */
 export const GET = handle<Ctx>("staff", async (_req, ctx) => {
   const { code } = await ctx.params;
-  const [product, categories, variations] = await Promise.all([
+  const [product, categories, variations, types] = await Promise.all([
     loadProductDetail(code),
     listCategories(),
     listVariationSetsWithUsage(),
+    listTypesWithCounts(),
   ]);
-  return { product, categories: toCategoryOptions(categories), variations };
+  return { product, categories: toCategoryOptions(categories, types), variations };
 });
 
 /* PATCH  Partial<ProductInput> → product */
@@ -36,20 +41,28 @@ export const PATCH = handle<Ctx>("staff", async (req, ctx) => {
     /* category and group */
     const categoryChanged = patch.categorySlug !== undefined && patch.categorySlug !== current.category.slug;
     let categoryId = current.categoryId;
+    let categoryName = current.category.name;
+    let groupId = current.groupId;
     if (patch.categorySlug !== undefined || patch.groupSlug !== undefined) {
       const groupRef =
         patch.groupSlug !== undefined ? patch.groupSlug : categoryChanged ? null : (current.group?.slug ?? null);
       const resolved = await resolveCategoryAndGroup(patch.categorySlug ?? current.category.slug, groupRef, tx);
       categoryId = resolved.category.id;
+      categoryName = resolved.category.name;
+      groupId = resolved.groupId;
       values.categoryId = categoryId;
-      values.groupId = resolved.groupId;
+      values.groupId = groupId;
     }
 
-    /* web address: re-checked when it or the category changes */
+    /* its menu item: a new category starts it as its own unless one there is chosen */
+    const plan = await planProductType(categoryId, categoryName, patch.typeId, current, tx);
+    const planTypeId = plan.kind === "join" ? plan.type.id : plan.keep?.id;
+
+    /* web address: re-checked when it, the category or the menu item changes */
     let slug = current.slug;
     if (patch.slug !== undefined) slug = slugOrFromName(patch.slug, patch.name ?? current.name);
-    if (slug !== current.slug || categoryId !== current.categoryId) {
-      await assertProductSlugFree(categoryId, slug, current.id, tx);
+    if (slug !== current.slug || categoryId !== current.categoryId || planTypeId !== (current.typeId ?? undefined)) {
+      await assertProductSlugFree(categoryId, slug, current.id, planTypeId, tx);
       values.slug = slug;
     }
 
@@ -88,6 +101,7 @@ export const PATCH = handle<Ctx>("staff", async (req, ctx) => {
     }
 
     await updateProduct(current.id, values, tx);
+    await applyProductType(plan, { id: current.id, categoryId, groupId, slug, name: values.name ?? current.name }, current, tx);
     return loadProductDetail(current.code, tx);
   });
 

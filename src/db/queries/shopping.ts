@@ -3,6 +3,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { Tx } from "@/types/db";
 import { cartItems, favourites, productImages, savedDesigns } from "@/db/schema";
+import { typeLinkWith } from "./product-types";
 
 /* ---------- cart ---------- */
 
@@ -56,7 +57,7 @@ export const listFavourites = (userId: string, tx: Tx = db) =>
   tx.query.favourites.findMany({
     where: eq(favourites.userId, userId),
     orderBy: desc(favourites.createdAt),
-    with: { product: { with: { category: { columns: { slug: true, name: true } } } } },
+    with: { product: { with: { category: { columns: { slug: true, name: true } }, type: typeLinkWith } } },
   });
 
 export const addFavourite = (userId: string, productId: string, tx: Tx = db) =>
@@ -71,7 +72,7 @@ export const listSavedDesigns = (userId: string, tx: Tx = db) =>
   tx.query.savedDesigns.findMany({
     where: eq(savedDesigns.userId, userId),
     orderBy: desc(savedDesigns.updatedAt),
-    with: { product: { with: { category: { columns: { slug: true } } } }, upload: true },
+    with: { product: { with: { category: { columns: { slug: true } }, type: typeLinkWith } }, upload: true },
   });
 
 export const insertSavedDesign = async (values: typeof savedDesigns.$inferInsert, tx: Tx = db) =>

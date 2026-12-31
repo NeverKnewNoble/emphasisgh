@@ -8,6 +8,7 @@ import { findReadyItemById, findReadyItemBySlug } from "@/db/queries/ready";
 import { findUploads } from "@/db/queries/uploads";
 import type { LineInput, PricedLine, PriceOptions } from "@/types/api/pricing";
 import type { Selection } from "@/types/product";
+import { hrefOf } from "@/utils/api/catalog";
 import { isUuid, round2, toPricingProduct } from "@/utils/api/pricing";
 import {
   basePrice, customSizeProblem, isCustomValue, isMixValue, lineKey, lineOptions, missingOptions, mixGroupOf, parseCustomSize, parseSizeMix,
@@ -142,7 +143,7 @@ async function priceProductLine(
     line: {
       id: key,
       productId: row.id,
-      href: `/shop/${product.categorySlug}/${product.slug}`,
+      href: hrefOf(row),
       name: product.name,
       art: product.art,
       color: selectedColour(product, selection),

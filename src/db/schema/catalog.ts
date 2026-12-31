@@ -45,6 +45,26 @@ export const categoryGroups = pgTable(
   (t) => [uniqueIndex("category_groups_slug_uq").on(t.categoryId, t.slug)],
 );
 
+/* A menu item inside a group, e.g. Banners → "Backdrop banners". With one published product it
+   opens that product; with two or more, /shop/{category}/{slug} lists them (types/catalog.ts ProductType). */
+export const productTypes = pgTable(
+  "product_types",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    categoryId: uuid("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+    groupId: uuid("group_id").references(() => categoryGroups.id, { onDelete: "set null" }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    /* shown under the name on its list page */
+    intro: text("intro").notNull().default(""),
+    picture: text("picture"),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("product_types_path_uq").on(t.categoryId, t.slug), index("product_types_group_idx").on(t.groupId)],
+);
+
 /* EMF-7001, EMF-7002 … for new products; seeded products keep their existing codes */
 export const productCodeSeq = pgSequence("product_code_seq", { startWith: 7001 });
 
@@ -55,7 +75,9 @@ export const products = pgTable(
     code: text("code").notNull().unique().default(sql`('EMF-' || nextval('product_code_seq'))`),
     categoryId: uuid("category_id").notNull().references(() => categories.id, { onDelete: "restrict" }),
     groupId: uuid("group_id").references(() => categoryGroups.id, { onDelete: "set null" }),
-    /* web address: /shop/{category.slug}/{slug} */
+    /* the menu item it is listed under (productHref in utils/product.ts builds its address) */
+    typeId: uuid("type_id").references(() => productTypes.id, { onDelete: "set null" }),
+    /* web address: /shop/{category.slug}/{slug}, or /shop/{category}/{type}/{slug} when its type has 2+ products */
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     /* "description" in the admin, "summary" on the product page */

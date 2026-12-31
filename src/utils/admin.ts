@@ -14,7 +14,18 @@ export function dataUrlToFile(dataUrl: string, name: string) {
 
 /* the admin categories list as the product editor's category and section selects */
 export const toCategoryOptions = (list: AdminCategoryDetail[]): AdminCategoryOption[] =>
-  list.map((c) => ({ slug: c.slug, name: c.name, groups: c.groups.map((g) => g.name) }));
+  list.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    groups: c.groups.map((g) => g.name),
+    types: (c.types ?? []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      slug: t.slug,
+      groupName: c.groups.find((g) => g.slug === t.groupSlug)?.name,
+      count: t.productCount,
+    })),
+  }));
 
 /* variations a product can use: sets still without choices are left out */
 export const usableVariations = (list: VariationSet[]) => list.filter((v) => v.choices.length > 0);

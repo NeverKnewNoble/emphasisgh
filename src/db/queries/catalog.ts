@@ -1,13 +1,35 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import type { ProductFilter, Tx } from "@/types/db";
-import { categories, categoryGroups, productImages, productVariations, products, variationChoices } from "@/db/schema";
+import { categories, categoryGroups, productImages, productTypes, productVariations, products, variationChoices } from "@/db/schema";
+import { typeLinkWith } from "./product-types";
 
 /* the variation sets a product uses, in order, each with its choices in order */
 const variationsWithChoices = {
   orderBy: asc(productVariations.position),
   with: { set: { with: { choices: { orderBy: asc(variationChoices.position) } } } },
+} as const;
+
+/* a published product as a menu item or shop card needs it */
+const cardProducts = {
+  where: eq(products.status, "published"),
+  orderBy: asc(products.position),
+  columns: { id: true, code: true, slug: true, name: true, art: true, color: true, unitPrice: true, unitLabel: true, position: true },
+  with: { images: { limit: 1, orderBy: asc(productImages.position) } },
+} as const;
+
+/*
+  What a group's menu items are built from (utils/catalog.ts groupItems): its product types, each with
+  its published products, and the published products that have no type (each is its own item).
+*/
+export const groupItemsWith = {
+  types: {
+    orderBy: asc(productTypes.position),
+    columns: { id: true, slug: true, name: true, picture: true, position: true },
+    with: { products: cardProducts },
+  },
+  products: { ...cardProducts, where: and(eq(products.status, "published"), isNull(products.typeId)) },
 } as const;
 
 /* ---------- categories ---------- */
@@ -19,24 +41,14 @@ export const listCategories = ({ visibleOnly = false } = {}, tx: Tx = db) =>
     with: { groups: { orderBy: asc(categoryGroups.position) } },
   });
 
-/* category page: the category, its groups, and each group's published products */
+/* category page: the category, its groups, and each group's types and published products */
 export const findCategoryWithProducts = (slug: string, tx: Tx = db) =>
   tx.query.categories.findFirst({
     where: eq(categories.slug, slug),
-    with: {
-      groups: {
-        orderBy: asc(categoryGroups.position),
-        with: {
-          products: {
-            where: eq(products.status, "published"),
-            orderBy: asc(products.position),
-            columns: { id: true, code: true, slug: true, name: true, art: true, color: true, unitPrice: true, unitLabel: true },
-            with: { images: { limit: 1, orderBy: asc(productImages.position) } },
-          },
-        },
-      },
-    },
+    with: { groups: { orderBy: asc(categoryGroups.position), with: groupItemsWith } },
   });
+
+export const findCategoryById = (id: string, tx: Tx = db) => tx.query.categories.findFirst({ where: eq(categories.id, id) });
 
 export const findCategoryBySlug = (slug: string, tx: Tx = db) =>
   tx.query.categories.findFirst({ where: eq(categories.slug, slug) });
@@ -89,6 +101,7 @@ export const findProductByPath = (categorySlug: string, slug: string, tx: Tx = d
     with: {
       category: true,
       group: true,
+      type: typeLinkWith,
       images: { orderBy: asc(productImages.position) },
       variations: variationsWithChoices,
     },
@@ -100,6 +113,7 @@ export const findProductById = (id: string, tx: Tx = db) =>
     with: {
       category: true,
       group: true,
+      type: typeLinkWith,
       images: { orderBy: asc(productImages.position) },
       variations: variationsWithChoices,
     },
@@ -112,6 +126,7 @@ export const findProductByCode = (code: string, tx: Tx = db) =>
     with: {
       category: true,
       group: true,
+      type: typeLinkWith,
       images: { orderBy: asc(productImages.position) },
       variations: variationsWithChoices,
     },

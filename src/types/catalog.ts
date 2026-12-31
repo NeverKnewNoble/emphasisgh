@@ -1,14 +1,62 @@
 import type { ArtKind } from "./art";
+import type { Product } from "./product";
 
 /* Catalogue structure: category → groups → items,
    e.g. Clothing & bags → Clothing → T-shirts */
 
+/* A menu item in a group. From the database it is a product type (ProductType); `count` is how
+   many published products it holds: 2+ means /shop/{category}/{slug} lists them. */
 export interface CatalogItem {
   slug: string;
   name: string;
   art: ArtKind;
   color?: string;
+  count?: number;
+  /* uploaded type picture, or the first product's photo */
+  picture?: string;
+  /* lowest starting price of its products */
+  fromPrice?: number;
 }
+
+/* What a product link needs (productHref in utils/product.ts) */
+export interface ProductLinkInput {
+  categorySlug: string;
+  slug: string;
+  typeSlug?: string;
+  /* published products in its type; 2+ puts the product under the type's address */
+  typeCount?: number;
+}
+
+/* A menu item with two or more products: its list page, /shop/{category}/{slug} */
+export interface ProductType {
+  id: string;
+  slug: string;
+  name: string;
+  intro: string;
+  picture?: string;
+  categorySlug: string;
+  categoryName: string;
+  groupSlug?: string;
+  groupName?: string;
+  products: ProductTypeCard[];
+}
+
+/* One product on a type's list page */
+export interface ProductTypeCard {
+  slug: string;
+  name: string;
+  summary: string;
+  art: ArtKind;
+  color?: string;
+  image?: string;
+  price: number;
+  href: string;
+}
+
+/* What /shop/{category}/{item} shows (_lib/catalog.ts resolveShopItem) */
+export type ShopItemResolution =
+  | { kind: "type"; type: ProductType }
+  | { kind: "product"; product: Product & { images: string[] } };
 
 export interface CatalogGroup {
   slug: string;

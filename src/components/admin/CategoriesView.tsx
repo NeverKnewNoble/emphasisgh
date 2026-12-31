@@ -16,6 +16,7 @@ import { AdminLoadError } from "./AdminLoadState";
 import CategoriesSkeleton from "@/components/skeleton/admin/CategoriesSkeleton";
 import CategoryForm from "./CategoryForm";
 import PageHeader from "./PageHeader";
+import CategoryMenuItems from "./ProductTypesPanel";
 import Switch from "./Switch";
 
 const moveButton = `grid size-8 place-items-center rounded-md ring-1 ring-line hover:ring-ink/30 disabled:opacity-30 ${focus}`;
@@ -107,6 +108,7 @@ function CategoryRow({ category: c, index, total, others, onMove, onSave, onTogg
               Add sections<span className="sr-only"> to {c.name}</span>
             </button>
           )}
+          {c.groups.length > 0 && <CategoryMenuItems category={c} />}
         </div>
 
         <div className="flex w-full items-center justify-between gap-4 border-t border-line pt-4 sm:w-auto sm:flex-col sm:items-end sm:border-0 sm:pt-0">

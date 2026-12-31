@@ -2,11 +2,13 @@ import "server-only";
 import { and, asc, eq, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/db";
 import type { Tx } from "@/types/db";
-import { categories, categoryGroups, products, savedDesigns } from "@/db/schema";
+import { categories, categoryGroups, productTypes, products, savedDesigns } from "@/db/schema";
+import { groupItemsWith } from "./catalog";
+import { publishedCountSql, typeLinkWith } from "./product-types";
 
 /* Extra reads for the public catalogue / account routes (src/app/api/catalog, search, account/favourites). */
 
-/* menu: visible categories, their groups, and each group's published products (slug + name only) */
+/* menu: visible categories, their groups, and each group's types and published products */
 export const listMenuCategories = (tx: Tx = db) =>
   tx.query.categories.findMany({
     where: eq(categories.visible, true),
@@ -16,13 +18,7 @@ export const listMenuCategories = (tx: Tx = db) =>
       groups: {
         orderBy: asc(categoryGroups.position),
         columns: { slug: true, name: true },
-        with: {
-          products: {
-            where: eq(products.status, "published"),
-            orderBy: asc(products.position),
-            columns: { slug: true, name: true },
-          },
-        },
+        with: groupItemsWith,
       },
     },
   });
@@ -55,10 +51,13 @@ export async function searchCandidates(terms: string[], limit = 300, tx: Tx = db
       categoryName: categories.name,
       categoryTitle: categories.title,
       groupName: categoryGroups.name,
+      typeSlug: productTypes.slug,
+      typeCount: publishedCountSql(),
     })
     .from(products)
     .innerJoin(categories, eq(categories.id, products.categoryId))
     .leftJoin(categoryGroups, eq(categoryGroups.id, products.groupId))
+    .leftJoin(productTypes, eq(productTypes.id, products.typeId))
     .where(
       and(
         eq(products.status, "published"),
@@ -73,7 +72,7 @@ export async function searchCandidates(terms: string[], limit = 300, tx: Tx = db
 /* the fields a FavouriteItem needs, with status so callers can drop unpublished products */
 const refColumns = {
   columns: { id: true, slug: true, name: true, art: true, color: true, unitPrice: true, status: true },
-  with: { category: { columns: { slug: true, name: true, visible: true } } },
+  with: { category: { columns: { slug: true, name: true, visible: true } }, type: typeLinkWith },
 } as const;
 
 export const findProductRefById = (id: string, tx: Tx = db) =>

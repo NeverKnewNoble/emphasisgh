@@ -1,8 +1,15 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { AdminProductFilter, Tx } from "@/types/db";
-import { categories, categoryGroups, productImages, productVariations, products, uploads, variationSets } from "@/db/schema";
+import { categories, categoryGroups, productImages, productTypes, productVariations, products, uploads, variationSets } from "@/db/schema";
+import { publishedCountSql } from "./product-types";
+
+/* the product's menu item, for its shop link (productHref) */
+const adminType = {
+  columns: { id: true, slug: true, name: true },
+  extras: { publishedCount: publishedCountSql().as("published_count") },
+} as const;
 
 /* Extra queries for the admin catalogue routes (products, categories, variations). */
 
@@ -23,6 +30,7 @@ export const listAdminProducts = (filter: AdminProductFilter & { limit: number; 
     with: {
       category: { columns: { slug: true, name: true } },
       group: { columns: { slug: true, name: true } },
+      type: adminType,
       variations: { columns: { setId: true }, orderBy: asc(productVariations.position) },
     },
   });
@@ -37,6 +45,7 @@ export const findAdminProductByCode = (code: string, tx: Tx = db) =>
     with: {
       category: { columns: { slug: true, name: true } },
       group: { columns: { slug: true, name: true } },
+      type: adminType,
       variations: { columns: { setId: true }, orderBy: asc(productVariations.position) },
       images: { orderBy: asc(productImages.position) },
     },
@@ -71,10 +80,27 @@ export const listProductImageUrlsByCodes = async (codes: string[], tx: Tx = db) 
       ).map((r) => r.url)
     : [];
 
-export const deleteProductsByCodes = async (codes: string[], tx: Tx = db) =>
-  codes.length
-    ? (await tx.delete(products).where(inArray(products.code, codes)).returning({ id: products.id })).length
-    : 0;
+/* Deletes the products, then any menu item of their own they leave empty (named after the product,
+   with no picture or introduction of its own). Returns how many products were deleted. */
+export async function deleteProductsByCodes(codes: string[], tx: Tx = db) {
+  if (!codes.length) return 0;
+  const gone = await tx.delete(products).where(inArray(products.code, codes)).returning({ typeId: products.typeId, slug: products.slug });
+  for (const { typeId, slug } of gone) {
+    if (!typeId) continue;
+    await tx
+      .delete(productTypes)
+      .where(
+        and(
+          eq(productTypes.id, typeId),
+          eq(productTypes.slug, slug),
+          isNull(productTypes.picture),
+          eq(productTypes.intro, ""),
+          sql`not exists (select 1 from "products" as "pe" where "pe"."type_id" = ${productTypes.id})`,
+        ),
+      );
+  }
+  return gone.length;
+}
 
 /* confirmed uploads with one of these public URLs */
 export const findConfirmedUploadsByUrl = (urls: string[], tx: Tx = db) =>
@@ -113,10 +139,12 @@ export const productCountByGroup = (categoryId: string, tx: Tx = db) =>
     .where(eq(products.categoryId, categoryId))
     .groupBy(products.groupId);
 
-export const moveGroupProducts = (fromGroupIds: string[], toGroupId: string | null, tx: Tx = db) =>
-  fromGroupIds.length
-    ? tx.update(products).set({ groupId: toGroupId }).where(inArray(products.groupId, fromGroupIds))
-    : Promise.resolve();
+/* products and their menu items move to another section together */
+export async function moveGroupProducts(fromGroupIds: string[], toGroupId: string | null, tx: Tx = db) {
+  if (!fromGroupIds.length) return;
+  await tx.update(products).set({ groupId: toGroupId }).where(inArray(products.groupId, fromGroupIds));
+  await tx.update(productTypes).set({ groupId: toGroupId }).where(inArray(productTypes.groupId, fromGroupIds));
+}
 
 /* slugs that exist in both categories (would clash after moving products across) */
 export const clashingProductSlugs = async (fromCategoryId: string, toCategoryId: string, tx: Tx = db) => {
@@ -128,8 +156,9 @@ export const clashingProductSlugs = async (fromCategoryId: string, toCategoryId:
   return rows.map((r) => r.slug);
 };
 
+/* the menu items stay behind (they are deleted with the category), so the products arrive with none */
 export const moveCategoryProducts = (fromCategoryId: string, toCategoryId: string, tx: Tx = db) =>
-  tx.update(products).set({ categoryId: toCategoryId, groupId: null }).where(eq(products.categoryId, fromCategoryId));
+  tx.update(products).set({ categoryId: toCategoryId, groupId: null, typeId: null }).where(eq(products.categoryId, fromCategoryId));
 
 /* ---------- variations ---------- */
 

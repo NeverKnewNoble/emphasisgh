@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { categories, categoryGroups, productImages, productVariations, products, variationChoices, variationSets } from "./catalog";
+import { categories, categoryGroups, productImages, productTypes, productVariations, products, variationChoices, variationSets } from "./catalog";
 import { promoCodes } from "./checkout";
 import { trainingApplications, trainingCourses } from "./content";
 import { orderEvents, orderItemFiles, orderItems, orders, payments } from "./orders";
@@ -25,15 +25,23 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
   groups: many(categoryGroups),
+  types: many(productTypes),
   products: many(products),
 }));
 export const categoryGroupsRelations = relations(categoryGroups, ({ one, many }) => ({
   category: one(categories, { fields: [categoryGroups.categoryId], references: [categories.id] }),
+  types: many(productTypes),
+  products: many(products),
+}));
+export const productTypesRelations = relations(productTypes, ({ one, many }) => ({
+  category: one(categories, { fields: [productTypes.categoryId], references: [categories.id] }),
+  group: one(categoryGroups, { fields: [productTypes.groupId], references: [categoryGroups.id] }),
   products: many(products),
 }));
 export const productsRelations = relations(products, ({ one, many }) => ({
   category: one(categories, { fields: [products.categoryId], references: [categories.id] }),
   group: one(categoryGroups, { fields: [products.groupId], references: [categoryGroups.id] }),
+  type: one(productTypes, { fields: [products.typeId], references: [productTypes.id] }),
   images: many(productImages),
   variations: many(productVariations),
 }));

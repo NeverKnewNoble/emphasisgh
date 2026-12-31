@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   adminCategoriesService,
+  adminProductTypesService,
   adminProductsService,
   adminSettingsService,
   adminVariationsService,
@@ -15,12 +16,14 @@ import {
   type CategoryInput,
   type Paged,
   type ProductInput,
+  type ProductTypeInput,
+  type ProductTypePatch,
   type VariationInput,
 } from "@/services";
 import { adminKeys } from "@/queries/admin";
 import { catalogKeys } from "@/queries/catalog";
 import { siteKeys } from "@/queries/site";
-import type { AdminProduct, PublishState } from "@/types/admin";
+import type { AdminProduct, AdminProductType, PublishState } from "@/types/admin";
 import type { SiteSettings } from "@/types/services";
 import type { PhotoDefaults } from "@/types/site";
 import { moveItem } from "@/utils/adminCategories";
@@ -29,6 +32,9 @@ import { moveItem } from "@/utils/adminCategories";
 
 const refreshProducts = (client: QueryClient) => {
   void client.invalidateQueries({ queryKey: adminKeys.products.lists });
+  /* menu item counts (the editor's "Shown under" list and the categories page) change with products */
+  void client.invalidateQueries({ queryKey: adminKeys.products.details });
+  void client.invalidateQueries({ queryKey: adminKeys.categories });
   void client.invalidateQueries({ queryKey: adminKeys.dashboard });
   void client.invalidateQueries({ queryKey: catalogKeys.all });
 };
@@ -164,6 +170,62 @@ export function useCategoryMutations() {
   });
 
   return { create, update, setVisible, reorder, remove };
+}
+
+/*
+  Menu item (product type) writes from the categories page. Menu items arrive with the categories
+  (GET /api/admin/categories), so each write updates that list and refetches it.
+*/
+export function useProductTypeMutations() {
+  const client = useQueryClient();
+  const key = adminKeys.categories;
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: key });
+    void client.invalidateQueries({ queryKey: adminKeys.products.all });
+    void client.invalidateQueries({ queryKey: catalogKeys.all });
+  };
+  /* change one category's menu items in the cached list */
+  const patchTypes = (categorySlug: string, fn: (types: AdminProductType[]) => AdminProductType[]) =>
+    client.setQueryData<AdminCategoryDetail[]>(key, (old) =>
+      old?.map((c) => (c.slug === categorySlug ? { ...c, types: fn(c.types ?? []) } : c)),
+    );
+
+  const create = useMutation<AdminProductType, ApiError, ProductTypeInput>({
+    mutationFn: (input) => adminProductTypesService.create(input),
+    onSuccess: (saved) => patchTypes(saved.categorySlug, (list) => [...list, saved]),
+    onSettled: refresh,
+  });
+
+  const update = useMutation<AdminProductType, ApiError, { id: string; patch: ProductTypePatch }>({
+    mutationFn: ({ id, patch }) => adminProductTypesService.update(id, patch),
+    onSuccess: (saved) => patchTypes(saved.categorySlug, (list) => list.map((t) => (t.id === saved.id ? saved : t))),
+    onSettled: refresh,
+  });
+
+  const remove = useMutation<void, ApiError, AdminProductType>({
+    mutationFn: (type) => adminProductTypesService.remove(type.id),
+    onSuccess: (_v, type) => patchTypes(type.categorySlug, (list) => list.filter((t) => t.id !== type.id)),
+    onSettled: refresh,
+  });
+
+  /* up/down arrows inside a section: `ids` is that section's new order, shown at once */
+  const reorder = useMutation<void, ApiError, { categorySlug: string; ids: string[] }, { previous?: AdminCategoryDetail[] }>({
+    mutationFn: ({ ids }) => adminProductTypesService.reorder(ids),
+    onMutate: async ({ categorySlug, ids }) => {
+      await client.cancelQueries({ queryKey: key });
+      const previous = client.getQueryData<AdminCategoryDetail[]>(key);
+      patchTypes(categorySlug, (list) =>
+        list.map((t) => (ids.includes(t.id) ? { ...t, position: ids.indexOf(t.id) } : t)).sort((a, b) => a.position - b.position),
+      );
+      return { previous };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.previous) client.setQueryData(key, ctx.previous);
+    },
+    onSettled: refresh,
+  });
+
+  return { create, update, remove, reorder };
 }
 
 export function useVariationMutations() {

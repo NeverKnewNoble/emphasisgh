@@ -1,147 +1,56 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import Carousel from "@/components/home/Carousel";
-import FavouriteButton from "@/components/favourites/FavouriteButton";
-import ProductConfigurator from "@/components/product/ProductConfigurator";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPageBody from "@/components/product/ProductPageBody";
+import ProductTypeView from "@/components/shop/ProductTypeView";
 import ProductSkeleton from "@/components/skeleton/shop/ProductSkeleton";
+import ProductTypeSkeleton from "@/components/skeleton/shop/ProductTypeSkeleton";
 import type { ProductContentProps } from "@/types/product";
-import { formatCedi } from "@/utils/format";
-import { getDeliveryOptions, getProductPage, getShopCategory, listShopCategories } from "@/app/api/_lib/catalog";
-import { productParams, relatedItems } from "@/utils/catalog";
-import { toFavourite } from "@/utils/product";
+import { listShopItemParams, resolveShopItem } from "@/app/api/_lib/catalog";
+import { productHref } from "@/utils/product";
 import { atLeastOne } from "@/utils/staticParams";
 
-/* Published products are prebuilt; one published later renders on request */
+/*
+  /shop/{category}/{item} is a menu item (product type) or a product:
+  a type with 2+ published products shows its list; otherwise the product's order form.
+*/
+
+/* Published products and types with 2+ products are prebuilt; ones added later render on request */
 export async function generateStaticParams() {
-  return atLeastOne(productParams(await listShopCategories()), { category: "__placeholder__", item: "__placeholder__" });
+  return atLeastOne(await listShopItemParams(), { category: "__placeholder__", item: "__placeholder__" });
 }
 
 export async function generateMetadata({ params }: PageProps<"/shop/[category]/[item]">): Promise<Metadata> {
   const { category, item } = await params;
-  const product = await getProductPage(category, item);
-  return product ? { title: `${product.name} | EMFARSIS`, description: product.summary } : {};
+  const found = await resolveShopItem(category, item);
+  if (!found) return {};
+  return found.kind === "type"
+    ? { title: `${found.type.name} | EMFARSIS`, description: found.type.intro }
+    : { title: `${found.product.name} | EMFARSIS`, description: found.product.summary };
 }
 
-const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
-
 /* URL params are read inside <Suspense> so client navigations can show the placeholder instantly */
-export default function ProductPage({ params }: PageProps<"/shop/[category]/[item]">) {
+export default function ShopItemPage({ params }: PageProps<"/shop/[category]/[item]">) {
   return (
     <Suspense fallback={<ProductSkeleton />}>
-      <ProductContent params={params} />
+      <ShopItemContent params={params} />
     </Suspense>
   );
 }
 
-
-async function ProductContent({ params }: ProductContentProps) {
+async function ShopItemContent({ params }: ProductContentProps) {
   const { category, item } = await params;
-  const [product, { delivery }] = await Promise.all([getProductPage(category, item), getDeliveryOptions()]);
-  if (!product) notFound();
-  const cat = await getShopCategory(product.categorySlug);
-  const related = relatedItems(cat, product.groupName, product.slug);
+  const found = await resolveShopItem(category, item);
+  if (!found) notFound();
 
-  return (
-    <div className="bg-white">
-      <nav aria-label="Breadcrumb" className="mx-auto max-w-360 px-5 py-3.5 lg:px-10">
-        <ol className="flex flex-wrap items-center gap-2 text-[14px]">
-          {[
-            { label: "Home", href: "/" },
-            { label: product.categoryName, href: `/shop/${product.categorySlug}` },
-          ].map((crumb) => (
-            <li key={crumb.href} className="flex items-center gap-2">
-              <Link href={crumb.href} className={`rounded-sm text-graphite hover:text-ink ${focus}`}>
-                {crumb.label}
-              </Link>
-              <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-graphite">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </li>
-          ))}
-          <li aria-current="page" className="font-medium">
-            {product.name}
-          </li>
-        </ol>
-      </nav>
-
-      <div className="mx-auto max-w-360 px-5 pt-4 pb-20 lg:px-10">
-        <ProductConfigurator product={product} delivery={delivery} />
-      </div>
-
-      {/* Details */}
-      <section id="details" aria-labelledby="details-title" className="scroll-mt-40 border-t border-line">
-        <div className="mx-auto grid max-w-360 gap-14 px-5 py-20 lg:grid-cols-2 lg:gap-20 lg:px-10">
-          <div>
-            <h2 id="details-title" className="max-w-[24ch] font-display text-[clamp(1.27rem,2.21vw,1.78rem)] font-semibold leading-[1.15] tracking-[-0.02em]">
-              {product.storyTitle}
-            </h2>
-            <ul className="mt-6 flex flex-col gap-2.5 text-[16px]">
-              {product.highlights.map((h) => (
-                <li key={h} className="flex gap-3">
-                  <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-orange" />
-                  {h}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-10 flex flex-col gap-7">
-              {product.story.map((s) => (
-                <div key={s.title}>
-                  <h3 className="text-[17px] font-bold">{s.title}</h3>
-                  <p className="mt-1.5 max-w-[62ch] text-[16px] leading-relaxed text-ink/80">{s.body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h2 className="font-display text-[clamp(1.27rem,2.21vw,1.78rem)] font-semibold tracking-[-0.02em]">Product details</h2>
-            <dl className="mt-6 divide-y divide-line border-y border-line text-[15px]">
-              {product.specs.map((s) => (
-                <div key={s.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 py-3.5">
-                  <dt className="font-semibold">{s.label}</dt>
-                  <dd className="text-ink/80">{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
-
-      {/* Related */}
-      {related.length > 0 && (
-        <section aria-labelledby="related-title" className="pb-24">
-          <div className="mx-auto max-w-360">
-            <h2
-              id="related-title"
-              className="mb-8 px-5 font-display text-[clamp(1.61rem,2.98vw,2.38rem)] font-bold tracking-[-0.02em] lg:px-10"
-            >
-              More {product.groupName.toLowerCase()}
-            </h2>
-            <Carousel labelledBy="related-title" itemsLabel="products">
-              {related.map((r) => {
-                return (
-                  <li key={r.slug} className="relative w-[60%] shrink-0 snap-start sm:w-[38%] md:w-[28%] lg:w-[calc((100%-3*1.25rem)/4)]">
-                    <Link
-                      href={`/shop/${product.categorySlug}/${r.slug}`}
-                      className="group block rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
-                    >
-                      <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper p-[10%] transition-colors group-hover:border-ink/30">
-                        <ProductArt kind={r.art} color={r.color} />
-                      </div>
-                      <h3 className="mt-4 text-[16px] font-semibold group-hover:underline group-hover:underline-offset-4">{r.name}</h3>
-                      <p className="mt-1 text-[15px] text-graphite">From {formatCedi(r.price)} each</p>
-                    </Link>
-                    {cat && <FavouriteButton className="absolute top-3 right-3" item={toFavourite(cat, r)} />}
-                  </li>
-                );
-              })}
-            </Carousel>
-          </div>
-        </section>
-      )}
-    </div>
-  );
+  if (found.kind === "type") {
+    return (
+      <Suspense fallback={<ProductTypeSkeleton />}>
+        <ProductTypeView type={found.type} />
+      </Suspense>
+    );
+  }
+  // a product reached by its own slug that now sits in a 2+ type lives under the type's address
+  if ((found.product.typeCount ?? 0) >= 2) redirect(productHref(found.product));
+  return <ProductPageBody product={found.product} />;
 }

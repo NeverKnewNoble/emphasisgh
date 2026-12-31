@@ -1,6 +1,6 @@
-import type { AdminCategoryDetail, AdminProductDetail, AdminVariationSet, ChoiceIn, ProductForAdmin } from "@/types/api/admin-catalog";
+import type { AdminCategoryDetail, AdminProductDetail, AdminVariationSet, ChoiceIn, ProductForAdmin, TypeWithCounts } from "@/types/api/admin-catalog";
 import type { CategoryGroupRow, CategoryRow, ProductImageRow, VariationChoiceRow, VariationSetRow } from "@/types/db";
-import type { AdminCategoryOption, AdminProduct } from "@/types/admin";
+import type { AdminCategoryOption, AdminProduct, AdminProductType } from "@/types/admin";
 import type { OptionChoice } from "@/types/product";
 
 /* Pure row → admin UI mappers for the admin product, category and variation routes (_lib/admin-catalog.ts). */
@@ -24,6 +24,7 @@ export const toAdminProduct = (p: ProductForAdmin): AdminProduct => ({
   tiers: p.tiers,
   variationIds: p.variations.map((v) => v.setId),
   customSize: p.customSize ?? null,
+  ...(p.type && { typeId: p.type.id, typeSlug: p.type.slug, typeName: p.type.name, typeCount: p.type.publishedCount }),
   status: p.status,
   updated: isoDate(p.updatedAt),
 });
@@ -44,9 +45,27 @@ export const toAdminProductDetail = (p: ProductForAdmin & { images: ProductImage
 
 /* ---------- categories ---------- */
 
+/* a menu item with its counts; the category gives the slugs for its ids */
+export const toAdminProductType = (
+  { type: t, productCount, publishedCount }: TypeWithCounts,
+  category: { slug: string; groups: Pick<CategoryGroupRow, "id" | "slug">[] },
+): AdminProductType => ({
+  id: t.id,
+  categorySlug: category.slug,
+  groupSlug: category.groups.find((g) => g.id === t.groupId)?.slug,
+  slug: t.slug,
+  name: t.name,
+  intro: t.intro,
+  picture: t.picture ?? undefined,
+  position: t.position,
+  productCount,
+  publishedCount,
+});
+
 export function toAdminCategory(
   c: CategoryRow & { groups: CategoryGroupRow[] },
   counts: { categoryId: string; groupId: string | null; n: number }[],
+  types: TypeWithCounts[] = [],
 ): AdminCategoryDetail {
   const mine = counts.filter((r) => r.categoryId === c.id);
   return {
@@ -68,14 +87,31 @@ export function toAdminCategory(
       allLabel: g.allLabel,
       productCount: mine.find((r) => r.groupId === g.id)?.n ?? 0,
     })),
+    types: types.filter((t) => t.type.categoryId === c.id).map((t) => toAdminProductType(t, c)),
   };
 }
 
 export const defaultAllLabel = (groupName: string) => `Shop all ${groupName.toLowerCase()}`;
 
-/* category options for the product editor's selects (group names, as the editor uses) */
-export const toCategoryOptions = (rows: (CategoryRow & { groups: CategoryGroupRow[] })[]): AdminCategoryOption[] =>
-  rows.map((c) => ({ slug: c.slug, name: c.name, groups: c.groups.map((g) => g.name) }));
+/* category options for the product editor's selects (group names, as the editor uses), with each category's menu items */
+export const toCategoryOptions = (
+  rows: (CategoryRow & { groups: CategoryGroupRow[] })[],
+  types: TypeWithCounts[] = [],
+): AdminCategoryOption[] =>
+  rows.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    groups: c.groups.map((g) => g.name),
+    types: types
+      .filter(({ type: t }) => t.categoryId === c.id)
+      .map(({ type: t, productCount }) => ({
+        id: t.id,
+        name: t.name,
+        slug: t.slug,
+        groupName: c.groups.find((g) => g.id === t.groupId)?.name,
+        count: productCount,
+      })),
+  }));
 
 /* ---------- variations ---------- */
 

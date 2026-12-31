@@ -1,4 +1,4 @@
-import type { Category, ShopItem } from "@/types/catalog";
+import type { Category, ProductLinkInput, ShopItem } from "@/types/catalog";
 import type { FavouriteItem } from "@/types/favourites";
 import type { Product } from "@/types/product";
 import { CATEGORIES, PRODUCT_OVERRIDES, PRODUCT_TEMPLATES } from "./sampleData";
@@ -75,10 +75,15 @@ export const startingPrice = (categorySlug: string, itemSlug: string) =>
 /* What a favourites button saves for a shop item (id "category/item", as FavouriteItem.id expects) */
 export const toFavourite = (cat: Pick<Category, "slug" | "name">, item: ShopItem): FavouriteItem => ({
   id: `${cat.slug}/${item.slug}`,
-  href: `/shop/${cat.slug}/${item.slug}`,
+  href: productHref({ categorySlug: cat.slug, slug: item.slug }),
   name: item.name,
   categoryName: cat.name,
   art: item.art,
   color: item.color,
   price: item.price,
 });
+
+/* A product's web address. While its type (menu item) holds one product it is /shop/{category}/{product};
+   once the type holds two or more, /shop/{category}/{type} lists them and the product moves under it. */
+export const productHref = ({ categorySlug, slug, typeSlug, typeCount }: ProductLinkInput) =>
+  typeSlug && (typeCount ?? 0) >= 2 ? `/shop/${categorySlug}/${typeSlug}/${slug}` : `/shop/${categorySlug}/${slug}`;

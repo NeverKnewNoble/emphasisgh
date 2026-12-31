@@ -7,7 +7,8 @@ import {
   listMenuCategories,
   searchCandidates,
 } from "@/db/queries/catalog-routes";
-import { findCategoryWithProducts, findProductByPath, listCategories } from "@/db/queries/catalog";
+import { findCategoryWithProducts, findProductById, findProductByPath, listCategories } from "@/db/queries/catalog";
+import { findTypePage, listTypedProductPaths } from "@/db/queries/product-types";
 import { listDeliveryOptions } from "@/db/queries/checkout";
 import { getSettings, listHeroSlides, listPromoDeals, listTrainingCourses } from "@/db/queries/content";
 import { nearestProductNames } from "@/db/queries/search";
@@ -19,8 +20,8 @@ import type { ReadySection } from "@/types/site";
 import type { SiteSettings } from "@/types/db";
 import type { SiteContent } from "@/types/home";
 import type { FavouriteItem } from "@/types/favourites";
-import type { ShopCategory } from "@/types/catalog";
-import { toShopCategory } from "@/utils/catalog";
+import type { ProductType, ShopCategory, ShopItemResolution } from "@/types/catalog";
+import { productParams, toShopCategory } from "@/utils/catalog";
 import type { DeliveryOption } from "@/types/product";
 import type { SearchCategoryMatch, SearchOutcome, SearchResult, SearchSort } from "@/types/search";
 import {
@@ -34,6 +35,7 @@ import {
   toHeroSlide,
   toMenu,
   toProduct,
+  toProductType,
   toPromoDeal,
   toReadyItem,
   toTrainingSession,
@@ -48,7 +50,8 @@ import { TAGS } from "./cache";
   They take only plain arguments and never read cookies or headers.
 */
 
-/* published product in a visible category, or null (drafts and hidden categories 404) */
+/* published product in a visible category, or null (drafts and hidden categories 404).
+   Found by its own slug wherever it is listed; productHref(product) gives its proper address. */
 export async function getProductPage(categorySlug: string, itemSlug: string) {
   "use cache";
   cacheTag(TAGS.catalog);
@@ -56,6 +59,62 @@ export async function getProductPage(categorySlug: string, itemSlug: string) {
   const row = await findProductByPath(categorySlug, itemSlug);
   if (!row || row.status !== "published" || !row.category.visible) return null;
   return toProduct(row);
+}
+
+/* ---------- product types (menu items with a list page) ---------- */
+
+/* a type's list page for /shop/{category}/{type}: null when unknown, hidden, or holding fewer than 2 published products */
+export async function getProductTypePage(categorySlug: string, typeSlug: string): Promise<ProductType | null> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const row = await findTypePage(categorySlug, typeSlug);
+  if (!row || !row.category.visible || row.products.length < 2) return null;
+  return toProductType(row);
+}
+
+/*
+  What /shop/{category}/{item} shows: a type with 2+ published products → its list page;
+  a type with one → that product (whose slug may differ from the type's); otherwise a product
+  with that slug (which may sit in a 2+ type: compare productHref(product) to redirect). null → 404.
+*/
+export async function resolveShopItem(categorySlug: string, item: string): Promise<ShopItemResolution | null> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const row = await findTypePage(categorySlug, item);
+  if (row?.category.visible) {
+    if (row.products.length >= 2) return { kind: "type", type: toProductType(row) };
+    if (row.products.length === 1) {
+      const only = await findProductById(row.products[0].id);
+      if (only && only.status === "published") return { kind: "product", product: toProduct(only) };
+    }
+  }
+  const product = await getProductPage(categorySlug, item);
+  return product ? { kind: "product", product } : null;
+}
+
+/* /shop/{category}/{type}/{product}: the product, only when it belongs to that type */
+export async function getProductInType(categorySlug: string, typeSlug: string, productSlug: string) {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const product = await getProductPage(categorySlug, productSlug);
+  return product && product.typeSlug === typeSlug ? product : null;
+}
+
+/* generateStaticParams for /shop/[category]/[item]: every product page and 2+ type list page address */
+export async function listShopItemParams(): Promise<{ category: string; item: string }[]> {
+  return productParams(await listShopCategories());
+}
+
+/* generateStaticParams for /shop/[category]/[item]/[product]: products inside 2+ types */
+export async function listTypedProductParams(): Promise<{ category: string; item: string; product: string }[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const rows = await listTypedProductPaths();
+  return rows.map((r) => ({ category: r.category, item: r.type, product: r.product }));
 }
 
 /* ---------- favourites ---------- */
@@ -96,7 +155,7 @@ async function searchCategories() {
     art: c.highlights[0]?.art ?? c.art,
     color: opt(c.highlights[0]?.color ?? c.color),
     text: words(`${c.name} ${c.title} ${c.slug.replace(/-/g, " ")} ${NAV_CATEGORIES.find((n) => n.href === `/shop/${c.slug}`)?.label ?? ""}`),
-    count: new Set(c.groups.flatMap((g) => g.products.map((p) => p.slug))).size,
+    count: new Set(c.groups.flatMap((g) => [...g.products, ...g.types.flatMap((t) => t.products)].map((p) => p.slug))).size,
   }));
 }
 
@@ -134,7 +193,11 @@ async function searchBase(q: string) {
     const name = nameWords.join(" ");
     if (name === phrase) score += 30;
     else if (name.startsWith(phrase)) score += 12;
-    const favourite = toFavourite({ ...r, category: { slug: r.categorySlug, name: r.categoryName } });
+    const favourite = toFavourite({
+      ...r,
+      category: { slug: r.categorySlug, name: r.categoryName },
+      type: r.typeSlug ? { slug: r.typeSlug, publishedCount: r.typeCount } : null,
+    });
     scored.push({
       id: favourite.id,
       href: favourite.href,

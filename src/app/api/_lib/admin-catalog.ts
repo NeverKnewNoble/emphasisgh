@@ -2,16 +2,29 @@ import "server-only";
 import { z } from "zod";
 import { db } from "@/db";
 import type { Tx } from "@/types/db";
-import type { CategoryGroupRow, VariationSetRow } from "@/types/db";
+import type { CategoryGroupRow, NewProductType, VariationSetRow } from "@/types/db";
 import {
   deleteGroups,
+  findCategoryById,
   findCategoryBySlug,
   insertGroups,
   listGroups,
   productCountByCategory,
   slugTaken,
   updateGroup,
+  updateProduct,
 } from "@/db/queries/catalog";
+import {
+  countProductsInType,
+  deleteType,
+  findTypeById,
+  insertType,
+  listTypesWithCounts,
+  nextTypePosition,
+  productSlugOutsideType,
+  typeSlugTaken,
+  updateType,
+} from "@/db/queries/product-types";
 import { findUploads } from "@/db/queries/uploads";
 import { findVariationSetsByIds, listVariationSets, variationUsage } from "@/db/queries/variations";
 import {
@@ -22,9 +35,9 @@ import {
   moveGroupProducts,
 } from "@/db/queries/admin-catalog-routes";
 import type { ArtKind } from "@/types/art";
-import type { CategoryInput, ChoiceIn, PictureKind } from "@/types/api/admin-catalog";
+import type { CategoryInput, ChoiceIn, PictureKind, ProductTypeInputOut } from "@/types/api/admin-catalog";
 import type { QuantityTier } from "@/types/product";
-import { defaultAllLabel, toAdminCategory, toAdminProductDetail, toVariationSet } from "@/utils/api/admin-catalog";
+import { defaultAllLabel, toAdminCategory, toAdminProductDetail, toAdminProductType, toVariationSet } from "@/utils/api/admin-catalog";
 import { slugify } from "@/utils/format";
 import { conflict, notFound, unprocessable } from "./errors";
 
@@ -114,6 +127,9 @@ export const productInput = z.object({
   turnaround: z.string().trim().max(120).optional(),
   /* null = shoppers can't type their own size; left out = unchanged on PATCH (off on create) */
   customSize: customSize.nullable().optional(),
+  /* the menu item it is shown under; null = its own menu item (made from its name and address).
+     Left out = unchanged on PATCH (its own on create, and reset to its own when the category changes) */
+  typeId: z.uuid().nullable().optional(),
 });
 export const productPatch = productInput.partial();
 
@@ -144,6 +160,28 @@ export const categoryInput = z.object({
   groups: z.array(groupInput).max(40),
 });
 export const categoryPatch = categoryInput.partial();
+
+/* a menu item (product type) in a category's section */
+export const productTypeInput = z.object({
+  categorySlug: z.string().trim().min(1, "Choose a category"),
+  /* the section's slug; null = no section (not shown in the menu) */
+  groupSlug: z.string().trim().nullable().optional(),
+  name: z.string().trim().min(1, "Give the menu item a name.").max(120),
+  slug: optionalSlug,
+  intro: z.string().trim().max(2000).optional(),
+  /* picture URL (or { uploadId }); null removes it */
+  picture: z.union([pictureUrl, z.object({ uploadId: z.uuid() })]).nullable().optional(),
+});
+export const productTypePatch = productTypeInput.omit({ categorySlug: true }).partial();
+
+/* PUT /api/admin/product-types/order: one section's menu items in their new order */
+export const productTypeOrderInput = z.object({
+  ids: z
+    .array(z.uuid())
+    .min(1)
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, "A menu item is listed twice"),
+});
 
 export const choiceInput = z.object({
   key: optionalSlug,
@@ -250,9 +288,19 @@ export async function checkVariationIds(ids: string[], tx: Tx = db) {
   }
 }
 
-export async function assertProductSlugFree(categoryId: string, slug: string, exceptId: string | undefined, tx: Tx = db) {
+/* typeId: the menu item the product will be in (undefined for a new one of its own); another menu item
+   with the same address would open instead of the product */
+export async function assertProductSlugFree(
+  categoryId: string,
+  slug: string,
+  exceptId: string | undefined,
+  typeId: string | undefined,
+  tx: Tx = db,
+) {
   if (await slugTaken(categoryId, slug, exceptId, tx))
     throw conflict("Another product in this category already uses that web address.", { slug: "Already used" });
+  if (await typeSlugTaken(categoryId, slug, typeId, tx))
+    throw conflict("A menu item in this category already uses that web address.", { slug: "Already used by a menu item" });
 }
 
 export async function loadProductDetail(code: string, tx: Tx = db) {
@@ -261,12 +309,138 @@ export async function loadProductDetail(code: string, tx: Tx = db) {
   return toAdminProductDetail(row);
 }
 
+/* ---------- product types (menu items) on products ---------- */
+
+type TypeRef = { id: string; categoryId: string; groupId: string | null; slug: string; name: string; intro: string; picture: string | null };
+
+/*
+  Which menu item a saved product goes in. `wanted`: the editor's choice (undefined = unchanged).
+  "join" = an existing item it shares (or will share) with other products; "own" = an item of its
+  own: the one it already has alone (`keep`), or a new one made after the product is saved.
+*/
+export async function planProductType(
+  categoryId: string,
+  categoryName: string,
+  wanted: string | null | undefined,
+  prev: { id: string; typeId: string | null; categoryId: string } | null,
+  tx: Tx,
+): Promise<{ kind: "join"; type: TypeRef } | { kind: "own"; keep?: TypeRef }> {
+  const sameCategory = prev?.categoryId === categoryId;
+  const choice = wanted !== undefined ? wanted : sameCategory ? (prev?.typeId ?? null) : null;
+  /* the item it is alone in now, kept as its own */
+  const alone = async () => {
+    if (!prev?.typeId || !sameCategory) return undefined;
+    const t = await findTypeById(prev.typeId, tx);
+    return t && (await countProductsInType(t.id, tx)) <= 1 ? t : undefined;
+  };
+  if (choice === null) return { kind: "own", keep: await alone() };
+  const type = await findTypeById(choice, tx);
+  if (!type || type.categoryId !== categoryId)
+    throw unprocessable(`That menu item isn't in ${categoryName}.`, { typeId: "Choose a menu item in this category" });
+  if (choice === prev?.typeId && (await alone())) return { kind: "own", keep: type };
+  return { kind: "join", type };
+}
+
+/*
+  Puts the product in the planned menu item. Joining: the product takes the item's section.
+  Its own: a kept item follows the product's section, and its name and address when they were the
+  product's; a new one is made from the product. An item of its own it left behind, now empty and
+  still named after it, is removed.
+*/
+export async function applyProductType(
+  plan: Awaited<ReturnType<typeof planProductType>>,
+  product: { id: string; categoryId: string; groupId: string | null; slug: string; name: string },
+  prev: { typeId: string | null; slug: string; name: string } | null,
+  tx: Tx,
+) {
+  let typeId: string;
+  let groupId = product.groupId;
+  if (plan.kind === "join") {
+    typeId = plan.type.id;
+    groupId = plan.type.groupId;
+  } else if (plan.keep) {
+    const t = plan.keep;
+    const values: Partial<NewProductType> = { groupId: product.groupId, updatedAt: new Date() };
+    if (prev && t.name === prev.name) values.name = product.name;
+    if (prev && t.slug === prev.slug && product.slug !== t.slug && !(await typeSlugTaken(t.categoryId, product.slug, t.id, tx)))
+      values.slug = product.slug;
+    await updateType(t.id, values, tx);
+    typeId = t.id;
+  } else {
+    /* the product's own address, unless a menu item somehow has it already */
+    let slug = product.slug;
+    for (let n = 2; await typeSlugTaken(product.categoryId, slug, undefined, tx); n++) slug = `${product.slug}-${n}`;
+    const row = await insertType(
+      {
+        categoryId: product.categoryId,
+        groupId: product.groupId,
+        slug,
+        name: product.name,
+        position: await nextTypePosition(product.categoryId, tx),
+      },
+      tx,
+    );
+    typeId = row.id;
+  }
+  await updateProduct(product.id, { typeId, groupId }, tx);
+
+  /* the item it left, when it was only ever this product's */
+  if (prev?.typeId && prev.typeId !== typeId) {
+    const old = await findTypeById(prev.typeId, tx);
+    if (old && old.slug === prev.slug && !old.picture && !old.intro && (await countProductsInType(old.id, tx)) === 0)
+      await deleteType(old.id, tx);
+  }
+}
+
+/* ---------- product types (the categories page) ---------- */
+
+/* the section (by slug) inside the category; null = none */
+export async function resolveTypeGroup(categoryId: string, categoryName: string, groupSlug: string | null | undefined, tx: Tx) {
+  if (!groupSlug) return null;
+  const found = (await listGroups(categoryId, tx)).find((g) => g.slug === groupSlug);
+  if (!found) throw unprocessable(`That section isn't in ${categoryName}.`, { groupSlug: "Choose a section in this category" });
+  return found.id;
+}
+
+/*
+  A menu item's address must be free in its category: no other menu item, and no product outside
+  this item, may use it (its address would open the wrong page).
+*/
+export async function assertTypeSlugFree(categoryId: string, slug: string, typeId: string | undefined, tx: Tx) {
+  if (await typeSlugTaken(categoryId, slug, typeId, tx))
+    throw conflict("Another menu item in this category already uses that web address.", { slug: "Already used" });
+  const product = await productSlugOutsideType(categoryId, slug, typeId, tx);
+  if (product)
+    throw conflict(`${product.name} already uses that web address in this category.`, { slug: "Already used by a product" });
+}
+
+/* menu item picture: undefined = unchanged, null = removed, else a checked URL */
+export async function resolveTypePicture(picture: ProductTypeInputOut["picture"], current: string | null, tx: Tx) {
+  if (picture === undefined || picture === null) return picture;
+  const pic = typeof picture === "string" ? { url: picture } : { uploadId: picture.uploadId };
+  const [out] = await resolvePictures([pic], "category_image", current ? [current] : [], "picture", tx);
+  return out.url;
+}
+
+/* one menu item as the categories page shows it */
+export async function loadAdminType(id: string, tx: Tx = db) {
+  const type = await findTypeById(id, tx);
+  if (!type) throw notFound("That menu item");
+  const [rows, groups, category] = await Promise.all([
+    listTypesWithCounts(type.categoryId, tx),
+    listGroups(type.categoryId, tx),
+    findCategoryById(type.categoryId, tx),
+  ]);
+  const row = rows.find((r) => r.type.id === id)!;
+  return toAdminProductType(row, { slug: category!.slug, groups });
+}
+
 /* ---------- categories ---------- */
 
 export async function loadAdminCategory(slug: string, tx: Tx = db) {
   const [row, counts] = await Promise.all([findCategoryWithGroups(slug, tx), productCountByCategory(tx)]);
   if (!row) throw notFound("That category");
-  return toAdminCategory(row, counts);
+  return toAdminCategory(row, counts, await listTypesWithCounts(row.id, tx));
 }
 
 /* name and slug unique across categories (CategoryForm's `others` check) */

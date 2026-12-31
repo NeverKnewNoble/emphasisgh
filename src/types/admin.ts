@@ -128,6 +128,11 @@ export interface AdminProduct {
   status: PublishState;
   /* typed-size pricing; null when shoppers can't type their own size */
   customSize: CustomSize | null;
+  /* the menu item (product type) it is listed under; typeCount is its published products (productHref) */
+  typeId?: string;
+  typeSlug?: string;
+  typeName?: string;
+  typeCount?: number;
   /* ISO date */
   updated: string;
 }
@@ -208,13 +213,57 @@ export interface AdminCategory {
   groups: AdminCategoryGroup[];
   /* uploaded category picture, fitted to the category tile size; the drawing is shown when empty */
   image?: string;
+  /* its menu items (product types), in order; filled by GET /api/admin/categories */
+  types?: AdminProductType[];
 }
 
-/* category plus its groups, for the product editor's selects */
+/* A menu item (product type) in a category, e.g. Banners → "Backdrop banners". With 2+ published
+   products the shop lists them at /shop/{category}/{slug}; with one it opens that product. */
+export interface AdminProductType {
+  id: string;
+  categorySlug: string;
+  /* the section it is listed under; none = not shown in the menu */
+  groupSlug?: string;
+  slug: string;
+  name: string;
+  intro: string;
+  picture?: string;
+  position: number;
+  /* every product in it, drafts included */
+  productCount: number;
+  publishedCount: number;
+}
+
+/* category plus its groups and menu items, for the product editor's selects */
 export interface AdminCategoryOption {
   slug: string;
   name: string;
   groups: string[];
+  /* its menu items in order; groupName: the section it is under (the select's groups), count: products in it, drafts included */
+  types?: { id: string; name: string; slug: string; groupName?: string; count: number }[];
+}
+
+/* A category's menu items on the categories page, section by section */
+export interface CategoryMenuItemsProps {
+  category: AdminCategory;
+}
+
+/* The menu items under one section on the categories page */
+export interface ProductTypesPanelProps {
+  category: AdminCategory;
+  /* the section's slug; undefined lists the items with no section */
+  groupSlug?: string;
+  groupName: string;
+  types: AdminProductType[];
+}
+
+/* Add or edit form for one menu item */
+export interface ProductTypeFormProps {
+  category: AdminCategory;
+  groupSlug?: string;
+  /* leave out to add a new one */
+  type?: AdminProductType;
+  onDone: () => void;
 }
 
 export interface CategoryRowProps {

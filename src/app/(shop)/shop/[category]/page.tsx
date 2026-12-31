@@ -9,8 +9,10 @@ import CategorySkeleton from "@/components/skeleton/shop/CategorySkeleton";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import IconBadge from "@/components/ui/IconBadge";
 import { PRODUCT_ICON_LABELS } from "@/components/ui/ProductIcon";
-import type { CategoryContentProps, CategoryNavProps } from "@/types/catalog";
+import CategorySidebar from "@/components/shop/CategorySidebar";
+import type { CategoryContentProps } from "@/types/catalog";
 import { getShopCategory, listShopCategories } from "@/app/api/_lib/catalog";
+import { formatCedi, pluralise } from "@/utils/format";
 import { toFavourite } from "@/utils/product";
 import { HEADER_PHOTOS } from "@/utils/sampleData";
 import { atLeastOne } from "@/utils/staticParams";
@@ -27,43 +29,6 @@ export async function generateMetadata({ params }: PageProps<"/shop/[category]">
 }
 
 const focus = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan";
-
-/* Sidebar list: groups and their items, as on the reference page */
-function GroupLinks({ cat }: CategoryNavProps) {
-  return (
-    <div className="divide-y divide-line">
-      {cat.groups.map((g) => (
-        <div key={g.slug} className="py-6 first:pt-0 last:pb-0">
-          <h3 className="text-[17px] font-bold tracking-[-0.01em]">
-            <a href={`#${g.slug}`} className={`rounded-sm hover:underline hover:underline-offset-4 ${focus}`}>
-              {g.name}
-            </a>
-          </h3>
-          <ul className="mt-3 flex flex-col">
-            {g.items.map((item) => (
-              <li key={item.slug}>
-                <Link
-                  href={`/shop/${cat.slug}/${item.slug}`}
-                  className={`block rounded-sm py-1.5 text-[15px] text-ink/80 transition-colors hover:text-cyan-ink ${focus}`}
-                >
-                  {item.name}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <a
-                href={`#${g.slug}`}
-                className={`block rounded-sm py-1.5 text-[15px] font-semibold text-cyan-ink hover:underline hover:underline-offset-4 ${focus}`}
-              >
-                {g.allLabel}
-              </a>
-            </li>
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /* Reading params is pushed into a child behind <Suspense>, so client navigations
    between categories can show the placeholder instantly while the page streams in. */
@@ -118,38 +83,7 @@ async function CategoryContent({ params }: CategoryContentProps) {
 
         {/* Sidebar: always open on desktop, collapsible on small screens */}
         <aside className="relative z-10 row-start-2 mt-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-10 lg:mb-20 lg:self-start">
-          <details className="group rounded-md border border-line bg-white lg:hidden">
-            <summary className={`flex cursor-pointer list-none items-center justify-between px-5 py-4 text-[16px] font-semibold ${focus}`}>
-              Browse {cat.name.toLowerCase()}
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="transition-transform group-open:rotate-180"
-                aria-hidden
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <div className="border-t border-line px-5 py-6">
-              <GroupLinks cat={cat} />
-            </div>
-          </details>
-
-          <nav
-            aria-label={`${cat.name} sections`}
-            className="hidden rounded-md bg-white p-8 shadow-[0_24px_60px_-30px_rgba(17,17,17,0.35)] ring-1 ring-line lg:block"
-          >
-            <h2 className="border-b border-line pb-6 font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">
-              {cat.name}
-            </h2>
-            <div className="pt-6">
-              <GroupLinks cat={cat} />
-            </div>
-          </nav>
+          <CategorySidebar cat={cat} onCategoryPage />
         </aside>
 
         {/* Header copy with the category's main products as icons; the photo shows on the right */}
@@ -193,25 +127,50 @@ async function CategoryContent({ params }: CategoryContentProps) {
                 {g.name}
               </h2>
               <Carousel labelledBy={`${g.slug}-title`} itemsLabel={g.name.toLowerCase()} inset={false} arrowTop="clamp(5rem, 8vw, 6.5rem)">
-                {g.items.map((item) => (
-                  <li
-                    key={item.slug}
-                    className="relative w-[42%] shrink-0 snap-start sm:w-[31%] md:w-[23%] lg:w-[calc((100%-3*1.25rem)/4)]"
-                  >
-                    <Link
-                      href={`/shop/${cat.slug}/${item.slug}`}
-                      className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-white transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan outline-none"
+                {g.items.map((item) => {
+                  // a menu item with two or more products opens their list, so it shows a count and the lowest price
+                  const many = (item.count ?? 0) >= 2;
+                  return (
+                    <li
+                      key={item.slug}
+                      className="relative w-[42%] shrink-0 snap-start sm:w-[31%] md:w-[23%] lg:w-[calc((100%-3*1.25rem)/4)]"
                     >
-                      <div className="aspect-square bg-paper p-[8%]">
-                        <div className="h-full w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                          <ProductArt kind={item.art} color={item.color} />
-                        </div>
-                      </div>
-                      <span className="flex min-h-15 items-center px-4 py-3 text-[15px] font-semibold leading-snug">{item.name}</span>
-                    </Link>
-                    <FavouriteButton item={toFavourite(cat, item)} className="absolute top-2.5 right-2.5" />
-                  </li>
-                ))}
+                      <Link
+                        href={`/shop/${cat.slug}/${item.slug}`}
+                        className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-white transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan outline-none"
+                      >
+                        {many && item.picture ? (
+                          <div className="aspect-square overflow-hidden bg-paper">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- photo uploaded by the admin */}
+                            <img
+                              src={item.picture}
+                              alt=""
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                            />
+                          </div>
+                        ) : (
+                          <div className="aspect-square bg-paper p-[8%]">
+                            <div className="h-full w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+                              <ProductArt kind={item.art} color={item.color} />
+                            </div>
+                          </div>
+                        )}
+                        {many ? (
+                          <span className="flex min-h-15 flex-col justify-center px-4 py-3">
+                            <span className="text-[15px] font-semibold leading-snug">{item.name}</span>
+                            <span className="mt-0.5 text-[14px] text-graphite">
+                              {pluralise(item.count ?? 0, "product")} · From {formatCedi(item.fromPrice ?? item.price)}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="flex min-h-15 items-center px-4 py-3 text-[15px] font-semibold leading-snug">{item.name}</span>
+                        )}
+                      </Link>
+                      {/* favourites hold single products, so a list of several has no heart */}
+                      {!many && <FavouriteButton item={toFavourite(cat, item)} className="absolute top-2.5 right-2.5" />}
+                    </li>
+                  );
+                })}
               </Carousel>
             </section>
           ))}

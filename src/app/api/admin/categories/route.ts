@@ -1,15 +1,16 @@
 import { db } from "@/db";
 import { insertCategory, listCategories, productCountByCategory } from "@/db/queries/catalog";
 import { listCategorySlugs } from "@/db/queries/admin-catalog-routes";
+import { listTypesWithCounts } from "@/db/queries/product-types";
 import { assertCategoryFree, categoryInput, loadAdminCategory, resolveCategoryImage, slugOrFromName, syncGroups } from "@/app/api/_lib/admin-catalog";
 import { toAdminCategory } from "@/utils/api/admin-catalog";
 import { TAGS, invalidate } from "@/app/api/_lib/cache";
 import { body, created, handle } from "@/app/api/_lib/http";
 
-/* GET → AdminCategory[] in menu order, with product counts per section */
+/* GET → AdminCategory[] in menu order, with product counts per section and each category's menu items */
 export const GET = handle("staff", async () => {
-  const [rows, counts] = await Promise.all([listCategories(), productCountByCategory()]);
-  return rows.map((c) => toAdminCategory(c, counts));
+  const [rows, counts, types] = await Promise.all([listCategories(), productCountByCategory(), listTypesWithCounts()]);
+  return rows.map((c) => toAdminCategory(c, counts, types));
 });
 
 /* POST  CategoryInput → 201 AdminCategory (added at the end of the menu) */

@@ -9,10 +9,10 @@ import Switch from "./Switch";
 const input =
   "h-11 w-full rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
 
-export const UNITS: Record<SizeUnit, { label: string; short: string; square: string; rate: string }> = {
-  ft: { label: "Feet", short: "ft", square: "square foot", rate: "Price per sq ft" },
-  in: { label: "Inches", short: "in", square: "square inch", rate: "Price per sq in" },
-  cm: { label: "Centimetres", short: "cm", square: "square centimetre", rate: "Price per cm²" },
+export const UNITS: Record<SizeUnit, { label: string; short: string; square: string; area: string; rate: string }> = {
+  ft: { label: "Feet", short: "ft", square: "square foot", area: "sq ft", rate: "Price per sq ft" },
+  in: { label: "Inches", short: "in", square: "square inch", area: "sq in", rate: "Price per sq in" },
+  cm: { label: "Centimetres", short: "cm", square: "square centimetre", area: "cm²", rate: "Price per cm²" },
 };
 
 /* used when switching on for a product that had no custom sizes */
@@ -58,18 +58,33 @@ function nice(n: number, unit: SizeUnit) {
   return Math.round(n / step) * step;
 }
 
-function example(cs: CustomSize, price: number) {
-  if (!(price > 0) || Object.keys(customSizeErrors(cs)).length) return null;
+/* a size about halfway between the smallest and largest, or null while the numbers can't be saved */
+function middleSize(cs: CustomSize) {
+  if (Object.keys(customSizeErrors(cs)).length) return null;
   const w = Math.min(cs.maxW, Math.max(cs.minW, nice((cs.minW + cs.maxW) / 2, cs.unit)));
   const h = Math.min(cs.maxH, Math.max(cs.minH, nice((cs.minH + cs.maxH) / 2, cs.unit)));
-  if (customSizeProblem(cs, w, h)) return null;
-  return { w, h, total: Math.round((price + customSizeExtra(cs, w, h)) * 100) / 100 };
+  return customSizeProblem(cs, w, h) ? null : { w, h };
+}
+
+function example(cs: CustomSize, price: number) {
+  const size = price > 0 ? middleSize(cs) : null;
+  return size && { ...size, total: Math.round((price + customSizeExtra(cs, size.w, size.h)) * 100) / 100 };
+}
+
+/* the rate worked through on one size, with the shop's maths (customSizeExtra), e.g. 23 sq ft above the smallest adds GH₵ 414 */
+function rateExample(cs: CustomSize) {
+  const size = middleSize(cs);
+  if (!size) return null;
+  const above = Math.round((size.w * size.h - cs.minW * cs.minH) * 100) / 100;
+  return above > 0 ? { ...size, above, adds: customSizeExtra(cs, size.w, size.h) } : null;
 }
 
 /* The product editor's "Custom sizes" section */
 export default function CustomSizeFields({ id, value, onChange, errors, price }: CustomSizeFieldsProps) {
   const unit = UNITS[value.unit];
   const sample = value.on ? example(readCustomSize(value), price) : null;
+  const read = value.on ? readCustomSize(value) : null;
+  const worked = read ? rateExample(read) : null;
 
   const field = (key: "csMinW" | "csMinH" | "csMaxW" | "csMaxH", prop: "minW" | "minH" | "maxW" | "maxH", label: string) => (
     <div className="min-w-0 flex-1">
@@ -143,13 +158,19 @@ export default function CustomSizeFields({ id, value, onChange, errors, price }:
                   value={value.rate}
                   onChange={(e) => onChange({ rate: e.target.value })}
                   aria-invalid={!!errors.csRate}
-                  aria-describedby={errors.csRate ? `${id}-csRate-error` : `${id}-csHelp`}
+                  aria-describedby={errors.csRate ? `${id}-csRate-error` : worked ? `${id}-csRateExample ${id}-csHelp` : `${id}-csHelp`}
                   className={`${input} min-w-0 rounded-l-none`}
                 />
               </div>
               {errors.csRate && (
                 <p id={`${id}-csRate-error`} className="mt-1.5 text-[14px] font-semibold text-[#c8102e]">
                   {errors.csRate}
+                </p>
+              )}
+              {!errors.csRate && worked && read && (
+                <p id={`${id}-csRateExample`} className="mt-1.5 text-[14px] text-graphite">
+                  Example: {sizeNumber(worked.w)} × {sizeNumber(worked.h)} {unit.short} is {sizeNumber(worked.above)} {unit.area} above the smallest size (
+                  {sizeNumber(read.minW)} × {sizeNumber(read.minH)} {unit.short}), so it adds {formatCedi(worked.adds)} to the base price.
                 </p>
               )}
             </div>

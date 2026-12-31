@@ -6,7 +6,7 @@ import type {
   signInInput, signUpInput, staffInviteInput, staffSignInInput, staffUpdateInput,
 } from "@/app/api/_lib/auth";
 import type { cartLineInput } from "@/app/api/_lib/cart";
-import type { categoryInput, productInput, variationInput } from "@/app/api/_lib/admin-catalog";
+import type { categoryInput, productInput, productTypeInput, productTypePatch, variationInput } from "@/app/api/_lib/admin-catalog";
 import type {
   contactInput, deliveryOptionInput, heroSlideInput, promoCodeInput, promoDealInput, promoPageInput,
   readyItemInput, readySectionInput, shopPageInput, trainingApplicationInput, trainingInput, APPLICATION_STATUSES, MESSAGE_STATUSES,
@@ -33,6 +33,8 @@ export type CartLineInput = z.input<typeof cartLineInput>;
 export type ProductInput = z.input<typeof productInput>;
 export type CategoryInput = z.input<typeof categoryInput>;
 export type VariationInput = z.input<typeof variationInput>;
+export type ProductTypeInput = z.input<typeof productTypeInput>;
+export type ProductTypePatch = z.input<typeof productTypePatch>;
 
 export type ReadyItemInput = z.input<typeof readyItemInput>;
 export type ReadySectionInput = z.input<typeof readySectionInput>;

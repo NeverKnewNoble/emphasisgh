@@ -91,6 +91,10 @@ export interface Product {
   categorySlug: string;
   categoryName: string;
   groupName: string;
+  /* the menu item it is listed under; with typeCount 2+ its address is /shop/{category}/{typeSlug}/{slug} */
+  typeSlug?: string;
+  typeName?: string;
+  typeCount?: number;
   name: string;
   art: ArtKind;
   color?: string;
@@ -146,6 +150,8 @@ export interface ProductContentProps {
 export interface ProductConfiguratorProps {
   product: Product;
   delivery: DeliveryOption[];
+  /* the product's own address (productHref), saved with cart lines and favourites */
+  href: string;
 }
 
 /* Selected choice id per option group id */

@@ -16,6 +16,7 @@ import { dataUrlToFile, toCategoryOptions, toEditorPhotos, toPhotoInput, usableV
 import { FIT_LABELS, PHOTO_SIZES, fitImage, isPicture } from "@/utils/imageFit";
 import { SITE_DEFAULTS } from "@/utils/siteContent";
 import { formatCedi, slugify } from "@/utils/format";
+import { productHref } from "@/utils/product";
 import { notify } from "@/utils/toast";
 import { focus, ghostButton, primaryButton, textLink } from "@/utils/ui";
 import { AdminLoadError } from "./AdminLoadState";
@@ -31,7 +32,9 @@ const legend = "text-[17px] font-bold";
 let photoKey = 0;
 
 /* API field names → this form's field ids */
-const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group", customSize: "customSize" };
+const FIELD_IDS: Record<string, string> = {
+  name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group", typeId: "type", customSize: "customSize",
+};
 
 /* Edit: GET /api/admin/products/[code] brings the product and both select lists in one call.
    New: the category and variation lists. */
@@ -84,6 +87,11 @@ function ProductForm({ product, categories, variations: allVariations }: Product
   const [description, setDescription] = useState(product?.description ?? "");
   const [categorySlug, setCategorySlug] = useState(product?.categorySlug ?? categories[0]?.slug ?? "");
   const [group, setGroup] = useState(product?.groupName ?? categories[0]?.groups[0] ?? "");
+  /* the menu item it is shown under; "" = its own menu item. One it holds alone counts as its own. */
+  const [typeId, setTypeId] = useState(() => {
+    const own = categories.find((c) => c.slug === product?.categorySlug)?.types?.find((t) => t.id === product?.typeId);
+    return own && own.count > 1 ? own.id : "";
+  });
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [unitLabel, setUnitLabel] = useState(product?.unitLabel ?? "piece");
   const [tiers, setTiers] = useState<QuantityTier[]>(product?.tiers ?? [{ qty: 1, discount: 0 }]);
@@ -136,6 +144,11 @@ function ProductForm({ product, categories, variations: allVariations }: Product
   const [saving, setSaving] = useState(false);
 
   const category = categories.find((c) => c.slug === categorySlug);
+  /* menu items it can join: every one in the category except the one it holds alone */
+  const typeChoices = (category?.types ?? []).filter((t) => !(t.id === product?.typeId && t.count <= 1));
+  const chosenType = typeChoices.find((t) => t.id === typeId);
+  /* with others in its menu item, its address goes under the item's (while 2+ of them are live) */
+  const shared = !!chosenType && chosenType.count + (chosenType.id === product?.typeId ? 0 : 1) >= 2;
   const priceNumber = Number(price);
   const best = tiers.length ? tiers[tiers.length - 1] : undefined;
 
@@ -196,7 +209,8 @@ function ProductForm({ product, categories, variations: allVariations }: Product
         name: name.trim(),
         slug: slug.trim(),
         categorySlug,
-        groupSlug: group || null,
+        groupSlug: (chosenType ? chosenType.groupName : group) || null,
+        typeId: chosenType?.id ?? null,
         description: description.trim(),
         price: priceNumber,
         unitLabel: unitLabel.trim(),
@@ -216,7 +230,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
           id: toastId,
           description: `${saved.name}, ${live ? "live in the shop" : "saved as a draft"}.`,
           action: live
-            ? { label: "View in shop", onClick: () => window.open(`/shop/${saved.categorySlug}/${saved.slug}`, "_blank") }
+            ? { label: "View in shop", onClick: () => window.open(productHref(saved), "_blank") }
             : { label: "Add another", onClick: () => router.push("/admin/products/new") },
         });
         router.replace(`/admin/products/${saved.id}`);
@@ -275,7 +289,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
         description={isNew ? "Fill in the details customers see, then save it as a draft or put it live." : `${product.id}, in ${product.categoryName}`}
         actions={
           !isNew && (
-            <Link href={`/shop/${product.categorySlug}/${product.slug}`} target="_blank" className={ghostButton}>
+            <Link href={productHref(product)} target="_blank" className={ghostButton}>
               View in shop
             </Link>
           )
@@ -311,7 +325,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
                 </label>
                 <div className="flex">
                   <span aria-hidden className="flex items-center rounded-l-md border border-r-0 border-line bg-paper px-3 text-[15px] whitespace-nowrap text-graphite">
-                    /shop/{categorySlug}/
+                    /shop/{categorySlug}/{shared && chosenType ? `${chosenType.slug}/` : ""}
                   </span>
                   <input
                     id={`${id}-slug`}
@@ -350,6 +364,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
                     onChange={(e) => {
                       setCategorySlug(e.target.value);
                       setGroup(categories.find((c) => c.slug === e.target.value)?.groups[0] ?? "");
+                      setTypeId(""); // menu items belong to one category
                     }}
                     className={input}
                   >
@@ -364,14 +379,76 @@ function ProductForm({ product, categories, variations: allVariations }: Product
                   <label htmlFor={`${id}-group`} className="mb-1.5 block text-[15px] font-semibold">
                     Section
                   </label>
-                  <select id={`${id}-group`} value={group} onChange={(e) => setGroup(e.target.value)} className={input}>
+                  <select
+                    id={`${id}-group`}
+                    value={chosenType ? (chosenType.groupName ?? "") : group}
+                    disabled={!!chosenType}
+                    onChange={(e) => setGroup(e.target.value)}
+                    aria-describedby={chosenType ? `${id}-group-hint` : undefined}
+                    className={`${input} disabled:bg-paper disabled:text-graphite`}
+                  >
+                    {chosenType && !chosenType.groupName && <option value="">No section</option>}
                     {category?.groups.map((g) => (
                       <option key={g} value={g}>
                         {g}
                       </option>
                     ))}
                   </select>
+                  {chosenType && (
+                    <p id={`${id}-group-hint`} className="mt-1.5 text-[14px] text-graphite">
+                      The section of {chosenType.name}.
+                    </p>
+                  )}
                 </div>
+              </div>
+              <div>
+                <label htmlFor={`${id}-type`} className="mb-1.5 block text-[15px] font-semibold">
+                  Shown under
+                </label>
+                <select
+                  id={`${id}-type`}
+                  value={chosenType ? typeId : ""}
+                  onChange={(e) => setTypeId(e.target.value)}
+                  aria-invalid={!!errors.type}
+                  aria-describedby={errors.type ? `${id}-type-error` : `${id}-type-hint`}
+                  className={input}
+                >
+                  <option value="">Its own menu item</option>
+                  {(category?.groups ?? []).map((g) => {
+                    const inGroup = typeChoices.filter((t) => t.groupName === g);
+                    return inGroup.length ? (
+                      <optgroup key={g} label={g}>
+                        {inGroup.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name} ({t.count})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null;
+                  })}
+                  {typeChoices.some((t) => !t.groupName || !category?.groups.includes(t.groupName)) && (
+                    <optgroup label="Not in a section">
+                      {typeChoices
+                        .filter((t) => !t.groupName || !category?.groups.includes(t.groupName))
+                        .map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name} ({t.count})
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                </select>
+                {errors.type ? (
+                  fieldError("type")
+                ) : (
+                  <p id={`${id}-type-hint`} className="mt-1.5 text-[14px] text-graphite">
+                    {chosenType
+                      ? shared
+                        ? `The menu shows ${chosenType.name}, which lists this product with the others in it.`
+                        : `The menu shows ${chosenType.name}, which opens this product while it is the only one.`
+                      : "The menu shows this product by its own name. Pick a menu item to list it with similar products."}
+                  </p>
+                )}
               </div>
             </div>
           </fieldset>
