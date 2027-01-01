@@ -23,7 +23,7 @@ export type VariationInput = z.infer<typeof variationInput>;
 export type VariationPatch = z.infer<typeof variationPatch>;
 export type ChoiceIn = z.infer<typeof choiceInput>;
 
-export type PictureKind = "product_image" | "category_image";
+export type PictureKind = "product_image" | "product_video" | "category_image";
 
 export type ProductForAdmin = ProductRow & {
   category: { slug: string; name: string };
@@ -35,6 +35,7 @@ export type AdminProductDetail = AdminProduct & {
   groupSlug?: string;
   minQuantity: number;
   photos: { url: string; alt: string }[];
+  video?: string;
   badges: string[];
   highlights: string[];
   storyTitle: string;

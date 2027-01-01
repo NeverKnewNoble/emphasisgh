@@ -49,6 +49,8 @@ export interface PromoPage {
   /* how the banner sits in the header, and which part shows; filled and centred when missing */
   imageFit?: PhotoFit;
   imagePosition?: string;
+  /* the header's background, "#rrggbb": beside the banner and shading it behind the words; black when missing */
+  fillColor?: string;
   /* picture of the square Promotions block on the home page; the banner picture when empty */
   blockImage?: string;
   blockPosition?: string;
@@ -180,6 +182,8 @@ export interface BandPhoto {
   position?: string;
   /* "contain" shows the whole picture; filled and cropped when missing */
   fit?: PhotoFit;
+  /* "#rrggbb" used for the band and its shade in place of black */
+  fill?: string;
 }
 
 export interface HeaderPhotoProps {
@@ -187,6 +191,17 @@ export interface HeaderPhotoProps {
   /* "side" darkens the left, where the text is; "even" darkens the whole band */
   shade?: "side" | "even";
   priority?: boolean;
+}
+
+/* A picture's size, and a square cut from it, in the picture's own pixels and the right way up */
+export interface PictureSize {
+  width: number;
+  height: number;
+}
+export interface CropSquare {
+  x: number;
+  y: number;
+  side: number;
 }
 
 /* How utils/imageFit resizes a picture */

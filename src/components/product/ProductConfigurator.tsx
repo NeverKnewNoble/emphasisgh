@@ -127,13 +127,14 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const preview = shape ? (
     <StickerPreview shape={shape} size={previewSize ?? ""} material={selection.material ?? "white-vinyl"} />
   ) : null;
-  /* the preview leads the gallery; the uploaded photos follow, or the product drawings without any */
+  /* the preview leads the gallery; the uploaded photos follow, or the product drawings without any, then the video */
   const photos = product.images ?? [];
   const views: GalleryView[] = [
     ...(preview ? [{ tone: "bg-paper", zoom: 1, label: "Your sticker" }] : []),
     ...(photos.length > 0
       ? photos.map((photo, i) => ({ tone: "bg-paper", zoom: 1, label: `Photo ${i + 1} of ${photos.length}`, photo }))
       : VIEWS),
+    ...(product.video ? [{ tone: "bg-ink", zoom: 1, label: "Video", video: product.video }] : []),
   ];
   /* the list can get shorter when photos are removed in the admin */
   const current = views[view] ?? views[0];
@@ -283,6 +284,8 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
         <div className={`relative aspect-square overflow-hidden rounded-md ${current.tone}`}>
           {isPreview(view) ? (
             <div className="h-full w-full p-[4%]">{preview}</div>
+          ) : current.video ? (
+            <video src={current.video} controls playsInline preload="metadata" aria-label={`Video of ${product.name}`} className="h-full w-full object-contain" />
           ) : (
             <div
               className="h-full w-full transition-transform duration-300 motion-reduce:transition-none"
@@ -335,6 +338,8 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
               >
                 {isPreview(i) ? (
                   <div className="h-full w-full p-[4%]">{preview}</div>
+                ) : v.video ? (
+                  <span className="grid h-full w-full place-items-center text-[13px] font-semibold text-white">Video</span>
                 ) : (
                   <div className="h-full w-full" style={{ transform: `scale(${v.zoom})` }}>
                     <ProductPicture src={v.photo} kind={product.art} color={colour} sizes="5rem" artPadding="p-[12%]" />

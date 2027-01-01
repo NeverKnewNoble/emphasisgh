@@ -18,11 +18,15 @@ import { isPendingPicture } from "@/utils/pictures";
 import { dealLabel } from "@/utils/siteContent";
 import { notify } from "@/utils/toast";
 import { primaryButton, textLink } from "@/utils/ui";
+import ColorChip from "../slides/ColorChip";
 import { AddButton, TileGrid } from "../collection/AdminTiles";
 import { QueryErrorNote } from "../collection/ItemPage";
 import PageHeader from "../PageHeader";
 import SalePageSkeleton from "@/components/skeleton/admin/SalePageSkeleton";
 import TileGridSkeleton from "@/components/skeleton/admin/TileGridSkeleton";
+
+/* ink, the sale header's own colour */
+const SALE_COLOR = "#111111";
 
 const viewSale = { label: "View sale page", onClick: () => window.open("/sale", "_blank", "noopener") };
 
@@ -37,12 +41,22 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
   const toastId = `${id}-save`;
   const [page, setPage] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
   const dirty = snapshot(page) !== snapshot(saved);
   const set = (patch: Partial<PromoPage>) => {
     setPage((p) => ({ ...p, ...patch }));
     setNote(null);
+  };
+
+  /* The background colour, from its palette or picked from the banner picture. The picture takes
+     focus when picking starts (PositionFrame); stopping gives it back to the colour's chip. */
+  const colorId = `${id}-fillColor`;
+  const [colorOpen, setColorOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const stopPicking = () => {
+    setPicking(false);
+    document.getElementById(colorId)?.focus();
   };
 
   /* Pictures chosen since the last save go to storage first, one at a time. Each address goes back into
@@ -61,13 +75,14 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
       const result = await savePage.mutateAsync(ready);
       setSaved(result);
       setPage(result);
+      setErrors({});
       setNote("Sale page saved.");
       notify.success("Sale page saved", { id: toastId, description: result.title, action: viewSale });
     } catch (err) {
       const failed = saveFailure(err);
-      /* only the title has its own error line; the rest goes in the note */
-      setError(failed.fields.title ?? null);
-      setNote(failed.fields.title ? null : failed.message);
+      /* only the title and the colour have their own error line; the rest goes in the note */
+      setErrors(failed.fields);
+      setNote(failed.fields.title || failed.fields.fillColor ? null : failed.message);
       if (Object.keys(failed.fields).length) notify.error(err, { id: toastId, title: "Check the highlighted fields" });
       else notify.error(err, { id: toastId, title: "Couldn’t save the sale page", retry: () => void save(ready) });
     }
@@ -81,9 +96,9 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
         if (pictures.isUploading || savePage.isPending) return;
         if (!page.title.trim()) {
           notify.warning("Check the highlighted fields", { id: "admin-form-check" });
-          return setError("Give the sale page a title.");
+          return setErrors({ title: "Give the sale page a title." });
         }
-        setError(null);
+        setErrors({});
         void save(page);
       }}
       aria-labelledby={`${id}-heading`}
@@ -102,10 +117,10 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
             value={page.title}
             onChange={(e) => set({ title: e.target.value })}
             placeholder="Promotions"
-            aria-invalid={!!error || undefined}
+            aria-invalid={!!errors.title || undefined}
             className={adminInput}
           />
-          {error && <p className={adminError}>{error}</p>}
+          {errors.title && <p className={adminError}>{errors.title}</p>}
         </div>
         <div>
           <label htmlFor={`${id}-ends`} className={adminLabel}>
@@ -123,9 +138,12 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
           <ImagePicker
             kind="deal_image"
             label="Banner picture (optional)"
-            hint="Shown behind the title at the top of the promotions page. Wide works best; keep the subject on the right. On phones the sides are cut off more."
+            hint="Best at 1920 × 480. Shown at the top of the promotions page, with the title over the left side, so keep the subject and any words on the right. On phones the sides are cut off more."
             value={page.image || undefined}
-            onChange={(image) => set(image ? { image } : { image: "", imageFit: undefined, imagePosition: undefined })}
+            onChange={(image) => {
+              setPicking(false);
+              set(image ? { image } : { image: "", imageFit: undefined, imagePosition: undefined });
+            }}
             /* the shape of the /sale header on a laptop */
             width={1440}
             height={360}
@@ -134,14 +152,42 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
             onFitChange={(imageFit) => set({ imageFit })}
             position={page.imagePosition}
             onPositionChange={(imagePosition) => set({ imagePosition })}
-            fillColor="#111111" // ink, the header's own colour
+            fillColor={page.fillColor ?? SALE_COLOR}
+            onPick={
+              picking
+                ? (fillColor) => {
+                    set({ fillColor });
+                    stopPicking();
+                  }
+                : undefined
+            }
+            onPickCancel={stopPicking}
           />
+          <div className="mt-4">
+            <p className="mb-1.5 text-[14px] text-graphite">Behind the title, over the left of the picture, and in any space beside it. The words turn black or white to stay readable.</p>
+            <div className="flex">
+              <ColorChip
+                id={colorId}
+                label="Background colour"
+                value={page.fillColor}
+                defaultColor={SALE_COLOR}
+                error={errors.fillColor}
+                open={colorOpen}
+                onOpenChange={(open) => {
+                  setColorOpen(open);
+                  if (open) setPicking(false);
+                }}
+                onChange={(fillColor) => set({ fillColor })}
+                onPickFromPicture={page.image ? () => setPicking(true) : undefined}
+              />
+            </div>
+          </div>
         </div>
         <div className="sm:col-span-2">
           <ImagePicker
             kind="deal_image"
             label="Picture for the home page block (optional)"
-            hint="Shown on the Promotions block of the home page, which is square on computers. Leave it empty to use the banner picture."
+            hint="Best at 1080 × 1080. Shown on the Promotions block of the home page, which is square on computers and wider on phones and tablets, so keep the subject and any words in the middle. Leave it empty to use the banner picture."
             value={page.blockImage || undefined}
             onChange={(image) => set(image ? { blockImage: image } : { blockImage: "", blockPosition: undefined })}
             width={1440}

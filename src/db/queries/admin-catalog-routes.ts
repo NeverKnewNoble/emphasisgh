@@ -59,17 +59,16 @@ export const setStatusByCodes = async (codes: string[], status: "published" | "d
       ).length
     : 0;
 
-/* every photo URL of these products: read before a delete, since the rows cascade away */
-export const listProductImageUrlsByCodes = async (codes: string[], tx: Tx = db) =>
-  codes.length
-    ? (
-        await tx
-          .select({ url: productImages.url })
-          .from(productImages)
-          .innerJoin(products, eq(products.id, productImages.productId))
-          .where(inArray(products.code, codes))
-      ).map((r) => r.url)
-    : [];
+/* every photo and video URL of these products: read before a delete, since the rows cascade away */
+export const listProductFileUrlsByCodes = async (codes: string[], tx: Tx = db) => {
+  if (!codes.length) return [];
+  const rows = await tx.query.products.findMany({
+    where: inArray(products.code, codes),
+    columns: { videoUrl: true },
+    with: { images: { columns: { url: true } } },
+  });
+  return rows.flatMap((p) => [...p.images.map((i) => i.url), ...(p.videoUrl ? [p.videoUrl] : [])]);
+};
 
 export const deleteProductsByCodes = async (codes: string[], tx: Tx = db) =>
   codes.length

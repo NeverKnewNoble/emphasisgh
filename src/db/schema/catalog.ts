@@ -77,6 +77,8 @@ export const products = pgTable(
     customSize: jsonb("custom_size").$type<CustomSize>(),
     art: text("art").$type<ArtKind>().notNull(),
     color: text("color"),
+    /* one optional video, shown after the photos in the product gallery */
+    videoUrl: text("video_url"),
     status: publishState("status").default("draft").notNull(),
     position: integer("position").notNull().default(0),
     publishedAt: timestamp("published_at", { withTimezone: true }),

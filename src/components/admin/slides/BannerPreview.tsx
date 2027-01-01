@@ -22,7 +22,7 @@ export default function BannerPreview({ slide }: BannerPreviewProps) {
           <div className="absolute inset-y-[5%] left-[4%] flex w-[46%] items-center">
             <div
               style={slideCardVars(slide.style)}
-              className="flex max-h-full w-full flex-col gap-1 overflow-y-auto overscroll-contain rounded-md bg-(--card) px-3 py-2 text-(--title) wrap-break-word [scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] scrollbar-thin"
+              className={`flex max-h-full w-full flex-col gap-1 overflow-y-auto overscroll-contain rounded-md px-3 py-2 text-(--title) wrap-break-word [scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] scrollbar-thin ${slide.style?.noCard ? "" : "bg-(--card)"}`}
             >
               {slide.kicker?.trim() && (
                 <p className={`w-full text-[10px] font-semibold tracking-wide text-(--kicker) uppercase ${partAlign(slide.style, "kicker").text}`}>{slide.kicker}</p>

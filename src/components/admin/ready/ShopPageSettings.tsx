@@ -121,11 +121,11 @@ export default function ShopPageSettings({ initial }: ShopPageSettingsProps) {
         <ImagePicker
           kind="ready_image"
           label="Banner picture (optional)"
-          hint="Wide works best. Leave it empty to use the standard clothing photo. Any size works:"
+          hint="Best at 1920 × 400. The heading sits on the left, so keep the subject and any words on the right, away from the top and bottom edges. Leave it empty to use the standard clothing photo. Any size works:"
           value={page.image || undefined}
           onChange={(image) => set({ image: image || undefined })}
           width={1920}
-          height={600}
+          height={400}
           placeholder={
             // eslint-disable-next-line @next/next/no-img-element -- the stock photo used while none is set
             <img src={READY_MADE_PHOTO.src} alt="" className="h-full w-full object-cover opacity-60" />

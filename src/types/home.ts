@@ -114,6 +114,9 @@ export interface HeroSlideStyle {
   mobileImagePosition?: string;
   /* colour beside a "contain" picture; white when missing */
   fillColor?: string;
+  /* true: on computers the words sit straight on the picture, with no card behind them. Phones keep
+     the card colour, since the words sit under the picture there. Missing means the card shows. */
+  noCard?: boolean;
 }
 
 /* the parts of the text card that line up on their own */
@@ -123,7 +126,7 @@ export type HeroSlideAlignKey = `${HeroSlidePart}Align` | "align";
 
 export type HeroSlidePictureKey = "imageFit" | "mobileImageFit" | "imagePosition" | "mobileImagePosition";
 
-export type HeroSlideColorKey = Exclude<keyof HeroSlideStyle, HeroSlideAlignKey | HeroSlidePictureKey>;
+export type HeroSlideColorKey = Exclude<keyof HeroSlideStyle, HeroSlideAlignKey | HeroSlidePictureKey | "noCard">;
 
 export type HeroSlide = HeroImageSlide;
 

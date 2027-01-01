@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ArtKind } from "./art";
 
 export interface NavLink {
   label: string;
@@ -9,6 +10,28 @@ export interface SearchFormProps {
   className?: string;
   /* the phone and computer search boxes are both on the page, so each needs its own id */
   id?: string;
+  /* products shown before anything is typed */
+  starters: SearchPick[];
+}
+
+/* A product row in the search drop-down */
+export interface SearchPick {
+  href: string;
+  name: string;
+  art: ArtKind;
+  color?: string;
+  /* main uploaded photo; the drawing shows without one */
+  image?: string;
+  price: number;
+  unitLabel: string;
+}
+
+/* the rows for what is typed; mounted only while the drop-down is open and the words are long enough */
+export interface SearchMatchesProps {
+  /* the words to search for, after the pause in typing */
+  term: string;
+  /* closes the drop-down when a link is followed */
+  onNavigate: () => void;
 }
 
 /* The photo of a category, shown in the drop-down panels */
@@ -52,6 +75,7 @@ export interface CategoryMenuProps {
 /* the shop layout reads the menu (getMenu() in api/_lib/catalog) and hands it to the navbar */
 export interface NavbarProps {
   menu: CategoryMenuItem[];
+  searchStarters: SearchPick[];
 }
 
 export interface FooterContactRowProps {

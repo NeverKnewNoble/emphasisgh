@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { findCategoryBySlug, insertProduct, setProductImages, setProductVariations } from "@/db/queries/catalog";
 import { countAdminProducts, listAdminProducts } from "@/db/queries/admin-catalog-routes";
-import { assertProductSlugFree, checkVariationIds, loadProductDetail, normaliseTiers, productInput, resolveCategoryAndGroup, resolvePictures, slugOrFromName } from "@/app/api/_lib/admin-catalog";
+import { assertProductSlugFree, checkVariationIds, loadProductDetail, normaliseTiers, productInput, resolveCategoryAndGroup, resolvePictures, resolveProductVideo, slugOrFromName } from "@/app/api/_lib/admin-catalog";
 import { toAdminProduct } from "@/utils/api/admin-catalog";
 import { TAGS, invalidate } from "@/app/api/_lib/cache";
 import { body, created, handle, pageQuery, paged, query } from "@/app/api/_lib/http";
@@ -37,6 +37,7 @@ export const POST = handle("staff", async (req) => {
     const { tiers, minQuantity } = normaliseTiers(input.tiers, input.minQuantity);
     await checkVariationIds(input.variationIds, tx);
     const photos = await resolvePictures(input.photos, "product_image", [], "photos", tx);
+    const videoUrl = await resolveProductVideo(input.video, null, tx);
 
     const row = await insertProduct(
       {
@@ -51,6 +52,7 @@ export const POST = handle("staff", async (req) => {
         tiers,
         art: input.art,
         color: input.color ?? null,
+        videoUrl: videoUrl ?? null,
         badges: input.badges ?? [],
         highlights: input.highlights ?? [],
         storyTitle: input.storyTitle ?? "",

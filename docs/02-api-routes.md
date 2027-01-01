@@ -497,6 +497,7 @@ type ProductInput = {
   variationIds: string[];                     // in display order
   status: "published" | "draft";
   photos: { url: string; alt?: string }[];    // uploads already confirmed
+  video?: { uploadId?: string; url?: string } | null; // confirmed product_video upload; null removes it, left out = unchanged
   art: ArtKind;
   color?: string;
   badges?: string[];
@@ -576,7 +577,7 @@ type VariationInput = {
 | GET | `/api/admin/promotions` | none | `PromoDeal[]` | `promotionsService.listDeals` |
 | POST | `/api/admin/promotions` | `PromoDeal` without `id` | `PromoDeal` (201) | `promotionsService.createDeal` |
 | PUT | `/api/admin/promotions/order` | `{ ids: string[] }` | 204 | `promotionsService.reorderDeals` |
-| GET / PUT | `/api/admin/promotions/page` | `PromoPage` on PUT: `image` with `imageFit` and `imagePosition` for the `/sale` header, `blockImage` with `blockPosition` for the home page block. A picture that is replaced or removed is deleted from storage once neither field uses it | `PromoPage` | `promotionsService.getPage` / `savePage` |
+| GET / PUT | `/api/admin/promotions/page` | `PromoPage` on PUT: `image` with `imageFit`, `imagePosition` and `fillColor` (background, `#rrggbb`) for the `/sale` header, `blockImage` with `blockPosition` for the home page block. A picture that is replaced or removed is deleted from storage once neither field uses it | `PromoPage` | `promotionsService.getPage` / `savePage` |
 | GET / PATCH / DELETE | `/api/admin/promotions/[id]` | partial deal on PATCH | `PromoDeal` / 204 | `promotionsService.getDeal` / `updateDeal` / `deleteDeal` |
 | GET / POST | `/api/admin/promo-codes` | `PromoCodeInput` on POST | `PromoCode[]` / `PromoCode` | `promoService.list` / `create` |
 | PATCH / DELETE | `/api/admin/promo-codes/[id]` | partial input on PATCH | `PromoCode` / 204 | `promoService.update` / `remove` |

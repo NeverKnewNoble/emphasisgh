@@ -255,7 +255,7 @@ The columns below:
 
 | Page | Render | Queries | Mutations |
 | --- | --- | --- | --- |
-| **Shop layout** `(shop)/layout.tsx` | Server: `Navbar` gets `getMenu()` as props, replacing `CATEGORIES` and `NAV_CATEGORIES`. The layout awaits `getSiteContent()` plus `hydrate([{ queryKey: ["site"], data }], [TAGS.site, TAGS.ready])`, and wraps children in `<HydrationBoundary>`. | `useSiteContent()` is rewritten on top of `useSuspenseQuery(siteQueries.content())`, with the same return shape. `Footer`, `FooterContact`, `FooterQuote` and `SocialIcons` keep calling it unchanged. `AccountMenu` uses `useSession()`; `CartButton` uses `useCart().count`. | `AccountMenu` sign out → `authService.logout` → set session to `null`, `removeQueries(["cart"], ["favourites"], ["account"])` → `router.refresh()` |
+| **Shop layout** `(shop)/layout.tsx` | Server: `Navbar` gets `getMenu()` and six `searchStarters` as props, replacing `CATEGORIES` and `NAV_CATEGORIES`. The layout awaits `getSiteContent()` plus `hydrate([{ queryKey: ["site"], data }], [TAGS.site, TAGS.ready])`, and wraps children in `<HydrationBoundary>`. | `useSiteContent()` is rewritten on top of `useSuspenseQuery(siteQueries.content())`, with the same return shape. `Footer`, `FooterContact`, `FooterQuote` and `SocialIcons` keep calling it unchanged. `AccountMenu` uses `useSession()`; `CartButton` uses `useCart().count`. | `AccountMenu` sign out → `authService.logout` → set session to `null`, `removeQueries(["cart"], ["favourites"], ["account"])` → `router.refresh()` |
 | **Home** `/` | Server: static sections | `HeroSlider`, `ReadyToBuy` and `Bestsellers` read `useSiteContent()` (slides, deals, ready items). `FavouriteButton` uses `useFavourites()`. | Favourite toggle (§5.4) |
 | **All products** `/shop` | Server: `getMenu()` replaces `CATEGORIES` and `allProductParams` | none | none |
 | **Category** `/shop/[category]` | Server: `getMenu()` for the category and its items. If the menu shape is too thin for the page, add a cached category reader to `_lib/catalog.ts`. `generateStaticParams` comes from the menu. | `FavouriteButton` on each card | Favourite toggle |
@@ -263,7 +263,7 @@ The columns below:
 | **Ready-made list** `/ready-made` | Server: the page can stay as is. `ReadyMadeView` reads the hydrated `useSiteContent()` ready items and filters by tag on the client. | `useSiteContent()` | none |
 | **Ready-made item** `/ready-made/[slug]` | Server: `getLiveReadyItem(slug)` replaces `READY_ITEMS`. `generateStaticParams` comes from `listLiveReadyItems()`. | none (the item comes from props) | `ReadyItemView` add to cart / buy now, as on the product page |
 | **Deals** `/sale` | Server shell | `SaleView` reads `useSiteContent()` (deals, promo page) | none |
-| **Search** `/search` | Server, as today: `search({ q, category, sort })` from `_lib/catalog` replaces `searchProducts` over sample data. Filters are links, so the page works without JavaScript. | none. Optional later: type-ahead suggestions in `SearchBox` with `catalogQueries.search` (`enabled: q.length > 1`, debounced). | none |
+| **Search** `/search` | Server, as today: `search({ q, category, sort })` from `_lib/catalog` replaces `searchProducts` over sample data. Filters are links, so the page works without JavaScript. | none on the page itself. The navbar's `SearchForm` opens a drop-down: popular searches and six products from `listShopCategories()` (passed down by the shop layout), then live matches from `catalogQueries.search`, 250 ms after typing stops. A last word under 3 letters is left out until it is longer. | none |
 | **Contact** `/contact` | Server shell | `ContactDetails`, `FindUs` and `ContactForm` read `useSiteContent()` | `ContactForm` → `useMutation(formsService.sendContact)` → on success, open WhatsApp as now. Field errors come from `err.fields`. |
 | **Training** `/training` | Server shell | `TrainingView` reads courses from `useSiteContent()` | Apply → `useMutation(formsService.applyForTraining)` → then WhatsApp |
 
@@ -315,7 +315,7 @@ These keep their names and return shapes, so most components change only their i
 - **The hook:** a `useMutation` around `uploadService.uploadFile(kind, file, { onProgress, signal })`. It keeps `progress` in state and an `AbortController` in a ref, so `cancel()` aborts the upload. An `ABORTED` error is not shown as a failure.
 - **Upload kinds:**
   - `DesignUpload` (`kind: "design"`) supports several files with a progress bar for each.
-  - `ImagePicker` and the `ProductEditor` photos use the admin image kinds.
+  - `ImagePicker` and the `ProductEditor` photos use the admin image kinds. The `ProductEditor` video uses `product_video`; it uploads on save and plays in `ProductConfigurator` after the photos.
 - **Nothing is cached.** The returned `{ id, url }` is stored in the form state of the line or editor that owns it.
 
 ### 5.6 Sign-in and sign-out sequences

@@ -180,6 +180,14 @@ export interface EditorPhoto {
   uploadId?: string;
 }
 
+/* The product's video in the editor: saved already (url only), or chosen here and uploaded on save */
+export interface EditorVideo {
+  /* the saved address, or a local preview of the chosen file */
+  url: string;
+  file?: File;
+  uploadId?: string;
+}
+
 /* Products list bulk actions bar */
 export type ProductBulkAction = "publish" | "unpublish" | "delete";
 
@@ -323,6 +331,10 @@ export interface ImagePickerProps {
   onPositionChange?: (position: string | undefined) => void;
   /* colour beside a "contain" picture; white when missing */
   fillColor?: string;
+  /* keepShape only. While onPick is set the picture is in colour-picking mode: the cursor is a pen,
+     dragging is off, and a click reports that pixel as "#rrggbb". Escape reports onPickCancel. */
+  onPick?: (hex: string) => void;
+  onPickCancel?: () => void;
 }
 
 /* the picker's frame when the picture can be moved in it */
@@ -333,6 +345,9 @@ export interface PositionFrameProps {
   fillColor?: string;
   label: string;
   onChange: (position: string) => void;
+  /* colour-picking mode, as in ImagePickerProps */
+  onPick?: (hex: string) => void;
+  onPickCancel?: () => void;
 }
 
 /* ---------- Storefront content editors ---------- */
@@ -551,6 +566,8 @@ export interface SlideColorFieldProps {
   defaultColor: string;
   error?: string;
   onChange: (value: string | undefined) => void;
+  /* starts picking this colour from the picture; the button is hidden when missing (no picture yet) */
+  onPickFromPicture?: () => void;
 }
 
 /* a colour chip that opens one colour's palette in a popover under it */
@@ -565,6 +582,8 @@ export interface SlideColorChipProps {
   onChange: (value: string | undefined) => void;
   /* which edge of the chip the popover lines up with; "end" for a chip on the right */
   placement?: "start" | "end";
+  /* as in SlideColorFieldProps; the chip closes its palette first */
+  onPickFromPicture?: () => void;
 }
 
 /* the colour chips of a banner's text card, in the order they appear on it */

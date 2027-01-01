@@ -12,7 +12,7 @@ export default function EmptyAdminBanners() {
       tone="orange"
       art={<CanvasArt />}
       title="Add a banner to the home page"
-      body="There are no banners yet, so the top of the home page says “Banners coming soon”. Upload a banner picture (about 1920 × 500 for computers) to show it there."
+      body="There are no banners yet, so the top of the home page says “Banners coming soon”. Upload a banner picture (1920 × 500 pixels for computers, 1080 × 1080 for phones) to show it there."
       actions={
         <Link href="/admin/home-page/new" className={primaryButton}>
           Add a banner

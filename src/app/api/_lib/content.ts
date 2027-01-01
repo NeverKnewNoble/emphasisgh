@@ -216,6 +216,8 @@ const slideStyle = z
     imagePosition: picturePosition,
     mobileImagePosition: picturePosition,
     fillColor: slideColor,
+    /* only "true" is kept: a banner without it has its card */
+    noCard: z.boolean().nullish().transform((b) => b || undefined),
   })
   .nullish()
   .transform((v) => {
@@ -361,6 +363,7 @@ export const promoPageInput = z.object({
   image: pictureUrl.or(z.literal("")).default(""),
   imageFit: pictureFit,
   imagePosition: picturePosition,
+  fillColor: slideColor,
   blockImage: pictureUrl.or(z.literal("")).optional(),
   blockPosition: picturePosition,
 });

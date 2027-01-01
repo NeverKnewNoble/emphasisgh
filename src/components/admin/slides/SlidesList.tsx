@@ -88,8 +88,9 @@ export default function SlidesList() {
           )}
           <p className="mb-4 text-[15px] text-graphite">
             {pluralise(slides.length, "banner")}, {visible} showing. A banner is
-            a picture you design with its own words on it: about 1920 × 500 for
-            computers, and an optional square one, 1080 × 1080, for phones.
+            a picture you design with its own words on it: 1920 × 500 pixels for
+            computers, and an optional square one, 1080 × 1080 pixels, for
+            phones.
           </p>
 
           <TileGrid

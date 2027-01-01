@@ -92,6 +92,14 @@ Migrations so far:
 | --- | --- |
 | `drizzle/0000_extensions.sql` | Hand-written: `CREATE EXTENSION pg_trgm` (search) and `pgcrypto`. Must run before the tables. |
 | `drizzle/0001_init.sql` | Generated: every enum, sequence, table, index and foreign key below. |
+| `drizzle/0002_better_auth.sql` | Better Auth tables. |
+| `drizzle/0003_drop_old_auth.sql` | Drops the sign-in columns and table Better Auth replaced. |
+| `drizzle/0004_picture_banners.sql`, `0005_banners_only.sql` | Every home page slide is a picture banner. |
+| `drizzle/0006_custom_sizes.sql` | `products.custom_size`. |
+| `drizzle/0007_banner_text.sql`, `0008_banner_button_link.sql`, `0009_banner_style.sql` | Banner words, button link and `style`. |
+| `drizzle/0010_avatar_uploads.sql` | `avatar_image` upload kind. |
+| `drizzle/0011_shop_sections.sql` | `ready_sections` for the Shop page. |
+| `drizzle/0013_product_video.sql` | `products.video_url` and the `product_video` upload kind. 0012 is the product types migration, on its own branch. |
 
 ### `src/db/index.ts`: the client
 
@@ -254,7 +262,7 @@ export const heroAccent = pgEnum("hero_accent", ["cyan", "orange", "ink"]);
 export const discountType = pgEnum("discount_type", ["percent", "fixed"]);
 export const applicationStatus = pgEnum("application_status", ["new", "contacted", "enrolled", "declined"]);
 export const messageStatus = pgEnum("message_status", ["new", "replied", "closed"]);
-export const uploadKind = pgEnum("upload_kind", ["design_file", "product_image", "category_image", "slide_image", "ready_image", "deal_image"]);
+export const uploadKind = pgEnum("upload_kind", ["design_file", "product_image", "category_image", "slide_image", "ready_image", "deal_image", "avatar_image", "product_video"]);
 ```
 
 ### `schema/users.ts`
@@ -415,6 +423,7 @@ export const products = pgTable(
     story: jsonb("story").$type<StorySection[]>().notNull().default([]),
     specs: jsonb("specs").$type<Spec[]>().notNull().default([]),
     turnaround: text("turnaround").notNull().default(""),
+    videoUrl: text("video_url"), // one optional MP4 or WebM, shown after the photos
     art: text("art").$type<ArtKind>().notNull(),
     color: text("color"),
     status: publishState("status").default("draft").notNull(),

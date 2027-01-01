@@ -84,6 +84,7 @@ export function toProduct(row: ProductWithRelations): Product {
     turnaround: row.turnaround,
     customSize: opt(row.customSize),
     images: row.images.map((i) => i.url),
+    video: opt(row.videoUrl),
   };
 }
 

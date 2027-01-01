@@ -1,46 +1,36 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { useUpdateProfile } from "@/hooks/useSession";
 import { useUpload } from "@/hooks/useUpload";
 import { isApiError } from "@/services";
 import type { ProfilePhotoProps } from "@/types/account";
-import { fitImage } from "@/utils/imageFit";
 import { notify } from "@/utils/toast";
 import { textLink } from "@/utils/ui";
 import Avatar from "./Avatar";
+import PhotoCropDialog from "./PhotoCropDialog";
 
 /* Same rules as checkFile for "avatar_image" in src/app/api/_lib/uploads.ts */
 const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 const MAX_MB = 5;
-/* photos are cropped to this square before uploading: plenty for the largest avatar, small to load */
-const SIZE = 512;
-
-/* A square JPEG cut from the middle of the photo; the original if this browser can't resize it */
-async function squarePhoto(file: File): Promise<File> {
-  try {
-    const dataUrl = await fitImage(file, { width: SIZE, height: SIZE, fit: "cover" });
-    const blob = await (await fetch(dataUrl)).blob();
-    const base = file.name.replace(/\.[^.]+$/, "") || "photo";
-    return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
-  } catch {
-    return file;
-  }
-}
 
 /* The avatar at the top of the profile page, with Upload / Change photo and Remove */
 export default function ProfilePhoto({ session }: ProfilePhotoProps) {
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
+  /* the button that opened the file picker, which gets focus back if the photo is cancelled */
+  const opener = useRef<HTMLButtonElement>(null);
   const upload = useUpload("avatar_image");
   const save = useUpdateProfile();
+  /* the chosen photo, while it is being lined up in the crop window */
+  const [chosen, setChosen] = useState<File | null>(null);
   /* object URL of the photo being uploaded, shown straight away */
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
 
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
-  const pick = async (file: File) => {
+  const pick = (file: File) => {
     if (!ACCEPT.includes(file.type)) {
       notify.error("Choose a JPEG, PNG or WebP picture.", { title: "That file can’t be a profile photo" });
       return;
@@ -49,11 +39,15 @@ export default function ProfilePhoto({ session }: ProfilePhotoProps) {
       notify.error(`Choose a picture under ${MAX_MB} MB.`, { title: "That photo is too big" });
       return;
     }
+    setChosen(file);
+  };
 
-    setPreview(URL.createObjectURL(file));
+  const savePhoto = async (photo: File) => {
+    setChosen(null);
+    setPreview(URL.createObjectURL(photo));
     setBusy("upload");
     try {
-      const { url } = await upload.upload(await squarePhoto(file));
+      const { url } = await upload.upload(photo);
       await save.mutateAsync({ image: url });
       notify.success("Profile photo updated");
     } catch (err) {
@@ -77,6 +71,11 @@ export default function ProfilePhoto({ session }: ProfilePhotoProps) {
     }
   };
 
+  const openPicker = (e: MouseEvent<HTMLButtonElement>) => {
+    opener.current = e.currentTarget;
+    fileRef.current?.click();
+  };
+
   const image = preview ?? session.image;
   const uploading = busy === "upload";
 
@@ -85,7 +84,7 @@ export default function ProfilePhoto({ session }: ProfilePhotoProps) {
       <button
         type="button"
         disabled={busy !== null}
-        onClick={() => fileRef.current?.click()}
+        onClick={openPicker}
         aria-label={session.image ? "Change profile photo" : "Upload profile photo"}
         aria-describedby={`${id}-hint`}
         className="group relative cursor-pointer rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan disabled:cursor-wait"
@@ -121,12 +120,12 @@ export default function ProfilePhoto({ session }: ProfilePhotoProps) {
         onChange={(e) => {
           const file = e.currentTarget.files?.[0];
           e.currentTarget.value = ""; // picking the same file again still fires change
-          if (file) void pick(file);
+          if (file) pick(file);
         }}
       />
 
       <div className="flex items-center gap-3 text-[13px]">
-        <button type="button" disabled={busy !== null} onClick={() => fileRef.current?.click()} className={`cursor-pointer disabled:cursor-wait disabled:opacity-60 ${textLink}`}>
+        <button type="button" disabled={busy !== null} onClick={openPicker} className={`cursor-pointer disabled:cursor-wait disabled:opacity-60 ${textLink}`}>
           {session.image ? "Change photo" : "Upload photo"}
         </button>
         {session.image && (
@@ -138,6 +137,17 @@ export default function ProfilePhoto({ session }: ProfilePhotoProps) {
       <p id={`${id}-hint`} role="status" className="text-[12px] text-graphite">
         {uploading ? `Uploading… ${Math.round(upload.progress)}%` : `JPEG, PNG or WebP, up to ${MAX_MB} MB`}
       </p>
+
+      {chosen && (
+        <PhotoCropDialog
+          file={chosen}
+          onDone={(photo) => void savePhoto(photo)}
+          onCancel={() => {
+            setChosen(null);
+            opener.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

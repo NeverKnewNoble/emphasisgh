@@ -33,9 +33,9 @@ const toHex = (s: string) => {
 const swatch = "size-7 shrink-0 cursor-pointer rounded-full ring-1 ring-black/15 ring-inset outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const picked = "outline-2 outline-offset-2 outline-ink";
 
-/* One colour of the banner: a preset swatch, any colour from the picker, or a typed hex code.
+/* One colour of the banner: a preset swatch, any colour from the picker, a typed hex code, or a pixel of the picture.
    "Default" clears it, so the banner uses its usual colour. */
-export default function ColorField({ id, label, value, defaultColor, error, onChange }: SlideColorFieldProps) {
+export default function ColorField({ id, label, value, defaultColor, error, onChange, onPickFromPicture }: SlideColorFieldProps) {
   // the hex box keeps what's typed until it is a colour; it shows the saved colour again on blur
   const [draft, setDraft] = useState<string | null>(null);
   const current = value?.toLowerCase();
@@ -99,6 +99,15 @@ export default function ColorField({ id, label, value, defaultColor, error, onCh
           {current ? "Default" : "Default (in use)"}
         </button>
       </div>
+      {onPickFromPicture && (
+        <button
+          type="button"
+          onClick={onPickFromPicture}
+          className="mt-3 h-9 w-full cursor-pointer rounded-md border border-line bg-white px-3 text-[14px] font-semibold outline-none transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          Pick from picture
+        </button>
+      )}
       {error && (
         <p id={`${id}-error`} className={adminError}>
           {error}
