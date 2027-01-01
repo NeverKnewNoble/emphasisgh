@@ -8,7 +8,7 @@ import EmptyCart from "@/components/empty-state/EmptyCart";
 import PaymentNotFound from "@/components/empty-state/PaymentNotFound";
 import PaymentIcons from "@/components/ui/PaymentIcons";
 import CheckoutSkeleton from "@/components/skeleton/account/CheckoutSkeleton";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPicture from "@/components/products/ProductPicture";
 import { useBuyNow } from "@/hooks/useBuyNow";
 import { buyNowLines } from "@/utils/buyNow";
 import { useCart, useQuotedLines, useSavedPromo } from "@/hooks/useCart";
@@ -561,13 +561,8 @@ function CheckoutForm({ delivery, rush, buyMode }: CheckoutViewProps & { buyMode
           <ul className="mt-5 flex flex-col gap-4">
             {lines.map((l, i) => (
               <li key={l.id} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-start gap-3">
-                <span className={`block aspect-square overflow-hidden rounded-md bg-paper ${l.image ? "" : "p-[12%]"}`}>
-                  {l.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- photo uploaded by the admin
-                    <img src={l.image} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <ProductArt kind={l.art} color={l.color} />
-                  )}
+                <span className="block aspect-square overflow-hidden rounded-md bg-paper">
+                  <ProductPicture src={l.image} kind={l.art} color={l.color} sizes="4rem" artPadding="p-[12%]" />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-semibold">{l.name}</span>

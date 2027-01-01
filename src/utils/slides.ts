@@ -38,6 +38,7 @@ export const SLIDE_DEFAULTS: Record<HeroSlideColorKey, string> = {
   bodyColor: "rgba(255,255,255,0.8)",
   buttonColor: "#ffffff",
   buttonTextColor: "#0b1f3a",
+  fillColor: "#ffffff",
 };
 
 /* The card's colours as CSS variables, read by classes such as bg-(--card) and text-(--title) */
@@ -50,6 +51,13 @@ export const slideCardVars = (style?: HeroSlideStyle | null) =>
     "--button": style?.buttonColor || SLIDE_DEFAULTS.buttonColor,
     "--button-text": style?.buttonTextColor || SLIDE_DEFAULTS.buttonTextColor,
   }) as CSSProperties;
+
+/* How a banner picture sits in its frame. A banner saved before these settings existed fills and crops. */
+export const slidePicture = (style: HeroSlideStyle | null | undefined, which: "wide" | "phone") => ({
+  fit: (which === "wide" ? style?.imageFit : style?.mobileImageFit) ?? "cover",
+  position: (which === "wide" ? style?.imagePosition : style?.mobileImagePosition) ?? "50% 50%",
+  fill: style?.fillColor || SLIDE_DEFAULTS.fillColor,
+});
 
 /* true when the admin picked the button's colours, so the hover stops swapping to cyan */
 export const customButton = (style?: HeroSlideStyle | null) => !!(style?.buttonColor || style?.buttonTextColor);

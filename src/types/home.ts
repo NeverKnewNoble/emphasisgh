@@ -1,5 +1,5 @@
 import type { ArtKind } from "./art";
-import type { ContactSettings, PhotoDefaults, PromoDeal, PromoPage, ReadyItem, ReadySection, ShopPage, TrainingSession } from "./site";
+import type { ContactSettings, PhotoDefaults, PhotoFit, PromoDeal, PromoPage, ReadyItem, ReadySection, ShopPage, TrainingSession } from "./site";
 
 export type FinishEffect = "gloss" | "foil" | "spot" | "kraft" | "linen";
 
@@ -106,6 +106,14 @@ export interface HeroSlideStyle {
   bodyAlign?: HeroSlideAlign;
   /* older banners: one alignment for the whole card, used when a part has none; left when missing */
   align?: HeroSlideAlign;
+  /* how each picture sits in the banner: "contain" shows all of it, "cover" fills and crops (also when missing) */
+  imageFit?: PhotoFit;
+  mobileImageFit?: PhotoFit;
+  /* which part shows, as CSS object-position ("30% 50%"); centred when missing */
+  imagePosition?: string;
+  mobileImagePosition?: string;
+  /* colour beside a "contain" picture; white when missing */
+  fillColor?: string;
 }
 
 /* the parts of the text card that line up on their own */
@@ -113,7 +121,9 @@ export type HeroSlidePart = "kicker" | "title" | "body";
 
 export type HeroSlideAlignKey = `${HeroSlidePart}Align` | "align";
 
-export type HeroSlideColorKey = Exclude<keyof HeroSlideStyle, HeroSlideAlignKey>;
+export type HeroSlidePictureKey = "imageFit" | "mobileImageFit" | "imagePosition" | "mobileImagePosition";
+
+export type HeroSlideColorKey = Exclude<keyof HeroSlideStyle, HeroSlideAlignKey | HeroSlidePictureKey>;
 
 export type HeroSlide = HeroImageSlide;
 

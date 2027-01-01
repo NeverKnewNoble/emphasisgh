@@ -26,7 +26,10 @@ import TileGridSkeleton from "@/components/skeleton/admin/TileGridSkeleton";
 
 const viewSale = { label: "View sale page", onClick: () => window.open("/sale", "_blank", "noopener") };
 
-/* Title, introduction, end date and banner picture of the /sale page, saved on their own */
+/* an empty field counts the same as a missing one, so a cleared picture doesn't look like a change */
+const snapshot = (page: PromoPage) => JSON.stringify(page, (_key, value) => (value === "" ? undefined : value));
+
+/* Title, introduction, end date and pictures of the /sale page, saved on their own */
 function SalePageSettings({ initial }: SalePageSettingsProps) {
   const id = useId();
   const savePage = useSavePromoPage();
@@ -36,22 +39,24 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
   const [saved, setSaved] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const dirty = JSON.stringify(page) !== JSON.stringify(saved);
+  const dirty = snapshot(page) !== snapshot(saved);
   const set = (patch: Partial<PromoPage>) => {
     setPage((p) => ({ ...p, ...patch }));
     setNote(null);
   };
 
-  /* A banner picture chosen since the last save goes to storage first. Its address goes back into
-     the form (and into `ready`, which "Try again" saves), so a failed save never uploads it twice. */
+  /* Pictures chosen since the last save go to storage first, one at a time. Each address goes back into
+     the form (and into `ready`, which "Try again" saves) straight away, so a failed save never uploads one twice. */
   const save = async (next: PromoPage) => {
     let ready = next;
     try {
-      if (isPendingPicture(next.image)) {
+      for (const [field, name] of [["image", "sale-banner"], ["blockImage", "sale-block"]] as const) {
+        const chosen = next[field];
+        if (!isPendingPicture(chosen)) continue;
         notify.loading("Uploading picture…", { id: toastId });
-        ready = { ...ready, image: (await pictures.upload(next.image, "sale-banner")) ?? "" };
-        const done = ready;
-        setPage((p) => (p.image === next.image ? { ...p, image: done.image } : p));
+        const url = await pictures.upload(chosen, name);
+        ready = { ...ready, [field]: url };
+        setPage((p) => (p[field] === chosen ? { ...p, [field]: url } : p));
       }
       const result = await savePage.mutateAsync(ready);
       setSaved(result);
@@ -118,11 +123,33 @@ function SalePageSettings({ initial }: SalePageSettingsProps) {
           <ImagePicker
             kind="deal_image"
             label="Banner picture (optional)"
-            hint="Shown behind the title at the top of the promotions page and on the Promotions block of the home page. Wide works best; keep the subject on the right. Any size works:"
+            hint="Shown behind the title at the top of the promotions page. Wide works best; keep the subject on the right. On phones the sides are cut off more."
             value={page.image || undefined}
-            onChange={(image) => set({ image: image ?? "" })}
-            width={1920}
-            height={720}
+            onChange={(image) => set(image ? { image } : { image: "", imageFit: undefined, imagePosition: undefined })}
+            /* the shape of the /sale header on a laptop */
+            width={1440}
+            height={360}
+            keepShape={2560}
+            fit={page.imageFit}
+            onFitChange={(imageFit) => set({ imageFit })}
+            position={page.imagePosition}
+            onPositionChange={(imagePosition) => set({ imagePosition })}
+            fillColor="#111111" // ink, the header's own colour
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <ImagePicker
+            kind="deal_image"
+            label="Picture for the home page block (optional)"
+            hint="Shown on the Promotions block of the home page, which is square on computers. Leave it empty to use the banner picture."
+            value={page.blockImage || undefined}
+            onChange={(image) => set(image ? { blockImage: image } : { blockImage: "", blockPosition: undefined })}
+            width={1440}
+            height={1440}
+            keepShape={1440}
+            fit="cover"
+            position={page.blockPosition}
+            onPositionChange={(blockPosition) => set({ blockPosition })}
           />
         </div>
       </div>
@@ -216,7 +243,7 @@ export default function PromotionsList() {
             title: d.name,
             lines: [
               <span key="p">
-                {d.was !== undefined && d.was > d.now && <s className="mr-1.5">{formatCedi(d.was)}</s>}
+                {d.was !== undefined && d.was > d.now && <s className="mr-1.5 text-[#c8102e]">{formatCedi(d.was)}</s>}
                 <span className="font-semibold text-ink">{formatCedi(d.now)}</span>
               </span>,
               d.unit,

@@ -134,7 +134,7 @@ async function searchBase(q: string) {
     const name = nameWords.join(" ");
     if (name === phrase) score += 30;
     else if (name.startsWith(phrase)) score += 12;
-    const favourite = toFavourite({ ...r, category: { slug: r.categorySlug, name: r.categoryName } });
+    const favourite = toFavourite({ ...r, images: r.image ? [{ url: r.image }] : [], category: { slug: r.categorySlug, name: r.categoryName } });
     scored.push({
       id: favourite.id,
       href: favourite.href,
@@ -144,6 +144,7 @@ async function searchBase(q: string) {
       groupName: r.groupName ?? "",
       art: r.art,
       color: opt(r.color),
+      image: opt(r.image),
       price: r.unitPrice,
       unitLabel: r.unitLabel,
       favourite,

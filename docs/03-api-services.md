@@ -1021,7 +1021,7 @@ function sleep(ms: number, signal?: AbortSignal) {
 
 This follows the Vercel Blob flow from doc 02's status note: **start → `upload()` → complete**.
 - Design files can be uploaded by anyone. Every other kind needs a staff account.
-- Staff pictures go through `utils/imageFit.ts` before `uploadFile`.
+- Staff pictures go through `utils/imageFit.ts` before `uploadFile`. Most use `fitImage`, which crops or pads to a fixed size. Home page banners and the promotions pictures use `shrinkImage`: the picture keeps its shape, is at most 2560px on its long side (1440px for the phone and home block pictures) and is never enlarged.
 
 ```ts
 import { upload } from "@vercel/blob/client";

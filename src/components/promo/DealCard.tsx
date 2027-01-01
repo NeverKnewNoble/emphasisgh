@@ -28,7 +28,7 @@ export default function DealCard({ deal }: DealCardProps) {
         {deal.was !== undefined && deal.was > deal.now && (
           <>
             <span className="sr-only">Was </span>
-            <s className="text-graphite">{formatCedi(deal.was)}</s> <span className="sr-only">now </span>
+            <s className="text-[#c8102e]">{formatCedi(deal.was)}</s> <span className="sr-only">now </span>
           </>
         )}
         <span className="font-semibold">{formatCedi(deal.now)}</span>

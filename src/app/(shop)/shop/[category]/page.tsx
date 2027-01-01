@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Carousel from "@/components/home/Carousel";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPicture from "@/components/products/ProductPicture";
 import CategorySkeleton from "@/components/skeleton/shop/CategorySkeleton";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import IconBadge from "@/components/ui/IconBadge";
@@ -202,9 +202,15 @@ async function CategoryContent({ params }: CategoryContentProps) {
                       href={`/shop/${cat.slug}/${item.slug}`}
                       className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-white transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan outline-none"
                     >
-                      <div className="aspect-square bg-paper p-[8%]">
+                      <div className="aspect-square overflow-hidden bg-paper">
                         <div className="h-full w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                          <ProductArt kind={item.art} color={item.color} />
+                          <ProductPicture
+                            src={item.image}
+                            kind={item.art}
+                            color={item.color}
+                            sizes="(min-width: 1024px) 17rem, (min-width: 768px) 23vw, (min-width: 640px) 31vw, 42vw"
+                            artPadding="p-[8%]"
+                          />
                         </div>
                       </div>
                       <span className="flex min-h-15 items-center px-4 py-3 text-[15px] font-semibold leading-snug">{item.name}</span>

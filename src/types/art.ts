@@ -51,6 +51,29 @@ export interface ProductArtProps {
   color?: string;
 }
 
+/* A product's photo, with its drawing as the stand-in */
+export interface ProductPictureProps extends ProductArtProps {
+  src?: string;
+  /* how wide the picture shows, e.g. "8rem" (the img sizes attribute) */
+  sizes: string;
+  alt?: string;
+  /* space around the drawing; photos fill the frame */
+  artPadding?: string;
+  /* show the whole photo at full quality instead of filling the frame */
+  whole?: boolean;
+  /* load straight away, for a photo at the top of the page */
+  eager?: boolean;
+}
+
+/* One view in the product page gallery: the sticker preview, an uploaded photo, or the drawing */
+export interface GalleryView {
+  /* background class */
+  tone: string;
+  zoom: number;
+  label: string;
+  photo?: string;
+}
+
 /* Product colour for a single illustration */
 export interface ColorProps {
   c: string;

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPicture from "@/components/products/ProductPicture";
 import HeaderPhoto from "@/components/ui/HeaderPhoto";
 import ProductIcon from "@/components/ui/ProductIcon";
 import { listShopCategories } from "@/app/api/_lib/catalog";
@@ -67,6 +67,8 @@ export default async function AllProductsPage() {
       <div className="mx-auto max-w-360 divide-y divide-line px-5 pb-24 lg:px-10">
         {categories.map((cat) => {
           const h = cat.highlights[1] ?? cat.highlights[0];
+          /* the first photo among the category's products; its drawing without one */
+          const photo = cat.groups.flatMap((g) => g.items).find((i) => i.image)?.image;
           return (
             <section
               key={cat.slug}
@@ -75,9 +77,9 @@ export default async function AllProductsPage() {
               className="grid scroll-mt-40 gap-8 py-14 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-14"
             >
               <Link href={`/shop/${cat.slug}`} className={`group flex items-center gap-5 rounded-md lg:block ${focus}`} tabIndex={-1} aria-hidden>
-                <span className={`block aspect-square w-24 shrink-0 overflow-hidden rounded-md p-3 sm:w-28 lg:aspect-4/5 lg:w-full lg:p-8 ${h.tone}`}>
+                <span className={`block aspect-square w-24 shrink-0 overflow-hidden rounded-md sm:w-28 lg:aspect-4/5 lg:w-full ${h.tone}`}>
                   <span className="block h-full w-full transition-transform duration-300 group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                    <ProductArt kind={h.art} color={h.color} />
+                    <ProductPicture src={photo} kind={h.art} color={h.color} sizes="(min-width: 1024px) 22rem, 7rem" artPadding="p-3 lg:p-8" />
                   </span>
                 </span>
               </Link>

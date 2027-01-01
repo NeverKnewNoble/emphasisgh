@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Carousel from "@/components/home/Carousel";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
 import ProductConfigurator from "@/components/product/ProductConfigurator";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPicture from "@/components/products/ProductPicture";
 import ProductSkeleton from "@/components/skeleton/shop/ProductSkeleton";
 import type { ProductContentProps } from "@/types/product";
 import { formatCedi } from "@/utils/format";
@@ -128,8 +128,8 @@ async function ProductContent({ params }: ProductContentProps) {
                       href={`/shop/${product.categorySlug}/${r.slug}`}
                       className="group block rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
                     >
-                      <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper p-[10%] transition-colors group-hover:border-ink/30">
-                        <ProductArt kind={r.art} color={r.color} />
+                      <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper transition-colors group-hover:border-ink/30">
+                        <ProductPicture src={r.image} kind={r.art} color={r.color} sizes="(min-width: 1024px) 21rem, (min-width: 768px) 28vw, (min-width: 640px) 38vw, 60vw" />
                       </div>
                       <h3 className="mt-4 text-[16px] font-semibold group-hover:underline group-hover:underline-offset-4">{r.name}</h3>
                       <p className="mt-1 text-[15px] text-graphite">From {formatCedi(r.price)} each</p>

@@ -5,7 +5,7 @@ import type { SlideColorChipProps } from "@/types/admin";
 import { adminError } from "@/utils/adminUi";
 import ColorField from "./ColorField";
 
-/* A small button showing one colour of the text card. It opens that colour's palette in a popover
+/* A small button showing one colour of the banner. It opens that colour's palette in a popover
    under it; the chip again, a click outside, or Escape closes it. The form keeps one open at a time. */
 export default function ColorChip({ id, label, value, defaultColor, error, open, onOpenChange, onChange, placement = "start" }: SlideColorChipProps) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -63,7 +63,7 @@ export default function ColorChip({ id, label, value, defaultColor, error, open,
         aria-invalid={!!error || undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         onClick={() => (open ? closeToChip() : onOpenChange(true))}
-        className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border bg-white py-1 pr-2.5 pl-1 text-[14px] outline-none transition-colors hover:border-graphite/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+        className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-md border bg-white py-1 pr-2.5 pl-1 text-[14px] outline-none transition-colors hover:border-graphite/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
           error ? "border-[#c8102e]" : open ? "border-ink" : "border-line"
         }`}
       >

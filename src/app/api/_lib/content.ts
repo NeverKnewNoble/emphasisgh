@@ -189,7 +189,15 @@ const slideColor = z
 /* how one part of the text card lines up */
 const slideAlign = z.enum(["left", "center", "right", "justify"], { error: "Choose how the text lines up" }).nullish().transform((a) => a ?? undefined);
 
-/* the text card's colours and alignment; only the values set are kept, nothing set saves as null */
+/* how a picture sits in its frame, and the part that shows (CSS object-position, "30% 50%") */
+const pictureFit = z.enum(["contain", "cover"], { error: "Choose how the picture fits" }).nullish().transform((f) => f ?? undefined);
+const picturePosition = z
+  .string()
+  .regex(/^(100|\d{1,2})% (100|\d{1,2})%$/, "Move the picture again")
+  .nullish()
+  .transform((p) => p ?? undefined);
+
+/* the text card's colours and alignment, and how the pictures sit; only the values set are kept, nothing set saves as null */
 const slideStyle = z
   .object({
     cardColor: slideColor,
@@ -203,6 +211,11 @@ const slideStyle = z
     bodyAlign: slideAlign,
     /* older banners: one alignment for the whole card */
     align: slideAlign,
+    imageFit: pictureFit,
+    mobileImageFit: pictureFit,
+    imagePosition: picturePosition,
+    mobileImagePosition: picturePosition,
+    fillColor: slideColor,
   })
   .nullish()
   .transform((v) => {
@@ -245,7 +258,7 @@ export const promoDealInput = z
     was: optionalMoney,
     now: money("Enter the promo price.").refine((n) => n > 0, "Enter the promo price."),
     offer: optionalText(80),
-    unit: required(120, "Say what the price buys, such as 100 cards."),
+    unit: required(120, "Enter the quantity or pack, such as 100 cards."),
     active: z.boolean().default(true),
   })
   .refine((v) => v.was === null || v.was > v.now, { path: ["was"], message: "The normal price should be higher than the promo price." });
@@ -346,6 +359,10 @@ export const promoPageInput = z.object({
   intro: text(600),
   endsOn: z.union([z.iso.date({ error: "Pick a date" }), z.literal("")]),
   image: pictureUrl.or(z.literal("")).default(""),
+  imageFit: pictureFit,
+  imagePosition: picturePosition,
+  blockImage: pictureUrl.or(z.literal("")).optional(),
+  blockPosition: picturePosition,
 });
 
 /* the Shop page (/ready-made) banner; an empty image means the stock photo */

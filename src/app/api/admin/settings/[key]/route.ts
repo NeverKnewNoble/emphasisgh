@@ -25,27 +25,32 @@ async function save<K extends SettingKey>(key: K, value: SiteSettings[SettingKey
   return value;
 }
 
-/* promo_page holds the /sale banner picture and shop_page the Shop page one: the saved one, so a change can free the old picture */
-const pictureOf = async (key: SettingKey) =>
-  key === "promo_page" ? (await getSetting("promo_page"))?.image : key === "shop_page" ? (await getSetting("shop_page"))?.image : undefined;
+/* The pictures in a setting's value, so a change can free the old ones: promo_page holds the /sale banner
+   and the home page block picture, shop_page the Shop page banner; the other settings have none */
+const picturesOf = (key: SettingKey, value: SiteSettings[SettingKey] | undefined) => {
+  if (key === "promo_page") {
+    const page = value as SiteSettings["promo_page"] | undefined;
+    return [page?.image, page?.blockImage];
+  }
+  return key === "shop_page" ? [(value as SiteSettings["shop_page"] | undefined)?.image] : [];
+};
 
 /* The value for that key, checked with its own schema; returns what was saved */
 export const PUT = handle<Ctx, "staff">("staff", async (req, ctx, viewer) => {
   const key = await keyOf(ctx);
-  const before = await pictureOf(key);
+  const before = await getSetting(key);
   const value = await save(key, await body(req, settingSchemas[key] as ZodType<SiteSettings[SettingKey]>), viewer.id);
   invalidateFor(key);
-  if (key === "promo_page" || key === "shop_page")
-    await releasePictures(droppedPictures([before], [(value as SiteSettings["promo_page"] | SiteSettings["shop_page"]).image]));
+  await releasePictures(droppedPictures(picturesOf(key, before), picturesOf(key, value))); // replaced or removed
   return value;
 });
 
 /* "Reset": forget the saved value and return the default */
 export const DELETE = handle<Ctx>("staff", async (_req, ctx) => {
   const key = await keyOf(ctx);
-  const before = await pictureOf(key);
+  const before = await getSetting(key);
   await deleteSetting(key);
   invalidateFor(key);
-  await releasePictures([before]);
+  await releasePictures(picturesOf(key, before));
   return SETTING_DEFAULTS[key];
 });

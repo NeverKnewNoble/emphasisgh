@@ -39,7 +39,7 @@ export const SETTING_DEFAULTS: SiteSettings = {
 /* ---------- product ---------- */
 
 /* the product page shape utils/product.ts getProduct() builds, plus the uploaded photos */
-export function toProduct(row: ProductWithRelations): Product & { images: string[] } {
+export function toProduct(row: ProductWithRelations): Product {
   const groupName = row.group?.name ?? "";
   return {
     id: row.code,
@@ -96,6 +96,7 @@ export const toFavourite = (p: FavouriteSource): FavouriteItem => ({
   categoryName: p.category.name,
   art: p.art,
   color: opt(p.color),
+  image: p.images?.[0]?.url,
   price: p.unitPrice,
 });
 
@@ -113,7 +114,6 @@ export const pictureOf = (c: Pick<MenuCategory, "slug" | "image" | "imagePositio
   links (Shop, Promotions, Training) from NAV_CATEGORIES.
 */
 export function toMenu(cats: MenuCategory[]): CategoryMenuItem[] {
-  const navLabel = (slug: string) => NAV_CATEGORIES.find((n) => n.href === `/shop/${slug}`)?.label;
   const all: CategoryMenuItem = {
     label: NAV_CATEGORIES.find((n) => n.href === "/shop")?.label ?? "All Products",
     href: "/shop",
@@ -121,7 +121,7 @@ export function toMenu(cats: MenuCategory[]): CategoryMenuItem[] {
     categories: cats.map((c) => ({ href: `/shop/${c.slug}`, name: c.name, picture: pictureOf(c) })),
   };
   const shop: CategoryMenuItem[] = cats.map((c) => ({
-    label: navLabel(c.slug) ?? c.name,
+    label: c.name, // the name saved in the admin
     href: `/shop/${c.slug}`,
     slug: c.slug,
     picture: pictureOf(c),

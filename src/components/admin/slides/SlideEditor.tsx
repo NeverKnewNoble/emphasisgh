@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useCollectionWrites } from "@/hooks/useAdminContent";
 import { usePendingPictures } from "@/hooks/usePendingPictures";
 import { heroSlidesCollection } from "@/queries/admin";
@@ -15,7 +15,7 @@ import { isPendingPicture } from "@/utils/pictures";
 import type { HeroSlideAlign, HeroSlideColorKey, HeroSlidePart, HeroSlideStyle } from "@/types/home";
 import { blankPicture, partAlignValue, SLIDE_DEFAULTS, slideKindLabel, slideName, toSlideInput } from "@/utils/slides";
 import { notify } from "@/utils/toast";
-import { textLink } from "@/utils/ui";
+import { focus, textLink } from "@/utils/ui";
 import ItemNotFound from "@/components/empty-state/admin/ItemNotFound";
 import { AddedNote, ItemPage, QueryErrorNote } from "../collection/ItemPage";
 import ImagePicker from "../ImagePicker";
@@ -27,7 +27,7 @@ import ColorChip from "./ColorChip";
 
 const BACK = { href: "/admin/home-page", label: "All banners" };
 
-/* the colour chips of the text card; each sits next to the part it colours */
+/* the banner's colour chips; each sits next to the part it colours */
 const COLOUR: Record<HeroSlideColorKey, SlideColorOption> = {
   cardColor: { key: "cardColor", label: "Card colour" },
   kickerColor: { key: "kickerColor", label: "Small line colour" },
@@ -35,11 +35,23 @@ const COLOUR: Record<HeroSlideColorKey, SlideColorOption> = {
   bodyColor: { key: "bodyColor", label: "Text colour" },
   buttonColor: { key: "buttonColor", label: "Button colour" },
   buttonTextColor: { key: "buttonTextColor", label: "Button text colour" },
+  fillColor: { key: "fillColor", label: "Colour beside the picture" },
 };
 
-/* banner picture sizes: wide fills the hero on computers, tall fills it on phones */
-const WIDE = { width: 1920, height: 720 };
-const TALL = { width: 1080, height: 1920 };
+/* the shape of each picture's frame, and the longest side (pixels) its saved file may have.
+   Wide: the hero on a 1440px computer screen. Phone: a square. */
+const WIDE = { width: 1440, height: 416, keepShape: 2560 };
+const PHONE = { width: 1080, height: 1080, keepShape: 1440 };
+
+/* changes to one colour closer together than this (dragging in the picker) are one undo step */
+const SAME_STEP_MS = 800;
+
+/* a banner as text, to tell whether it changed; the order its style settings were made in doesn't count */
+const snapshot = (s: Editable) => JSON.stringify({ ...s, style: Object.entries(s.style ?? {}).sort() });
+
+/* text boxes keep the browser's own undo; the colour picker, switches and file buttons aren't text */
+const isTextBox = (el: EventTarget | null) =>
+  el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["color", "radio", "checkbox", "file"].includes(el.type));
 
 /* One optional line of the banner's text card; an empty box saves as no text */
 function TextField({ id, label, value, placeholder, multiline, error, onChange, aside, children }: SlideTextFieldProps) {
@@ -83,14 +95,14 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
   const [saved, setSaved] = useState<Editable>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
-  const dirty = isNew || JSON.stringify(slide) !== JSON.stringify(saved);
+  const dirty = isNew || snapshot(slide) !== snapshot(saved);
 
   const set = (patch: SlidePatch) => {
     setSlide((s) => ({ ...s, ...patch }));
     setMessage(null);
   };
 
-  /* one colour or the alignment of the text card; a style with nothing set is no style */
+  /* colours, alignment and how the pictures sit; a style with nothing set is no style */
   const setStyle = (patch: HeroSlideStyle) =>
     setSlide((s) => {
       const next = Object.fromEntries(Object.entries({ ...s.style, ...patch }).filter(([, v]) => v !== undefined)) as HeroSlideStyle;
@@ -107,6 +119,56 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
       align: undefined,
     });
 
+  /* Undo for colours: what each colour was before a change (undefined = not set). Only colours are
+     kept, never whole banners, which can hold large pictures. */
+  const [colourSteps, setColourSteps] = useState<{ key: HeroSlideColorKey; before?: string }[]>([]);
+  const lastChange = useRef<{ key: HeroSlideColorKey; at: number } | null>(null);
+  const setColour = (key: HeroSlideColorKey, value: string | undefined) => {
+    const before = slide.style?.[key];
+    if (before === value) return;
+    const at = Date.now();
+    const sameStep = lastChange.current?.key === key && at - lastChange.current.at < SAME_STEP_MS;
+    lastChange.current = { key, at };
+    if (!sameStep) setColourSteps((steps) => [...steps, { key, before }]);
+    setStyle({ [key]: value });
+  };
+  const lastStep = colourSteps.at(-1);
+  const undoColour = () => {
+    if (!lastStep) return;
+    lastChange.current = null;
+    setStyle({ [lastStep.key]: lastStep.before });
+    setColourSteps((steps) => steps.slice(0, -1));
+  };
+  const clearColourSteps = () => {
+    lastChange.current = null;
+    setColourSteps([]);
+  };
+
+  /* Cmd+Z or Ctrl+Z anywhere on the page except in a text box */
+  const onUndoKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key.toLowerCase() !== "z" || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+    if (!lastStep || isTextBox(e.target)) return;
+    e.preventDefault();
+    undoColour();
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => onUndoKey(e);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const undoButton = (
+    <button
+      type="button"
+      onClick={undoColour}
+      disabled={!lastStep}
+      title={lastStep ? `Undo: ${COLOUR[lastStep.key].label.toLowerCase()}` : "No colour changes to undo"}
+      className={`h-9 cursor-pointer rounded-md border border-line bg-white px-3 text-[14px] font-semibold transition-colors hover:border-ink disabled:cursor-default disabled:text-graphite disabled:opacity-60 disabled:hover:border-line ${focus}`}
+    >
+      Undo colour
+    </button>
+  );
+
   /* one colour palette open at a time */
   const [openColour, setOpenColour] = useState<HeroSlideColorKey | null>(null);
   const toggleColour = useCallback((key: HeroSlideColorKey, open: boolean) => setOpenColour((cur) => (open ? key : cur === key ? null : cur)), []);
@@ -120,7 +182,7 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
       error={errors[`style.${key}`]}
       open={openColour === key}
       onOpenChange={(open) => toggleColour(key, open)}
-      onChange={(v) => setStyle({ [key]: v })}
+      onChange={(v) => setColour(key, v)}
       placement={placement}
     />
   );
@@ -158,6 +220,7 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
       if (result.kind === "image") {
         setSaved(result);
         setSlide(result);
+        clearColourSteps();
       }
       setMessage("Saved. The home page shows this banner now.");
     } catch (err) {
@@ -200,6 +263,10 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
     });
   };
 
+  /* only a picture shown whole leaves space beside it */
+  const showsFill =
+    (!!slide.image && slide.style?.imageFit === "contain") || (!!slide.mobileImage && slide.style?.mobileImageFit === "contain");
+
   const position = all.findIndex((s) => s.id === slide.id) + 1;
 
   return (
@@ -220,6 +287,7 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
       onDiscard={() => {
         if (isNew) return router.push(BACK.href);
         setSlide(saved);
+        clearColourSteps();
         setErrors({});
         setMessage(null);
       }}
@@ -237,23 +305,42 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
               kind="slide_image"
               defaultFit="contain"
               label="Picture for computers"
-              hint="Wide, like a billboard. Keep words away from the edges. Any size works:"
+              hint="Best at about 1920 × 500, with words away from the edges. Any size works, and a small picture is never enlarged when it is saved."
               value={slide.image || undefined}
               onChange={(image) => set({ image: image ?? "" })}
+              fit={slide.style?.imageFit}
+              onFitChange={(imageFit) => setStyle({ imageFit })}
+              position={slide.style?.imagePosition}
+              onPositionChange={(imagePosition) => setStyle({ imagePosition })}
+              fillColor={slide.style?.fillColor}
               {...WIDE}
             />
           </div>
           {errors.image && <p className={adminError}>{errors.image}</p>}
+          {showsFill && (
+            <div className="mt-4">
+              <p className="mb-1.5 text-[14px] text-graphite">Fills any space left around a picture when the whole photo is shown, on computers and phones.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {chip("fillColor")}
+                {undoButton}
+              </div>
+            </div>
+          )}
         </section>
         <section aria-label="Picture for phones" className={`${adminPanel} p-5`}>
           <ImagePicker
             kind="slide_image"
             defaultFit="contain"
             label="Picture for phones (optional)"
-            hint="Tall, the shape of a WhatsApp status. Without it, phones show the whole wide picture. Any size works:"
+            hint="Square, best at 1080 × 1080. Any size works. Without it, phones show the picture for computers."
             value={slide.mobileImage}
             onChange={(mobileImage) => set({ mobileImage })}
-            {...TALL}
+            fit={slide.style?.mobileImageFit}
+            onFitChange={(mobileImageFit) => setStyle({ mobileImageFit })}
+            position={slide.style?.mobileImagePosition}
+            onPositionChange={(mobileImagePosition) => setStyle({ mobileImagePosition })}
+            fillColor={slide.style?.fillColor}
+            {...PHONE}
           />
         </section>
         <section aria-label="Link and description" className={`${adminPanel} grid content-start gap-4 p-5`}>
@@ -296,7 +383,10 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
             <div className="grid content-start gap-4">
               <div>
                 <p className="mb-1.5 text-[14px] text-graphite">Match the colours to the picture: pick a swatch, any colour, or type a code such as #0b1f3a.</p>
-                {chip("cardColor")}
+                <div className="flex flex-wrap items-center gap-2">
+                  {chip("cardColor")}
+                  {undoButton}
+                </div>
               </div>
               <TextField
                 id={`${id}-kicker`}

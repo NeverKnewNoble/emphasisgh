@@ -33,8 +33,8 @@ const toHex = (s: string) => {
 const swatch = "size-7 shrink-0 cursor-pointer rounded-full ring-1 ring-black/15 ring-inset outline-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const picked = "outline-2 outline-offset-2 outline-ink";
 
-/* One colour of the banner's text card: a preset swatch, any colour from the picker, or a typed hex code.
-   "Default" clears it, so the card uses its usual colour. */
+/* One colour of the banner: a preset swatch, any colour from the picker, or a typed hex code.
+   "Default" clears it, so the banner uses its usual colour. */
 export default function ColorField({ id, label, value, defaultColor, error, onChange }: SlideColorFieldProps) {
   // the hex box keeps what's typed until it is a colour; it shows the saved colour again on blur
   const [draft, setDraft] = useState<string | null>(null);
