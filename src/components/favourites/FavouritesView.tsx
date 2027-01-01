@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import EmptyFavourites from "@/components/empty-state/EmptyFavourites";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPicture from "@/components/products/ProductPicture";
 import { useFavourites, useFavouriteActions } from "@/hooks/useFavourites";
 import { useSession } from "@/hooks/useSession";
 import { isApiError } from "@/services";
@@ -38,8 +38,8 @@ function FavouriteCard({ item }: FavouriteCardProps) {
   return (
     <li className="relative flex flex-col">
       <Link href={item.href} className={`group block rounded-md ${focus}`}>
-        <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper p-[10%] transition-colors group-hover:border-ink/30">
-          <ProductArt kind={item.art} color={item.color} />
+        <div className="aspect-square overflow-hidden rounded-md border border-line bg-paper transition-colors group-hover:border-ink/30">
+          <ProductPicture src={item.image} kind={item.art} color={item.color} sizes="(min-width: 1280px) 20rem, (min-width: 768px) 33vw, (min-width: 420px) 50vw, 100vw" />
         </div>
         <p className="mt-4 text-[13px] text-graphite">{item.categoryName}</p>
         <h2 className="mt-0.5 text-[16px] font-semibold group-hover:underline group-hover:underline-offset-4">{item.name}</h2>

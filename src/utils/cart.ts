@@ -155,6 +155,7 @@ export function withQuote(lines: CartLine[], quote: CartQuote | undefined): Cart
       tiers: q.tiers,
       minQuantity: q.minQuantity,
       unitLabel: q.unitLabel,
+      image: q.image ?? line.image,
     };
   });
 }

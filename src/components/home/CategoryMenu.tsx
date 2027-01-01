@@ -4,15 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { CategoryLabelProps, CategoryMenuProps, CategoryPictureProps } from "@/types/navigation";
+import type { CategoryLabelProps, CategoryMenuItem, CategoryMenuProps, CategoryPictureProps } from "@/types/navigation";
 
 const tab =
-  "relative flex items-center gap-1.5 px-3 py-2.5 text-[15px] leading-[1.2] whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform outline-none focus-visible:after:scale-x-100 xl:px-2.5";
+  "relative flex items-center gap-1.5 px-3 py-2.5 text-[15px] leading-[1.2] transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform outline-none focus-visible:after:scale-x-100 xl:px-2.5";
 
 /* A category tab with a panel: the same look as `tab`, but the padding sits on its
    two parts (the name link and the chevron button), so the overall size is unchanged */
 const tabBox =
-  "relative flex items-stretch text-[15px] leading-[1.2] whitespace-nowrap transition-colors after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform";
+  "relative flex items-stretch text-[15px] leading-[1.2] transition-colors after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform";
 
 /* These sit in the "More" dropdown at the end of the bar instead of making the bar scroll */
 /* in the order they are listed under More: Deals first */
@@ -53,14 +53,18 @@ function TagIcon() {
   );
 }
 
-/* Long names sit on two lines, broken before the "&": "Business Cards" over "& Stationery" */
+/* A name can only break in one place, the gap nearest its middle: "Graphic Design" over "Services".
+   It stays on one line while its tab has room; the bar (below) decides when it doesn't.
+   Short names like "All Products" never break. */
 function CategoryLabel({ text }: CategoryLabelProps) {
-  const at = text.indexOf(" & ");
-  if (at < 0) return <span>{text}</span>;
+  const words = text.split(" ");
+  const halves = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+  const longest = (h: string[]) => Math.max(h[0].length, h[1].length);
+  const best = halves.sort((a, b) => longest(a) - longest(b))[0];
+  if (!best || text.length <= 12) return <span className="whitespace-nowrap">{text}</span>;
   return (
-    <span className="flex flex-col text-left">
-      <span>{text.slice(0, at)}</span>
-      <span>{text.slice(at + 1)}</span>
+    <span className="text-left">
+      <span className="whitespace-nowrap">{best[0]}</span> <span className="whitespace-nowrap">{best[1]}</span>
     </span>
   );
 }
@@ -112,6 +116,10 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
 
   const current = items.find((i) => i.href === open);
   const barItems = items.filter((i) => !MORE_HREFS.includes(i.href));
+  /* flex-shrink for a tab: each name gives way 10,000 times as readily as the next shorter one, so a
+     shorter name keeps its line until the longer ones are on two. Capped to stay a valid CSS number. */
+  const shortestFirst = [...barItems].sort((a, b) => a.label.length - b.label.length);
+  const shrinkOf = (item: CategoryMenuItem) => 10_000 ** Math.min(shortestFirst.indexOf(item), 9);
   const moreItems = MORE_HREFS.flatMap((href) => items.filter((i) => i.href === href));
   const moreOpen = open === MORE;
   const moreActive = moreItems.some((i) => isActive(pathname, i.href));
@@ -119,13 +127,15 @@ export default function CategoryMenu({ items }: CategoryMenuProps) {
   return (
     <nav ref={root} aria-label="Product categories" className="relative hidden border-t border-line md:block" onPointerLeave={hoverOpen(null)}>
       <div className="mx-auto flex max-w-360 items-stretch px-3 lg:px-8">
+        {/* Each tab can shrink from its one-line width to its two-line width, longest name first
+            (shrinkOf). The bar scrolls sideways only once they have all given way. */}
         <ul className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto lg:justify-between">
           {barItems.map((cat) => {
             const all = cat.href === "/shop";
             const hasPanel = Boolean(cat.groups || cat.categories);
             const active = isActive(pathname, cat.href);
             return (
-              <li key={cat.href} className="flex shrink-0" onPointerEnter={hoverOpen(hasPanel ? cat.href : null)}>
+              <li key={cat.href} className="flex" style={{ flexShrink: shrinkOf(cat) }} onPointerEnter={hoverOpen(hasPanel ? cat.href : null)}>
                 {hasPanel ? (
                   /* One tab made of two parts: the name links to the category page,
                      the chevron opens the panel for touch and keyboard (a mouse opens it on hover).

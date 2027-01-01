@@ -15,7 +15,7 @@ export default function SaleView() {
   return (
     <>
       <div className="relative isolate overflow-hidden bg-ink text-white">
-        <HeaderPhoto photo={promoPage.image ? { src: promoPage.image } : DEALS_PHOTO} />
+        <HeaderPhoto photo={promoPage.image ? { src: promoPage.image, fit: promoPage.imageFit, position: promoPage.imagePosition } : DEALS_PHOTO} />
         <div className="mx-auto max-w-360 px-5 py-14 lg:px-10 lg:py-20">
           {promoPage.endsOn && (
             <p className="inline-flex rounded-full bg-orange px-3.5 py-1.5 text-[14px] font-bold text-white">Ends {formatDate(promoPage.endsOn)}</p>

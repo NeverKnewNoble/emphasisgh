@@ -56,7 +56,14 @@ export const listFavourites = (userId: string, tx: Tx = db) =>
   tx.query.favourites.findMany({
     where: eq(favourites.userId, userId),
     orderBy: desc(favourites.createdAt),
-    with: { product: { with: { category: { columns: { slug: true, name: true } } } } },
+    with: {
+      product: {
+        with: {
+          category: { columns: { slug: true, name: true } },
+          images: { columns: { url: true }, orderBy: asc(productImages.position), limit: 1 },
+        },
+      },
+    },
   });
 
 export const addFavourite = (userId: string, productId: string, tx: Tx = db) =>

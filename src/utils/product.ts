@@ -80,5 +80,6 @@ export const toFavourite = (cat: Pick<Category, "slug" | "name">, item: ShopItem
   categoryName: cat.name,
   art: item.art,
   color: item.color,
+  image: item.image,
   price: item.price,
 });

@@ -29,27 +29,42 @@ function load(file: Blob) {
   });
 }
 
-/* Resizes a picture onto a canvas of the given size and returns it as a JPEG data address,
-   which can be saved and shown anywhere. "contain" shows all of it on a plain background;
-   "cover" fills the frame and trims the overflow from the centre. */
-export async function fitImage(file: Blob, { width, height, fit, background = "#ffffff" }: FitOptions) {
-  const img = await load(file);
+/* high enough that the saved copy looks like the original */
+const JPEG_QUALITY = 0.92;
+
+/* Draws a picture on a canvas of the given size and returns it as a JPEG data address */
+function toJpeg(img: HTMLImageElement, width: number, height: number, background: string, box: { x: number; y: number; w: number; h: number }) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("This browser can't resize pictures.");
-
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, width, height);
   ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, box.x, box.y, box.w, box.h);
+  return canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+}
 
+/* Keeps a picture's own shape and only makes it smaller, to at most maxSide pixels on its long side.
+   Nothing is cropped or enlarged: the page decides how it fits (object-fit). */
+export async function shrinkImage(file: Blob, maxSide: number) {
+  const img = await load(file);
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  return toJpeg(img, w, h, "#ffffff", { x: 0, y: 0, w, h });
+}
+
+/* Resizes a picture onto a canvas of the given size and returns it as a JPEG data address,
+   which can be saved and shown anywhere. "contain" shows all of it on a plain background;
+   "cover" fills the frame and trims the overflow from the centre. */
+export async function fitImage(file: Blob, { width, height, fit, background = "#ffffff" }: FitOptions) {
+  const img = await load(file);
   const scale = fit === "cover" ? Math.max(width / img.width, height / img.height) : Math.min(width / img.width, height / img.height);
   const w = img.width * scale;
   const h = img.height * scale;
-  ctx.drawImage(img, (width - w) / 2, (height - h) / 2, w, h);
-
-  return canvas.toDataURL("image/jpeg", 0.85);
+  return toJpeg(img, width, height, background, { x: (width - w) / 2, y: (height - h) / 2, w, h });
 }
 
 export const isPicture = (file: File) => /^image\/(png|jpe?g|webp|gif|avif)$/.test(file.type);

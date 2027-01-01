@@ -66,7 +66,7 @@ So the GET routes below exist for client components. Pages render from services.
 - A handler file is `route.ts` and exports `GET`, `POST`, `PATCH`, `PUT` or `DELETE`. It cannot sit in the same folder as a `page.tsx`, which is why everything lives under `/api`.
 - `params` is a Promise. Type it with the global `RouteContext<"/api/…/[id]">` helper and `await ctx.params`.
 - `cacheComponents: true` is on in `next.config.ts`. Route handlers run on every request unless they opt into caching. The services cache public reads with `"use cache"` + `cacheTag()` (see 03, section 2).
-- After an admin change, the service calls `revalidateTag(tag, "max")`. The single-argument form is deprecated.
+- After an admin change, the route calls `invalidate(tag)` (`_lib/cache.ts`), which runs `revalidateTag(tag, { expire: 0 })`. The next visit reads the saved data. With `"max"` it would still get the old page once. The single-argument form is deprecated.
 - `middleware.ts` is now `proxy.ts`. It does an optimistic cookie check only. Real permission checks happen in every route and every admin layout.
 
 ### Response shape
@@ -431,7 +431,7 @@ Files go straight from the browser to object storage with a presigned URL. They 
 | POST | `/api/uploads` | public for `design_file`, staff for every other kind | `{ kind, filename, mimeType, size }` | `{ uploadId, uploadUrl, url, expiresIn }` | `uploadsService.createUpload` |
 | POST | `/api/uploads/[id]/complete` | same caller | none | `{ id, url }` | `uploadsService.confirm` |
 
-Limits follow `DesignUpload.tsx`: up to `MAX_FILES`, `MAX_IMAGE_MB` per picture or PDF, `MAX_VIDEO_MB` per video. Staff pictures are fitted in the browser first (`utils/imageFit.ts`) and uploaded as JPEG/WebP.
+Limits follow `DesignUpload.tsx`: up to `MAX_FILES`, `MAX_IMAGE_MB` per picture or PDF, `MAX_VIDEO_MB` per video. Staff pictures are fitted in the browser first (`utils/imageFit.ts`; banner pictures keep their own shape and are only made smaller) and uploaded as JPEG/WebP.
 
 ### 3.7 Forms
 
@@ -576,7 +576,7 @@ type VariationInput = {
 | GET | `/api/admin/promotions` | none | `PromoDeal[]` | `promotionsService.listDeals` |
 | POST | `/api/admin/promotions` | `PromoDeal` without `id` | `PromoDeal` (201) | `promotionsService.createDeal` |
 | PUT | `/api/admin/promotions/order` | `{ ids: string[] }` | 204 | `promotionsService.reorderDeals` |
-| GET / PUT | `/api/admin/promotions/page` | `PromoPage` on PUT | `PromoPage` | `promotionsService.getPage` / `savePage` |
+| GET / PUT | `/api/admin/promotions/page` | `PromoPage` on PUT: `image` with `imageFit` and `imagePosition` for the `/sale` header, `blockImage` with `blockPosition` for the home page block. A picture that is replaced or removed is deleted from storage once neither field uses it | `PromoPage` | `promotionsService.getPage` / `savePage` |
 | GET / PATCH / DELETE | `/api/admin/promotions/[id]` | partial deal on PATCH | `PromoDeal` / 204 | `promotionsService.getDeal` / `updateDeal` / `deleteDeal` |
 | GET / POST | `/api/admin/promo-codes` | `PromoCodeInput` on POST | `PromoCode[]` / `PromoCode` | `promoService.list` / `create` |
 | PATCH / DELETE | `/api/admin/promo-codes/[id]` | partial input on PATCH | `PromoCode` / 204 | `promoService.update` / `remove` |

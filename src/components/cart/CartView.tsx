@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import EmptyCart from "@/components/empty-state/EmptyCart";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPicture from "@/components/products/ProductPicture";
 import { useCart } from "@/hooks/useCart";
 import { useCartActions } from "@/hooks/useCartActions";
 import type { CartLineProps, CartViewProps } from "@/types/cart";
@@ -31,13 +31,8 @@ function CartLineRow({ line, onQuantity, onRemove }: CartLineProps) {
   const split = isSizeMixLine(line);
   return (
     <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-5 py-6 sm:grid-cols-[8rem_minmax(0,1fr)_auto]">
-      <Link href={line.href} className={`block aspect-square overflow-hidden rounded-md bg-paper ${line.image ? "" : "p-[10%]"} ${focus}`} tabIndex={-1} aria-hidden>
-        {line.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- photo uploaded by the admin
-          <img src={line.image} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <ProductArt kind={line.art} color={line.color} />
-        )}
+      <Link href={line.href} className={`block aspect-square overflow-hidden rounded-md bg-paper ${focus}`} tabIndex={-1} aria-hidden>
+        <ProductPicture src={line.image} kind={line.art} color={line.color} sizes="8rem" />
       </Link>
 
       <div className="min-w-0">

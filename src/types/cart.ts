@@ -22,7 +22,7 @@ export interface CartLine {
   unitLabel: string;
   /* smallest quantity that can be ordered */
   minQuantity: number;
-  /* photo of a ready-made item; printed products show their drawing */
+  /* main photo of the item; the drawing shows without one */
   image?: string;
   /* design files picked on the product page (name, type, size), shown on the line */
   files?: DesignFileInfo[];

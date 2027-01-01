@@ -12,6 +12,8 @@ export interface FavouriteSource {
   art: ArtKind;
   color: string | null;
   unitPrice: number;
+  /* the first uploaded photo, when the query loads it */
+  images?: { url: string }[];
   category: { slug: string; name: string };
 }
 

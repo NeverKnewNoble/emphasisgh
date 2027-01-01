@@ -14,6 +14,8 @@ export interface SearchEntry {
   groupName: string;
   art: ArtKind;
   color?: string;
+  /* main uploaded photo; the drawing shows without one */
+  image?: string;
   /* starting price per unit */
   price: number;
   unitLabel: string;

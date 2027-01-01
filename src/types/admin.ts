@@ -195,6 +195,8 @@ export interface AdminCategoryGroup {
   slug: string;
   name: string;
   productCount: number;
+  /* only when saving: this section is removed and its products go to the section with this slug */
+  moveProductsTo?: string;
 }
 
 export interface AdminCategory {
@@ -248,6 +250,8 @@ export interface SectionDraft {
   slug: string;
   name: string;
   productCount: number;
+  /* set when the section is being removed: the key of the row that takes its products */
+  moveTo?: string;
 }
 
 /* ---------- Variations ---------- */
@@ -307,6 +311,28 @@ export interface ImagePickerProps {
   /* upload kind the form uses when it is saved. The picker itself never uploads: a newly chosen
      or re-fitted picture is a data: URL until the form's save sends it (usePendingPictures). */
   kind?: import("@/types/api/uploads").UploadKind;
+  /* Keep the picture's own shape: it is only shrunk, to at most this many pixels on its long side.
+     width and height are then just the shape of the frame it is shown in, and the fit and position
+     are saved as settings (the props below) that the page applies with CSS. */
+  keepShape?: number;
+  /* keepShape only: a saved picture with no fit is shown as "cover". Leave out onFitChange to hide the choice. */
+  fit?: PhotoFit;
+  onFitChange?: (fit: PhotoFit) => void;
+  /* keepShape only: CSS object-position. With onPositionChange the picture can be dragged in the frame. */
+  position?: string;
+  onPositionChange?: (position: string | undefined) => void;
+  /* colour beside a "contain" picture; white when missing */
+  fillColor?: string;
+}
+
+/* the picker's frame when the picture can be moved in it */
+export interface PositionFrameProps {
+  src: string;
+  fit: PhotoFit;
+  position?: string;
+  fillColor?: string;
+  label: string;
+  onChange: (position: string) => void;
 }
 
 /* ---------- Storefront content editors ---------- */

@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { HeaderPhotoProps } from "@/types/site";
 
 /* A photo filling a dark page header band, darkened on the text side so the white words stay readable.
+   With fit "contain" the whole picture shows and the dark band fills the rest.
    Place it first inside a `relative isolate` band. */
 const SHADES = {
   /* text on the left: dark there, letting the photo show on the right */
@@ -21,7 +22,7 @@ export default function HeaderPhoto({ photo, shade = "side", priority = true }: 
         sizes="100vw"
         /* pictures the admin uploads live on the file store, outside the image optimiser */
         unoptimized={/^https?:/.test(photo.src)}
-        className="-z-20 object-cover"
+        className={`-z-20 ${photo.fit === "contain" ? "object-contain" : "object-cover"}`}
         style={photo.position ? { objectPosition: photo.position } : undefined}
       />
       <div

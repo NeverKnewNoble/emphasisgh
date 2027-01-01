@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { HeroImageBannerProps } from "@/types/home";
-import { buttonAlign, customButton, partAlign, slideCardVars } from "@/utils/slides";
+import { buttonAlign, customButton, partAlign, slideCardVars, slidePicture } from "@/utils/slides";
 
 /* the card's colour (navy unless the admin picked one), set as --card by slideCardVars */
 const CARD = "bg-(--card)";
@@ -36,9 +37,10 @@ function fitFor(...texts: (string | undefined)[]) {
 
 const linkFocus = "outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-cyan";
 
-/* One hero slide. Phones: a rounded card that follows the picture's shape (the tall picture if there is one,
-   capped at 4:5, otherwise the whole wide picture), with the text block under it.
-   Computers: the wide picture fills the hero, with the text card over its left side.
+/* One hero slide. Phones: a rounded card with a square picture (or the wide picture in a wide frame when there
+   is no phone one), with the text block under it.
+   Computers: the wide picture sits in the full-width hero, with the text card over its left side.
+   Each picture fits its frame the way the admin chose: all of it, or filled and cropped.
    Without a text card button the whole picture is the link (a button and a picture link never nest). */
 export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) {
   const title = slide.title?.trim();
@@ -54,11 +56,28 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
   // a picked button colour keeps its look on hover (a slight fade) instead of turning cyan
   const buttonHover = customButton(slide.style) ? "hover:opacity-90" : "hover:bg-cyan hover:text-white";
 
-  // admin uploads are data URLs, so plain <img> instead of next/image
+  // one <img> shows either picture, so each one's fit and position are CSS variables picked by screen width
+  const wide = slidePicture(slide.style, "wide");
+  const phone = slide.mobileImage ? slidePicture(slide.style, "phone") : wide;
+  const pictureStyle = {
+    "--wide-fit": wide.fit,
+    "--wide-at": wide.position,
+    "--phone-fit": phone.fit,
+    "--phone-at": phone.position,
+    // only a picture shown whole leaves space to colour
+    backgroundColor: wide.fit === "contain" || phone.fit === "contain" ? wide.fill : undefined,
+  } as CSSProperties;
+
+  // pictures come from the admin's uploads, so plain <img> instead of next/image
   const picture = (
     <picture className="hero-art absolute inset-0">
       {slide.mobileImage && <source media="(max-width: 1023px)" srcSet={slide.mobileImage} />}
-      <img src={slide.image} alt={alt} className="h-full w-full object-cover" />
+      <img
+        src={slide.image}
+        alt={alt}
+        style={pictureStyle}
+        className="h-full w-full [object-fit:var(--phone-fit)] [object-position:var(--phone-at)] lg:[object-fit:var(--wide-fit)] lg:[object-position:var(--wide-at)]"
+      />
     </picture>
   );
 
@@ -69,9 +88,9 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
         title ? CARD : "bg-paper"
       } lg:bg-[#171719]`}
     >
-      {/* the picture: 1920×720 wide or the tall phone picture, cropped no taller than 4:5 */}
+      {/* phones: a square frame for the phone picture, 1920:720 for the wide one. Computers: the whole hero */}
       <div
-        className={`relative shrink-0 ${slide.mobileImage ? "aspect-4/5" : "aspect-1920/720"} lg:absolute lg:inset-0 lg:aspect-auto`}
+        className={`relative shrink-0 ${slide.mobileImage ? "aspect-square" : "aspect-1920/720"} lg:absolute lg:inset-0 lg:aspect-auto`}
       >
         {slide.href && !button ? (
           <Link href={slide.href} aria-label={slide.alt?.trim() || title || label} className={`absolute inset-0 block rounded-2xl lg:rounded-none ${linkFocus}`}>

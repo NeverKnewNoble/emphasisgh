@@ -10,4 +10,6 @@ export const TAGS = {
   delivery: "delivery", // delivery options and rush order
 } as const;
 
-export const invalidate = (...tags: Tag[]) => tags.forEach((t) => revalidateTag(t, "max"));
+/* expire: 0 = the next visit reads the saved data. With "max" it would still get the old page,
+   which looks to the admin as if nothing was saved. */
+export const invalidate = (...tags: Tag[]) => tags.forEach((t) => revalidateTag(t, { expire: 0 }));

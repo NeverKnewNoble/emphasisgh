@@ -94,6 +94,8 @@ export interface Product {
   name: string;
   art: ArtKind;
   color?: string;
+  /* uploaded photos, main one first */
+  images?: string[];
   summary: string;
   badges: string[];
   /* price for one unit before options and quantity discounts */

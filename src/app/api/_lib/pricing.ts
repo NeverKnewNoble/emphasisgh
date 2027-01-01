@@ -146,6 +146,7 @@ async function priceProductLine(
       name: product.name,
       art: product.art,
       color: selectedColour(product, selection),
+      ...(image ? { image } : {}),
       options: lineOptions(product, selection),
       quantity: input.quantity,
       basePrice: base,

@@ -44,8 +44,14 @@ export interface PromoPage {
   intro: string;
   /* ISO date the deals end; empty for no end date */
   endsOn: string;
-  /* banner picture at the top of /sale and on the home page Deals block; empty for the stock photo */
+  /* banner picture at the top of /sale; empty for the stock photo */
   image?: string;
+  /* how the banner sits in the header, and which part shows; filled and centred when missing */
+  imageFit?: PhotoFit;
+  imagePosition?: string;
+  /* picture of the square Promotions block on the home page; the banner picture when empty */
+  blockImage?: string;
+  blockPosition?: string;
 }
 
 /* A training course people can apply for on /training */
@@ -172,6 +178,8 @@ export interface BandPhoto {
   src: string;
   /* CSS object-position, to keep the subject in frame */
   position?: string;
+  /* "contain" shows the whole picture; filled and cropped when missing */
+  fit?: PhotoFit;
 }
 
 export interface HeaderPhotoProps {

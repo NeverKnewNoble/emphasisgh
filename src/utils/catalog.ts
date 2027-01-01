@@ -22,6 +22,7 @@ export function toShopCategory(row: CategoryWithProducts): ShopCategory {
           name: p.name,
           art: p.art,
           color: p.color ?? undefined,
+          image: p.images[0]?.url,
           price: p.unitPrice,
           unitLabel: p.unitLabel,
         })),

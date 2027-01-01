@@ -828,7 +828,7 @@ export const payments = pgTable(
 
 ```ts
 import type { ArtKind } from "@/types/art";
-import type { SocialLink } from "@/types/home";
+import type { HeroSlideStyle, SocialLink } from "@/types/home";
 import type { ContactSettings, PhotoDefaults, PromoPage } from "@/types/site";
 import { boolean, index, integer, pgTable, text, timestamp, uuid, jsonb } from "drizzle-orm/pg-core";
 import { createdAt, money, updatedAt } from "./columns";
@@ -855,6 +855,8 @@ export const heroSlides = pgTable("hero_slides", {
   // image
   mobileImage: text("mobile_image"),
   alt: text("alt"),
+  // text card colours and alignment, side colour, and fit and position of each picture (types/home.ts HeroSlideStyle)
+  style: jsonb("style").$type<HeroSlideStyle>(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -1842,4 +1844,4 @@ Sample data quirks: `ADMIN_DRAFT_IDS` lists EMF-3203 and EMF-5203, which no prod
 
 ## 8. What stays in code (not in the database)
 
-Product drawings (`ArtKind`, `components/products/ProductArt.tsx`), the shirt showcase slide content (`HERO`), business-card finishes (`FINISHES`), the home page category tiles and promo tiles, page header photos, search synonyms and popular searches. None of these are edited in the admin today. If staff later need to edit one, it gets a `site_settings` key, following the pattern above.
+Product drawings (`ArtKind`, `components/products/ProductArt.tsx`, shown only for products without an uploaded photo), the shirt showcase slide content (`HERO`), business-card finishes (`FINISHES`), the home page category tiles and promo tiles, page header photos, search synonyms and popular searches. None of these are edited in the admin today. If staff later need to edit one, it gets a `site_settings` key, following the pattern above.

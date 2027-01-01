@@ -38,7 +38,7 @@ export const deleteUpload = async (id: string, tx: Tx = db) => {
 
 /*
   True while anything still shows this picture: a banner, deal, category, ready-made item
-  (its photos or a colour's photo), Shop page section, product photo, the sale or Shop page banner, someone's profile photo, or a past order's line (orders keep their pictures forever).
+  (its photos or a colour's photo), Shop page section, product photo, the sale or Shop page banner, the home page Promotions block, someone's profile photo, or a past order's line (orders keep their pictures forever).
 */
 export const isPictureInUse = async (url: string, tx: Tx = db) => {
   const rows = await tx.execute<{ used: boolean }>(sql`
@@ -52,7 +52,7 @@ export const isPictureInUse = async (url: string, tx: Tx = db) => {
       or exists (select 1 from ${productImages} where ${productImages.url} = ${url})
       or exists (select 1 from ${orderItems} where ${orderItems.image} = ${url})
       or exists (select 1 from ${users} where ${users.image} = ${url})
-      or exists (select 1 from ${siteSettings} where ${siteSettings.key} in ('promo_page', 'shop_page') and ${siteSettings.value}->>'image' = ${url})
+      or exists (select 1 from ${siteSettings} where ${siteSettings.key} in ('promo_page', 'shop_page') and (${siteSettings.value}->>'image' = ${url} or ${siteSettings.value}->>'blockImage' = ${url}))
     ) as used
   `);
   return Boolean(rows[0]?.used);

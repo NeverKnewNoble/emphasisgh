@@ -7,7 +7,7 @@ import { heroSlidesCollection } from "@/queries/admin";
 import { adminHeroSlidesService } from "@/services";
 import type { HeroSlide } from "@/types/home";
 import { move } from "@/utils/adminUi";
-import { slideKindLabel, slideName } from "@/utils/slides";
+import { slideKindLabel, slideName, slidePicture } from "@/utils/slides";
 import { notify } from "@/utils/toast";
 import { textLink } from "@/utils/ui";
 import { AddButton, TileFallback, TileGrid } from "../collection/AdminTiles";
@@ -16,6 +16,9 @@ import PageHeader from "../PageHeader";
 import TileGridSkeleton from "@/components/skeleton/admin/TileGridSkeleton";
 import EmptyAdminBanners from "@/components/empty-state/admin/EmptyAdminBanners";
 import { pluralise } from "@/utils/format";
+
+/* the banner's shape on a computer, as in the banner editor */
+const BANNER_RATIO = "1440 / 416";
 
 /* The admin Home page: one tile per hero slide, in the order they play */
 export default function SlidesList() {
@@ -26,7 +29,7 @@ export default function SlidesList() {
   );
   if (error && !slides) return <QueryErrorNote error={error} />;
   if (!slides)
-    return <TileGridSkeleton label="Loading banners" mediaRatio="16 / 7" />;
+    return <TileGridSkeleton label="Loading banners" mediaRatio={BANNER_RATIO} />;
 
   /* each write says in a toast once it is saved, or why it wasn't; hiding offers Undo */
   const viewHome = { label: "View on home page", onClick: () => window.open("/", "_blank", "noopener") };
@@ -85,32 +88,36 @@ export default function SlidesList() {
           )}
           <p className="mb-4 text-[15px] text-graphite">
             {pluralise(slides.length, "banner")}, {visible} showing. A banner is
-            a picture you design with its own words on it: 1920×720 for
-            computers, and an optional 1080×1920 for phones.
+            a picture you design with its own words on it: about 1920 × 500 for
+            computers, and an optional square one, 1080 × 1080, for phones.
           </p>
 
           <TileGrid
             items={slides}
             noun="banner"
-            mediaRatio="16 / 7"
+            mediaRatio={BANNER_RATIO}
             getKey={(s) => s.id}
             href={(s) => `/admin/home-page/${s.id}`}
-            render={(s, i) => ({
-              media: s.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- picture uploaded by the admin
-                <img
-                  src={s.image}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <TileFallback label="No picture yet" tone="ink" />
-              ),
-              title: `${i + 1}. ${slideName(s)}`,
-              lines: [slideKindLabel(s), s.href ? `Links to ${s.href}` : null],
-              badge: s.hidden ? { label: "Hidden", tone: "ink" } : undefined,
-              dimmed: s.hidden,
-            })}
+            render={(s, i) => {
+              const { fit, position, fill } = slidePicture(s.style, "wide");
+              return {
+                media: s.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- picture uploaded by the admin
+                  <img
+                    src={s.image}
+                    alt=""
+                    className="h-full w-full"
+                    style={{ objectFit: fit, objectPosition: position, backgroundColor: fill }}
+                  />
+                ) : (
+                  <TileFallback label="No picture yet" tone="ink" />
+                ),
+                title: `${i + 1}. ${slideName(s)}`,
+                lines: [slideKindLabel(s), s.href ? `Links to ${s.href}` : null],
+                badge: s.hidden ? { label: "Hidden", tone: "ink" } : undefined,
+                dimmed: s.hidden,
+              };
+            }}
             toggle={{
               label: "Show",
               checked: (s) => !s.hidden,

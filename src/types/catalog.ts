@@ -8,6 +8,8 @@ export interface CatalogItem {
   name: string;
   art: ArtKind;
   color?: string;
+  /* main uploaded photo; the drawing shows without one */
+  image?: string;
 }
 
 export interface CatalogGroup {

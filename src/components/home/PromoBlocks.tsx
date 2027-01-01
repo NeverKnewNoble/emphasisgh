@@ -26,7 +26,7 @@ function Arrow() {
 }
 
 /* Three square blocks on the home page pointing to Shop (ready-made), Promotions and Training.
-   The Promotions block uses the banner picture set on the admin Promotions page. */
+   The Promotions block uses its own picture from the admin Promotions page, or the sale banner picture without one. */
 export default function PromoBlocks() {
   const { promoPage } = useSiteContent();
 
@@ -45,7 +45,11 @@ export default function PromoBlocks() {
       title: promoPage.title || "Promotions",
       body: "Promo prices on cards, flyers, banners, mugs and stickers.",
       cta: "See the promotions",
-      photo: promoPage.image ? { src: promoPage.image } : DEALS_PHOTO,
+      photo: promoPage.blockImage
+        ? { src: promoPage.blockImage, position: promoPage.blockPosition }
+        : promoPage.image
+          ? { src: promoPage.image, position: promoPage.imagePosition }
+          : DEALS_PHOTO,
       badge: promoPage.endsOn ? `Ends ${formatDate(promoPage.endsOn)}` : undefined,
     },
     {

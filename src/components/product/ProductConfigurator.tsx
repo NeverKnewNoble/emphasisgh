@@ -4,12 +4,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useState } from "react";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
 import PaymentIcons from "@/components/ui/PaymentIcons";
-import ProductArt from "@/components/products/ProductArt";
+import ProductPicture from "@/components/products/ProductPicture";
 import DesignUpload from "./DesignUpload";
 import OptionField from "./OptionField";
 import SizeField from "./SizeField";
 import SizeQuantityGrid, { sizeQuantityTotal } from "./SizeQuantityGrid";
 import { StickerPreview } from "./StickerVisuals";
+import type { GalleryView } from "@/types/art";
 import type { CartLine } from "@/types/cart";
 import type { PickedFile, PresetFromUrlProps, ProductConfiguratorProps, Selection } from "@/types/product";
 import { useAddToCart } from "@/hooks/useAddToCart";
@@ -36,7 +37,7 @@ import {
   tierFor,
 } from "@/utils/pricing";
 
-/* Gallery views of the one product drawing: on different backgrounds and a close-up */
+/* Gallery views of the one product drawing, used until the product has photos: on different backgrounds and a close-up */
 const VIEWS = [
   { tone: "bg-paper", zoom: 1, label: "Product" },
   { tone: "bg-cyan", zoom: 1, label: "On brand blue" },
@@ -126,8 +127,16 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
   const preview = shape ? (
     <StickerPreview shape={shape} size={previewSize ?? ""} material={selection.material ?? "white-vinyl"} />
   ) : null;
-  /* the preview leads the gallery; the product drawings follow */
-  const views = [...(preview ? [{ tone: "bg-paper", zoom: 1, label: "Your sticker" }] : []), ...VIEWS];
+  /* the preview leads the gallery; the uploaded photos follow, or the product drawings without any */
+  const photos = product.images ?? [];
+  const views: GalleryView[] = [
+    ...(preview ? [{ tone: "bg-paper", zoom: 1, label: "Your sticker" }] : []),
+    ...(photos.length > 0
+      ? photos.map((photo, i) => ({ tone: "bg-paper", zoom: 1, label: `Photo ${i + 1} of ${photos.length}`, photo }))
+      : VIEWS),
+  ];
+  /* the list can get shorter when photos are removed in the admin */
+  const current = views[view] ?? views[0];
   const isPreview = (i: number) => preview !== null && i === 0;
 
   const choose = (groupId: string, choiceId: string) => {
@@ -211,6 +220,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
       name: product.name,
       art: product.art,
       color: colour,
+      image: photos[0],
       options: lineOptions(product, selection),
       quantity: qty,
       ...(mixing ? { sizeMix: true } : {}),
@@ -270,58 +280,70 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 xl:gap-20">
       {/* Gallery */}
       <div className="lg:sticky lg:top-40 lg:self-start">
-        <div className={`relative aspect-square overflow-hidden rounded-md ${views[view].tone}`}>
+        <div className={`relative aspect-square overflow-hidden rounded-md ${current.tone}`}>
           {isPreview(view) ? (
             <div className="h-full w-full p-[4%]">{preview}</div>
           ) : (
             <div
-              className="h-full w-full p-[10%] transition-transform duration-300 motion-reduce:transition-none"
-              style={{ transform: `scale(${views[view].zoom})` }}
+              className="h-full w-full transition-transform duration-300 motion-reduce:transition-none"
+              style={{ transform: `scale(${current.zoom})` }}
             >
-              <ProductArt kind={product.art} color={colour} />
+              <ProductPicture
+                src={current.photo}
+                alt={product.name}
+                kind={product.art}
+                color={colour}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                whole
+                eager
+              />
             </div>
           )}
           <p className="sr-only" aria-live="polite">
-            {views[view].label}
+            {current.label}
           </p>
-          <div className="absolute inset-x-4 top-1/2 flex -translate-y-1/2 justify-between">
-            {[-1, 1].map((dir) => (
+          {views.length > 1 && (
+            <div className="absolute inset-x-4 top-1/2 flex -translate-y-1/2 justify-between">
+              {[-1, 1].map((dir) => (
+                <button
+                  key={dir}
+                  type="button"
+                  aria-label={dir < 0 ? "Previous view" : "Next view"}
+                  onClick={() => setView((v) => (v + dir + views.length) % views.length)}
+                  className="grid size-11 place-items-center rounded-full border border-line bg-white text-ink shadow-[0_8px_24px_-12px_rgba(17,17,17,0.35)] transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                    <path d={dir < 0 ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"} />
+                  </svg>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {views.length > 1 && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {views.map((v, i) => (
               <button
-                key={dir}
+                key={v.label}
                 type="button"
-                aria-label={dir < 0 ? "Previous view" : "Next view"}
-                onClick={() => setView((v) => (v + dir + views.length) % views.length)}
-                className="grid size-11 place-items-center rounded-full border border-line bg-white text-ink shadow-[0_8px_24px_-12px_rgba(17,17,17,0.35)] transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+                aria-label={v.label}
+                aria-pressed={view === i}
+                onClick={() => setView(i)}
+                className={`aspect-square w-[calc((100%-3rem)/5)] max-w-20 overflow-hidden rounded-md border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan ${v.tone} ${
+                  view === i ? "border-ink" : "border-transparent hover:border-line"
+                }`}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path d={dir < 0 ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"} />
-                </svg>
+                {isPreview(i) ? (
+                  <div className="h-full w-full p-[4%]">{preview}</div>
+                ) : (
+                  <div className="h-full w-full" style={{ transform: `scale(${v.zoom})` }}>
+                    <ProductPicture src={v.photo} kind={product.art} color={colour} sizes="5rem" artPadding="p-[12%]" />
+                  </div>
+                )}
               </button>
             ))}
           </div>
-        </div>
-        <div className="mt-4 flex gap-3">
-          {views.map((v, i) => (
-            <button
-              key={v.label}
-              type="button"
-              aria-label={v.label}
-              aria-pressed={view === i}
-              onClick={() => setView(i)}
-              className={`aspect-square max-w-20 min-w-0 flex-1 overflow-hidden rounded-md border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan ${v.tone} ${
-                view === i ? "border-ink" : "border-transparent hover:border-line"
-              }`}
-            >
-              {isPreview(i) ? (
-                <div className="h-full w-full p-[4%]">{preview}</div>
-              ) : (
-                <div className="h-full w-full p-[12%]" style={{ transform: `scale(${v.zoom})` }}>
-                  <ProductArt kind={product.art} color={colour} />
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
+        )}
       </div>
 
       {/* Details and options */}
@@ -360,6 +382,7 @@ export default function ProductConfigurator({ product, delivery }: ProductConfig
               categoryName: product.categoryName,
               art: product.art,
               color: product.color,
+              image: photos[0],
               price: product.unitPrice,
             }}
           />

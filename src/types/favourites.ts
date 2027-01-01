@@ -9,6 +9,8 @@ export interface FavouriteItem {
   categoryName: string;
   art: ArtKind;
   color?: string;
+  /* main uploaded photo; the drawing shows without one, or when it no longer loads */
+  image?: string;
   /* starting price per unit */
   price: number;
 }

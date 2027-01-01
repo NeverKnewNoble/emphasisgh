@@ -198,16 +198,20 @@ function DealForm({ initial, isNew }: DealFormProps) {
             </div>
             <div>
               <label htmlFor={`${id}-unit`} className={adminLabel}>
-                What the price buys
+                Quantity or pack
               </label>
               <input
                 id={`${id}-unit`}
                 value={deal.unit}
                 onChange={(e) => set({ unit: e.target.value })}
-                placeholder="100 cards, classic matte"
+                placeholder="50 T-shirts"
                 aria-invalid={!!errors.unit || undefined}
+                aria-describedby={`${id}-unit-hint`}
                 className={adminInput}
               />
+              <p id={`${id}-unit-hint`} className="mt-1.5 text-[14px] text-graphite">
+                Shown under the price, e.g. 50 T-shirts
+              </p>
               {errors.unit && <p className={adminError}>{errors.unit}</p>}
             </div>
             <div>

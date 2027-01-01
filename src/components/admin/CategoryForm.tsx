@@ -5,7 +5,7 @@ import ProductArt from "@/components/products/ProductArt";
 import { usePendingPictures } from "@/hooks/usePendingPictures";
 import { isApiError } from "@/services";
 import type { CategoryFormProps, SectionDraft } from "@/types/admin";
-import { newSection } from "@/utils/adminCategories";
+import { canTakeProducts, newSection, toGroups } from "@/utils/adminCategories";
 import { pluralise, slugify } from "@/utils/format";
 import { isPendingPicture } from "@/utils/pictures";
 import { notify } from "@/utils/toast";
@@ -14,6 +14,8 @@ import ImagePicker from "./ImagePicker";
 
 const input =
   "h-11 w-full rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
+
+const smallButton = `rounded-md px-3 py-1.5 text-[15px] font-semibold disabled:opacity-50 ${focus}`;
 
 /* Name, introduction and sections in one place, for both "Add a category" and "Edit" */
 export default function CategoryForm({ category, others, onSave, onCancel }: CategoryFormProps) {
@@ -28,6 +30,8 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
   );
   // the row to focus after "Add a section" or Enter
   const [focusKey, setFocusKey] = useState<string | null>(null);
+  // the section asking where its products go before it is removed, and the row picked so far
+  const [asking, setAsking] = useState<{ key: string; target: string } | null>(null);
   const [errors, setErrors] = useState<{ name?: string; sections?: string }>({});
   const [saving, setSaving] = useState(false);
   // a newly chosen picture stays in the page until Save, then goes to Blob
@@ -43,13 +47,42 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
     setFocusKey(row.key);
   };
   const rename = (key: string, value: string) => setSections((list) => list.map((s) => (s.key === key ? { ...s, name: value } : s)));
-  const remove = (key: string) => setSections((list) => list.filter((s) => s.key !== key));
+  const sectionName = (s: SectionDraft) => s.name.trim() || `Section ${sections.indexOf(s) + 1}`;
+  const targetsFor = (key: string) => sections.filter((s) => s.key !== key && canTakeProducts(s));
+  /* its own products, plus those of removed sections that were going to move here */
+  const productsToMove = (s: SectionDraft) =>
+    sections.reduce((n, r) => (r.key === s.key || r.moveTo === s.key ? n + r.productCount : n), 0);
+
+  // the question goes away if its products or the possible targets do
+  const askingRow = sections.find((s) => s.key === asking?.key && productsToMove(s) > 0 && targetsFor(s.key).length > 0);
+
+  /* A section with products stays in the list, marked with where they go. One without is dropped.
+     Sections already sending their products here send them to the same target instead. */
+  const remove = (key: string, target?: string) => {
+    setSections((list) =>
+      list
+        .map((s) => (target && (s.moveTo === key || (s.key === key && s.productCount > 0)) ? { ...s, moveTo: target } : s))
+        .filter((s) => s.key !== key || s.moveTo),
+    );
+    setAsking(null);
+    setErrors((e) => ({ ...e, sections: undefined }));
+  };
+  const keep = (key: string) => {
+    setAsking(null);
+    document.getElementById(`${id}-remove-${key}`)?.focus();
+  };
+  const undoRemove = (key: string) => {
+    setSections((list) => list.map((s) => (s.key === key ? { ...s, moveTo: undefined } : s)));
+    setFocusKey(key);
+  };
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = name.trim();
     const slug = category?.slug ?? slugify(trimmed);
-    const kept = sections.map((s) => ({ ...s, name: s.name.trim() })).filter((s) => s.name || s.productCount > 0);
+    const kept = sections.filter((s) => !s.moveTo).map((s) => ({ ...s, name: s.name.trim() })).filter((s) => s.name || s.productCount > 0);
+    // a section being removed whose target has since lost its name
+    const stranded = sections.find((s) => s.moveTo && !targetsFor(s.key).some((t) => t.key === s.moveTo));
     const names = kept.map((s) => s.name.toLowerCase());
     const next: typeof errors = {};
     if (!trimmed) next.name = "Give the category a name.";
@@ -57,6 +90,9 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
       next.name = "There's already a category with this name.";
     if (kept.some((s) => !s.name)) next.sections = "A section with products needs a name.";
     else if (names.some((n, i) => names.indexOf(n) !== i)) next.sections = "Two sections have the same name.";
+    else if (kept.some((s) => !s.slug && !slugify(s.name))) next.sections = "Use letters or numbers in each section's name.";
+    else if (stranded) next.sections = `Choose where the products in ${sectionName(stranded)} go: undo its removal, or name the section they move to.`;
+    else if (askingRow) next.sections = `Finish removing ${sectionName(askingRow)}, or choose Keep section.`;
     setErrors(next);
     if (next.name || next.sections) {
       notify.warning("Check the highlighted fields", { id: `${id}-save`, description: next.name ?? next.sections });
@@ -72,7 +108,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
         picture = await pictures.upload(picture, slugify(trimmed) || "category");
         setImage(picture); // so "Try again" doesn't upload it twice
       }
-      await save(slug, trimmed, kept, picture);
+      await save(slug, trimmed, picture);
     } catch (err) {
       /* the server's field errors: name/slug clash → the name, groups.* → the sections */
       const f = isApiError(err) ? err.fields : {};
@@ -91,7 +127,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
     }
   };
 
-  const save = (slug: string, trimmed: string, kept: SectionDraft[], picture: string | undefined) =>
+  const save = (slug: string, trimmed: string, picture: string | undefined) =>
     onSave(
       {
         slug,
@@ -102,7 +138,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
         tone: category?.tone ?? "bg-paper",
         visible: category?.visible ?? false,
         image: picture,
-        groups: kept.map((s) => ({ slug: s.slug || slugify(s.name), name: s.name, productCount: s.productCount })),
+        groups: toGroups(sections),
       },
       `${id}-save`,
     );
@@ -171,48 +207,127 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
         </p>
 
         <ol className="mt-3 flex max-w-xl flex-col gap-2">
-          {sections.map((s, i) => (
-            <li key={s.key} className="flex items-center gap-2">
-              <label htmlFor={`${id}-s-${s.key}`} className="sr-only">
-                Section {i + 1}
-              </label>
-              <input
-                id={`${id}-s-${s.key}`}
-                value={s.name}
-                autoFocus={s.key === focusKey}
-                onChange={(e) => rename(s.key, e.target.value)}
-                onKeyDown={(e) => {
-                  // Enter starts the next section instead of saving the whole form
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    if (s.name.trim()) addSection(i);
-                  }
-                }}
-                placeholder={i === 0 ? "Boxes" : "Another section"}
-                className={`${input} min-w-0 flex-1`}
-              />
-              {/* same width either way, so every input lines up */}
-              <div className="flex w-24 shrink-0 justify-end">
-                {s.productCount > 0 ? (
-                  <span className="text-[14px] text-graphite" title="Move its products to another section before removing it">
-                    {pluralise(s.productCount, "product")}
-                  </span>
-                ) : (
+          {sections.map((s, i) => {
+            const title = sectionName(s);
+            if (s.moveTo) {
+              const target = targetsFor(s.key).find((t) => t.key === s.moveTo);
+              const products = `Its ${pluralise(s.productCount, "product")}`;
+              return (
+                <li key={s.key} className="flex items-center justify-between gap-3 rounded-md border border-line bg-paper px-3 py-2">
+                  <p className="min-w-0 text-[14px] break-words">
+                    <span className="text-[16px] text-graphite line-through">{title}</span>
+                    <br />
+                    {target ? (
+                      `Removed when you save. ${products} ${s.productCount === 1 ? "moves" : "move"} to ${target.name.trim()}.`
+                    ) : (
+                      <span className="font-semibold text-[#c8102e]">
+                        {products} {s.productCount === 1 ? "has" : "have"} nowhere to go: the section you chose has no name. Name it, or undo this.
+                      </span>
+                    )}
+                  </p>
                   <button
                     type="button"
-                    onClick={() => remove(s.key)}
-                    disabled={sections.length === 1}
-                    className={`grid size-11 place-items-center rounded-md text-graphite hover:bg-paper hover:text-ink disabled:invisible ${focus}`}
+                    autoFocus
+                    onClick={() => undoRemove(s.key)}
+                    className={`shrink-0 rounded-sm text-[15px] font-semibold text-cyan-ink hover:underline hover:underline-offset-4 ${focus}`}
+                  >
+                    Undo<span className="sr-only"> removing {title}</span>
+                  </button>
+                </li>
+              );
+            }
+
+            const moving = productsToMove(s);
+            const targets = targetsFor(s.key);
+            const stuck = moving > 0 && targets.length === 0;
+            const isAsking = askingRow?.key === s.key;
+            const picked = targets.find((t) => t.key === asking?.target);
+            return (
+              <li key={s.key}>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+                  <label htmlFor={`${id}-s-${s.key}`} className="sr-only">
+                    Section {i + 1}
+                  </label>
+                  <input
+                    id={`${id}-s-${s.key}`}
+                    value={s.name}
+                    autoFocus={s.key === focusKey}
+                    onChange={(e) => rename(s.key, e.target.value)}
+                    onKeyDown={(e) => {
+                      // Enter starts the next section instead of saving the whole form
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        if (s.name.trim()) addSection(i);
+                      }
+                    }}
+                    placeholder={i === 0 ? "Boxes" : "Another section"}
+                    className={`${input} min-w-0 flex-1`}
+                  />
+                  {/* same width with or without products, so every input lines up; under the input on phones */}
+                  <span className={`order-last basis-full text-[14px] text-graphite sm:order-none sm:block sm:shrink-0 sm:basis-24 sm:text-right ${s.productCount > 0 ? "" : "hidden"}`}>
+                    {s.productCount > 0 && pluralise(s.productCount, "product")}
+                  </span>
+                  <button
+                    id={`${id}-remove-${s.key}`}
+                    type="button"
+                    onClick={() => (moving > 0 ? setAsking({ key: s.key, target: "" }) : remove(s.key))}
+                    disabled={stuck}
+                    aria-expanded={moving > 0 ? isAsking : undefined}
+                    aria-describedby={stuck ? `${id}-stuck-${s.key}` : undefined}
+                    className={`grid size-11 shrink-0 place-items-center rounded-md text-graphite hover:bg-paper hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-graphite ${focus}`}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                       <path d="M6 6l12 12M18 6 6 18" />
                     </svg>
                     <span className="sr-only">Remove section {s.name || i + 1}</span>
                   </button>
+                </div>
+                {stuck && (
+                  <p id={`${id}-stuck-${s.key}`} className="mt-1 text-[14px] text-graphite">
+                    To remove this section, first add another one for {moving === 1 ? "its product" : "its products"} to move to.
+                  </p>
                 )}
-              </div>
-            </li>
-          ))}
+                {isAsking && (
+                  <div
+                    role="group"
+                    aria-label={`Remove ${title}`}
+                    className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-[#c8102e]/30 bg-[#c8102e]/5 p-3 text-[15px]"
+                  >
+                    <label htmlFor={`${id}-move-${s.key}`} className="font-semibold">
+                      Move {pluralise(moving, "product")} to
+                    </label>
+                    <select
+                      id={`${id}-move-${s.key}`}
+                      autoFocus
+                      value={picked?.key ?? ""}
+                      onChange={(e) => setAsking({ key: s.key, target: e.target.value })}
+                      className="h-9 max-w-full min-w-0 rounded-md border border-line bg-white px-2 text-[15px] outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
+                    >
+                      <option value="">Choose…</option>
+                      {targets.map((t) => (
+                        <option key={t.key} value={t.key}>
+                          {t.name.trim()}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={!picked}
+                        onClick={() => remove(s.key, picked?.key)}
+                        className={`${smallButton} bg-[#c8102e] text-white`}
+                      >
+                        Remove section
+                      </button>
+                      <button type="button" onClick={() => keep(s.key)} className={`${smallButton} border border-ink/20 bg-white hover:border-ink`}>
+                        Keep section
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ol>
         {errors.sections && <p className="mt-2 text-[14px] font-semibold text-[#c8102e]">{errors.sections}</p>}
         <button

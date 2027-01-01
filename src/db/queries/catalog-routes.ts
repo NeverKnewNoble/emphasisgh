@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/db";
 import type { Tx } from "@/types/db";
-import { categories, categoryGroups, products, savedDesigns } from "@/db/schema";
+import { categories, categoryGroups, productImages, products, savedDesigns } from "@/db/schema";
 
 /* Extra reads for the public catalogue / account routes (src/app/api/catalog, search, account/favourites). */
 
@@ -51,6 +51,8 @@ export async function searchCandidates(terms: string[], limit = 300, tx: Tx = db
       color: products.color,
       unitPrice: products.unitPrice,
       unitLabel: products.unitLabel,
+      /* the main photo */
+      image: sql<string | null>`(select ${productImages.url} from ${productImages} where ${productImages.productId} = ${products.id} order by ${productImages.position} limit 1)`,
       categorySlug: categories.slug,
       categoryName: categories.name,
       categoryTitle: categories.title,
@@ -73,7 +75,10 @@ export async function searchCandidates(terms: string[], limit = 300, tx: Tx = db
 /* the fields a FavouriteItem needs, with status so callers can drop unpublished products */
 const refColumns = {
   columns: { id: true, slug: true, name: true, art: true, color: true, unitPrice: true, status: true },
-  with: { category: { columns: { slug: true, name: true, visible: true } } },
+  with: {
+    category: { columns: { slug: true, name: true, visible: true } },
+    images: { columns: { url: true }, orderBy: asc(productImages.position), limit: 1 },
+  },
 } as const;
 
 export const findProductRefById = (id: string, tx: Tx = db) =>

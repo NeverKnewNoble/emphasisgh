@@ -2,26 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BannerPreviewProps, BannerPreviewSheetProps } from "@/types/admin";
-import { buttonAlign, partAlign, slideCardVars } from "@/utils/slides";
+import { buttonAlign, partAlign, slideCardVars, slidePicture } from "@/utils/slides";
 
 /* A rough look at the banner with its text card on the left of the wide picture, in the chosen
-   colours and alignment. The home page draws the real one; this only helps the admin judge the words.
+   colours and alignment, with the picture fitted as chosen. The home page draws the real one; this only helps the admin judge the words.
    Long words scroll inside the card, as they do on computers. */
 export default function BannerPreview({ slide }: BannerPreviewProps) {
   const title = slide.title?.trim();
+  const { fit, position, fill } = slidePicture(slide.style, "wide");
   return (
     <figure className="grid content-start gap-2">
       <figcaption className="text-[14px] font-semibold text-graphite">Preview</figcaption>
-      <div className="relative aspect-1920/720 overflow-hidden rounded-md bg-paper ring-1 ring-line">
+      <div className="relative aspect-1440/416 overflow-hidden rounded-md bg-paper ring-1 ring-line">
         {slide.image && (
           // eslint-disable-next-line @next/next/no-img-element -- a local preview, possibly a picture not uploaded yet
-          <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={slide.image} alt="" className="absolute inset-0 h-full w-full" style={{ objectFit: fit, objectPosition: position, backgroundColor: fill }} />
         )}
         {title ? (
-          <div className="absolute inset-y-[8%] left-[4%] flex w-[46%] items-center">
+          <div className="absolute inset-y-[5%] left-[4%] flex w-[46%] items-center">
             <div
               style={slideCardVars(slide.style)}
-              className="flex max-h-full w-full flex-col gap-1 overflow-y-auto overscroll-contain rounded-md bg-(--card) px-3 pt-3 pb-4 text-(--title) wrap-break-word [scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] scrollbar-thin"
+              className="flex max-h-full w-full flex-col gap-1 overflow-y-auto overscroll-contain rounded-md bg-(--card) px-3 py-2 text-(--title) wrap-break-word [scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] scrollbar-thin"
             >
               {slide.kicker?.trim() && (
                 <p className={`w-full text-[10px] font-semibold tracking-wide text-(--kicker) uppercase ${partAlign(slide.style, "kicker").text}`}>{slide.kicker}</p>
@@ -41,6 +42,7 @@ export default function BannerPreview({ slide }: BannerPreviewProps) {
           !slide.image && <p className="absolute inset-0 grid place-items-center text-[13px] text-graphite">Add a picture or a heading to see the banner</p>
         )}
       </div>
+      <p className="text-[13px] text-graphite">The banner on a computer. Wider or narrower screens show a little more or less at the edges.</p>
       {!title && slide.image && <p className="text-[13px] text-graphite">Picture-only banner: add a heading to show the text card.</p>}
     </figure>
   );
