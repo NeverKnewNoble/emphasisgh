@@ -65,13 +65,14 @@ export interface ProductPictureProps extends ProductArtProps {
   eager?: boolean;
 }
 
-/* One view in the product page gallery: the sticker preview, an uploaded photo, or the drawing */
+/* One view in the product page gallery: the sticker preview, an uploaded photo, the video, or the drawing */
 export interface GalleryView {
   /* background class */
   tone: string;
   zoom: number;
   label: string;
   photo?: string;
+  video?: string;
 }
 
 /* Product colour for a single illustration */

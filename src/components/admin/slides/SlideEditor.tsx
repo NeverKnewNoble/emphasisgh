@@ -171,11 +171,21 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
 
   /* one colour palette open at a time */
   const [openColour, setOpenColour] = useState<HeroSlideColorKey | null>(null);
-  const toggleColour = useCallback((key: HeroSlideColorKey, open: boolean) => setOpenColour((cur) => (open ? key : cur === key ? null : cur)), []);
+  /* the colour being picked from the computer picture, which scrolls into view and takes the focus */
+  const [picking, setPicking] = useState<HeroSlideColorKey | null>(null);
+  const toggleColour = useCallback((key: HeroSlideColorKey, open: boolean) => {
+    setOpenColour((cur) => (open ? key : cur === key ? null : cur));
+    if (open) setPicking(null);
+  }, []);
+  const chipId = (key: HeroSlideColorKey) => `${id}-style.${key}`;
+  const endPicking = (key: HeroSlideColorKey) => {
+    setPicking(null);
+    document.getElementById(chipId(key))?.focus();
+  };
   const chip = (key: HeroSlideColorKey, placement?: "start" | "end") => (
     <ColorChip
       key={key}
-      id={`${id}-style.${key}`}
+      id={chipId(key)}
       label={COLOUR[key].label}
       value={slide.style?.[key]}
       defaultColor={SLIDE_DEFAULTS[key]}
@@ -184,6 +194,7 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
       onOpenChange={(open) => toggleColour(key, open)}
       onChange={(v) => setColour(key, v)}
       placement={placement}
+      onPickFromPicture={slide.image ? () => setPicking(key) : undefined}
     />
   );
   const align = (part: HeroSlidePart, name: string) => (
@@ -287,6 +298,7 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
       onDiscard={() => {
         if (isNew) return router.push(BACK.href);
         setSlide(saved);
+        setPicking(null);
         clearColourSteps();
         setErrors({});
         setMessage(null);
@@ -304,15 +316,28 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
             <ImagePicker
               kind="slide_image"
               defaultFit="contain"
-              label="Picture for computers"
-              hint="Best at about 1920 × 500, with words away from the edges. Any size works, and a small picture is never enlarged when it is saved."
+              label="Picture for computers: 1920 × 500 pixels"
+              hint="Keep words and the subject in the middle: the edges trim a little on some screens. Other sizes work too, and a small picture is never enlarged when it is saved."
               value={slide.image || undefined}
-              onChange={(image) => set({ image: image ?? "" })}
+              onChange={(image) => {
+                setPicking(null); // the picture being picked from is gone
+                set({ image: image ?? "" });
+              }}
               fit={slide.style?.imageFit}
               onFitChange={(imageFit) => setStyle({ imageFit })}
               position={slide.style?.imagePosition}
               onPositionChange={(imagePosition) => setStyle({ imagePosition })}
               fillColor={slide.style?.fillColor}
+              onPick={
+                picking
+                  ? (hex) => {
+                      lastChange.current = null; // always its own undo step
+                      setColour(picking, hex);
+                      endPicking(picking);
+                    }
+                  : undefined
+              }
+              onPickCancel={picking ? () => endPicking(picking) : undefined}
               {...WIDE}
             />
           </div>
@@ -331,8 +356,8 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
           <ImagePicker
             kind="slide_image"
             defaultFit="contain"
-            label="Picture for phones (optional)"
-            hint="Square, best at 1080 × 1080. Any size works. Without it, phones show the picture for computers."
+            label="Picture for phones (optional): 1080 × 1080 pixels"
+            hint="Keep words and the subject in the middle: the edges trim a little on some screens. Other sizes work too. Without it, phones show the picture for computers."
             value={slide.mobileImage}
             onChange={(mobileImage) => set({ mobileImage })}
             fit={slide.style?.mobileImageFit}
@@ -382,11 +407,18 @@ function SlideForm({ initial, isNew, all }: SlideFormProps) {
           <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
             <div className="grid content-start gap-4">
               <div>
-                <p className="mb-1.5 text-[14px] text-graphite">Match the colours to the picture: pick a swatch, any colour, or type a code such as #0b1f3a.</p>
+                <p className="mb-1.5 text-[14px] text-graphite">Match the colours to the picture: pick a swatch, any colour, type a code such as #0b1f3a, or pick one from the picture.</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {chip("cardColor")}
                   {undoButton}
                 </div>
+                <div className="mt-3 flex items-center gap-3 text-[15px] font-semibold">
+                  <Switch checked={!slide.style?.noCard} onChange={(on) => setStyle({ noCard: on ? undefined : true })} label="Colour shape behind the text" />
+                  Colour shape behind the text
+                </div>
+                <p className="mt-1.5 text-[14px] text-graphite">
+                  Switch it off to put the words straight on the picture on computers. Phones keep the card colour, so choose text colours that are easy to read on both.
+                </p>
               </div>
               <TextField
                 id={`${id}-kicker`}

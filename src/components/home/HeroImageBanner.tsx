@@ -104,9 +104,12 @@ export default function HeroImageBanner({ slide, label }: HeroImageBannerProps) 
       {title && (
         <div className="relative flex flex-1 items-center lg:pointer-events-none lg:absolute lg:inset-0 lg:mx-auto lg:max-w-360 lg:px-10">
           {/* phones: the card grows under the picture. Computers: it sits over the picture in the
-              fixed-height hero, so long words scroll inside the card */}
+              fixed-height hero, so long words scroll inside the card. With noCard the words keep that place
+              on computers, but straight on the picture */}
           <div
-            className={`flex w-full flex-col px-5 pt-5 pb-7 text-(--title) wrap-break-word lg:pointer-events-auto lg:max-h-[calc(100%-2rem)] ${fit.card} lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl lg:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.6)] lg:[scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] lg:scrollbar-thin ${CARD}`}
+            className={`flex w-full flex-col px-5 pt-5 pb-7 text-(--title) wrap-break-word lg:pointer-events-auto lg:max-h-[calc(100%-2rem)] ${fit.card} lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl lg:[scrollbar-color:color-mix(in_srgb,currentColor_35%,transparent)_transparent] lg:scrollbar-thin ${CARD} ${
+              slide.style?.noCard ? "lg:bg-transparent" : "lg:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.6)]"
+            }`}
           >
             {kicker && <p className={`w-full text-[12px] font-semibold tracking-wide text-(--kicker) uppercase lg:text-[13px] ${partAlign(slide.style, "kicker").text}`}>{kicker}</p>}
             <h2 className={`mt-1.5 w-full font-display text-[clamp(1.06rem,3.82vw,1.36rem)] leading-tight font-bold tracking-[-0.01em] text-balance ${partAlign(slide.style, "title").text} ${fit.title}`}>

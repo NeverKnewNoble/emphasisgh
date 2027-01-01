@@ -3,13 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useProductMutations, useSavePhotoDefaults } from "@/hooks/useAdminCatalog";
 import { useUpload } from "@/hooks/useUpload";
 import ProductArt from "@/components/products/ProductArt";
 import { adminQueries } from "@/queries/admin";
 import { isApiError, type ProductInput } from "@/services";
-import type { CustomSizeDraft, EditorPhoto, ProductEditorProps, ProductFormProps, PublishState } from "@/types/admin";
+import type { CustomSizeDraft, EditorPhoto, EditorVideo, ProductEditorProps, ProductFormProps, PublishState } from "@/types/admin";
 import type { QuantityTier } from "@/types/product";
 import type { PhotoDefaults, PhotoFit, PhotoShape } from "@/types/site";
 import { dataUrlToFile, toCategoryOptions, toEditorPhotos, toPhotoInput, usableVariations } from "@/utils/admin";
@@ -28,10 +28,14 @@ const input =
 const panel = "rounded-md bg-white ring-1 ring-line";
 const legend = "text-[17px] font-bold";
 
+/* Same rules as checkFile for "product_video" in src/app/api/_lib/uploads.ts */
+const VIDEO_TYPES = ["video/mp4", "video/webm"];
+const MAX_VIDEO_MB = 50;
+
 let photoKey = 0;
 
 /* API field names → this form's field ids */
-const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group", customSize: "customSize" };
+const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group", customSize: "customSize", video: "video" };
 
 /* Edit: GET /api/admin/products/[code] brings the product and both select lists in one call.
    New: the category and variation lists. */
@@ -75,6 +79,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
   const isNew = !product;
   const { create, update, remove } = useProductMutations();
   const uploader = useUpload("product_image");
+  const videoUploader = useUpload("product_video");
   const settings = useQuery(adminQueries.settings());
   const savePhotoDefaults = useSavePhotoDefaults();
 
@@ -93,6 +98,9 @@ function ProductForm({ product, categories, variations: allVariations }: Product
   const [photos, setPhotos] = useState<EditorPhoto[]>(() => toEditorPhotos(product));
   const [fitting, setFitting] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [video, setVideo] = useState<EditorVideo | null>(product?.video ? { url: product.video } : null);
+  const videoPreview = video?.file && video.url;
+  useEffect(() => () => void (videoPreview && URL.revokeObjectURL(videoPreview)), [videoPreview]);
   const photoDefaults = settings.data?.photo_defaults ?? SITE_DEFAULTS.photoDefaults;
   /* the photo size chosen here but not saved yet; it is saved (for every product) with the product */
   const [sizeDraft, setSizeDraft] = useState<PhotoDefaults | null>(null);
@@ -135,6 +143,17 @@ function ProductForm({ product, categories, variations: allVariations }: Product
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  /* nothing is uploaded until Save, as with photos */
+  const chooseVideo = (file: File) => {
+    const problem = !VIDEO_TYPES.includes(file.type)
+      ? "Choose an MP4 or WebM video. iPhone .mov files need converting to MP4 first."
+      : file.size > MAX_VIDEO_MB * 1024 * 1024
+        ? `That video is ${Math.ceil(file.size / 1024 / 1024)} MB. Choose one under ${MAX_VIDEO_MB} MB.`
+        : "";
+    setErrors((es) => ({ ...es, video: problem }));
+    if (!problem) setVideo({ url: URL.createObjectURL(file), file });
+  };
+
   const category = categories.find((c) => c.slug === categorySlug);
   const priceNumber = Number(price);
   const best = tiers.length ? tiers[tiers.length - 1] : undefined;
@@ -154,6 +173,14 @@ function ProductForm({ product, categories, variations: allVariations }: Product
       setPhotos((ps) => ps.map((x) => done.get(x.key) ?? x));
     }
     return out;
+  };
+
+  const uploadVideo = async () => {
+    if (!video?.file || video.uploadId) return video;
+    const up = await videoUploader.upload(video.file);
+    const done = { ...video, uploadId: up.id };
+    setVideo((v) => (v?.file === video.file ? done : v)); // kept, so "Try again" doesn't upload it twice
+    return done;
   };
 
   const save = (e: React.FormEvent) => {
@@ -192,6 +219,8 @@ function ProductForm({ product, categories, variations: allVariations }: Product
       }
       if (photos.some((p) => p.file && !p.uploadId)) notify.loading("Uploading photos…", { id: toastId });
       const uploaded = await uploadPhotos();
+      if (video?.file && !video.uploadId) notify.loading("Uploading the video…", { id: toastId });
+      const savedVideo = await uploadVideo();
       const input: ProductInput = {
         name: name.trim(),
         slug: slug.trim(),
@@ -205,6 +234,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
         variationIds: chosen,
         status,
         photos: toPhotoInput(uploaded),
+        video: savedVideo && (savedVideo.uploadId ? { uploadId: savedVideo.uploadId } : { url: savedVideo.url }),
         art: product?.art ?? "promo-items",
         ...(product?.color && { color: product.color }),
       };
@@ -483,6 +513,56 @@ function ProductForm({ product, categories, variations: allVariations }: Product
                 </label>
               </li>
             </ul>
+
+            <div className="mt-6 border-t border-line pt-5">
+              <p className="text-[15px] font-semibold">
+                Video <span className="font-normal text-graphite">(optional)</span>
+              </p>
+              <p id={`${id}-video-hint`} className="mt-1 mb-3 text-[14px] text-graphite">
+                One MP4 or WebM video, up to {MAX_VIDEO_MB} MB. Customers see it after the photos on the product page. Convert iPhone .mov files to MP4 first.
+              </p>
+              {video && <video src={video.url} controls playsInline preload="metadata" aria-label="Product video" className="mb-3 aspect-video w-full max-w-md rounded-md bg-ink object-contain" />}
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  htmlFor={`${id}-video`}
+                  className="inline-flex h-10 cursor-pointer items-center rounded-md border border-line bg-white px-3.5 text-[15px] font-semibold transition-colors hover:border-ink has-focus-visible:outline-2 has-focus-visible:outline-cyan"
+                >
+                  {videoUploader.isUploading ? `Uploading… ${Math.round(videoUploader.progress)}%` : video ? "Replace video" : "Add video"}
+                  <input
+                    id={`${id}-video`}
+                    type="file"
+                    accept={VIDEO_TYPES.join(",")}
+                    disabled={saving}
+                    aria-describedby={errors.video ? `${id}-video-error` : `${id}-video-hint`}
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) chooseVideo(file);
+                    }}
+                  />
+                </label>
+                {video && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setVideo(null);
+                      setErrors((es) => ({ ...es, video: "" }));
+                    }}
+                    className={`h-10 rounded-md px-3 text-[15px] font-semibold text-graphite hover:bg-paper hover:text-ink ${focus}`}
+                  >
+                    Remove video
+                  </button>
+                )}
+              </div>
+              {video?.file && !video.uploadId && (
+                <p role="status" className="mt-3 rounded-md border border-orange/40 bg-orange/10 px-3 py-2 text-[14px] font-semibold text-[#b34700]">
+                  Save changes to apply the new video.
+                </p>
+              )}
+              {fieldError("video")}
+            </div>
           </fieldset>
 
           {/* Pricing */}

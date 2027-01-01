@@ -7,7 +7,7 @@ import ColorField from "./ColorField";
 
 /* A small button showing one colour of the banner. It opens that colour's palette in a popover
    under it; the chip again, a click outside, or Escape closes it. The form keeps one open at a time. */
-export default function ColorChip({ id, label, value, defaultColor, error, open, onOpenChange, onChange, placement = "start" }: SlideColorChipProps) {
+export default function ColorChip({ id, label, value, defaultColor, error, open, onOpenChange, onChange, placement = "start", onPickFromPicture }: SlideColorChipProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const chip = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -89,7 +89,22 @@ export default function ColorChip({ id, label, value, defaultColor, error, open,
             placement === "end" ? "right-0" : "left-0"
           }`}
         >
-          <ColorField id={`${id}-hex`} label={label} value={value} defaultColor={defaultColor} error={error} onChange={onChange} />
+          <ColorField
+            id={`${id}-hex`}
+            label={label}
+            value={value}
+            defaultColor={defaultColor}
+            error={error}
+            onChange={onChange}
+            onPickFromPicture={
+              onPickFromPicture &&
+              (() => {
+                // closed first, so the click on the picture isn't also a click outside the palette
+                onOpenChange(false);
+                onPickFromPicture();
+              })
+            }
+          />
         </div>
       )}
     </div>

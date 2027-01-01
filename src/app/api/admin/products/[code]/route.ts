@@ -1,8 +1,8 @@
 import { db } from "@/db";
 import type { NewProduct } from "@/types/db";
 import { listCategories, setProductImages, setProductVariations, updateProduct } from "@/db/queries/catalog";
-import { deleteProductsByCodes, findAdminProductByCode, listProductImageUrlsByCodes } from "@/db/queries/admin-catalog-routes";
-import { assertProductSlugFree, checkVariationIds, listVariationSetsWithUsage, loadProductDetail, normaliseTiers, productPatch, resolveCategoryAndGroup, resolvePictures, slugOrFromName } from "@/app/api/_lib/admin-catalog";
+import { deleteProductsByCodes, findAdminProductByCode, listProductFileUrlsByCodes } from "@/db/queries/admin-catalog-routes";
+import { assertProductSlugFree, checkVariationIds, listVariationSetsWithUsage, loadProductDetail, normaliseTiers, productPatch, resolveCategoryAndGroup, resolvePictures, resolveProductVideo, slugOrFromName } from "@/app/api/_lib/admin-catalog";
 import { droppedPictures, releasePictures } from "@/app/api/_lib/pictures";
 import { toCategoryOptions } from "@/utils/api/admin-catalog";
 import { TAGS, invalidate } from "@/app/api/_lib/cache";
@@ -86,23 +86,27 @@ export const PATCH = handle<Ctx>("staff", async (req, ctx) => {
       await setProductImages(current.id, photos, tx);
       dropped = droppedPictures(keep, photos.map((p) => p.url));
     }
+    if (patch.video !== undefined) {
+      values.videoUrl = await resolveProductVideo(patch.video, current.videoUrl, tx);
+      dropped = [...dropped, ...droppedPictures([current.videoUrl], [values.videoUrl])];
+    }
 
     await updateProduct(current.id, values, tx);
     return loadProductDetail(current.code, tx);
   });
 
   invalidate(TAGS.catalog);
-  await releasePictures(dropped); // photos the admin removed or replaced
+  await releasePictures(dropped); // photos and video the admin removed or replaced
   return product;
 });
 
 /* DELETE → 204. Past orders keep their copy; carts and favourites are cleared by the foreign keys. */
 export const DELETE = handle<Ctx>("staff", async (_req, ctx) => {
   const { code } = await ctx.params;
-  const photos = await listProductImageUrlsByCodes([code]); // before the delete: the rows cascade away
+  const files = await listProductFileUrlsByCodes([code]); // before the delete: the rows cascade away
   const n = await deleteProductsByCodes([code]);
   if (!n) throw notFound("That product");
   invalidate(TAGS.catalog);
-  await releasePictures(photos);
+  await releasePictures(files);
   return noContent();
 });

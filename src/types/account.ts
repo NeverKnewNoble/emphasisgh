@@ -149,3 +149,11 @@ export interface AvatarProps {
 export interface ProfilePhotoProps {
   session: Session;
 }
+
+/* the window that lines a chosen photo up in the circle before it is uploaded */
+export interface PhotoCropDialogProps {
+  file: File;
+  /* the chosen square, ready to upload */
+  onDone: (photo: File) => void;
+  onCancel: () => void;
+}

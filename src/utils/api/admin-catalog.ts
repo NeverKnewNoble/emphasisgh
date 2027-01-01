@@ -33,6 +33,7 @@ export const toAdminProductDetail = (p: ProductForAdmin & { images: ProductImage
   groupSlug: p.group?.slug,
   minQuantity: p.minQuantity,
   photos: p.images.map((i) => ({ url: i.url, alt: i.alt })),
+  video: p.videoUrl ?? undefined,
   badges: p.badges,
   highlights: p.highlights,
   storyTitle: p.storyTitle,

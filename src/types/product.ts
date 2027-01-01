@@ -96,6 +96,8 @@ export interface Product {
   color?: string;
   /* uploaded photos, main one first */
   images?: string[];
+  /* uploaded video, shown after the photos */
+  video?: string;
   summary: string;
   badges: string[];
   /* price for one unit before options and quantity discounts */

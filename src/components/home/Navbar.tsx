@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import AccountMenu from "@/components/account/AccountMenu";
 import CartButton from "@/components/cart/CartButton";
+import SearchForm from "@/components/search/SearchForm";
 import AccountMenuSkeleton from "@/components/skeleton/account/AccountMenuSkeleton";
-import type { NavbarProps, SearchFormProps } from "@/types/navigation";
+import type { NavbarProps } from "@/types/navigation";
 import { ACCOUNT_LINKS } from "@/utils/sampleData";
 import CategoryMenu from "./CategoryMenu";
 import MobileMenu, { MobileAccountLink } from "./MobileMenu";
@@ -20,35 +21,6 @@ const iconProps = {
   strokeLinejoin: "round" as const,
   "aria-hidden": true,
 };
-
-function SearchForm({ className = "", id = "site-search" }: SearchFormProps) {
-  return (
-    <form role="search" action="/search" className={className}>
-      <label htmlFor={id} className="sr-only">
-        Search products and services
-      </label>
-      <div className="group relative flex items-center rounded-full border border-line bg-paper transition-colors focus-within:border-ink focus-within:bg-white">
-        <input
-          id={id}
-          name="q"
-          type="search"
-          placeholder="Search business cards, banners, T-shirts…"
-          className="h-12 w-full rounded-full bg-transparent pl-5 pr-14 text-[15px] text-ink placeholder:text-graphite/80 outline-none"
-        />
-        <button
-          type="submit"
-          aria-label="Search"
-          className="absolute right-1.5 grid size-9 place-items-center rounded-full bg-ink text-white transition-colors hover:bg-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
-        >
-          <svg {...iconProps} width={18} height={18} strokeWidth={2}>
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-        </button>
-      </div>
-    </form>
-  );
-}
 
 const focusRing =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan";
@@ -75,10 +47,12 @@ function CartIconFallback() {
 
 /* Phones (below md) get one row like a shopping app: ☰ menu, logo, account icon and cart,
    with the search box under it and the categories in the ☰ drawer.
-   Tablets and computers keep the full bar with search, Contact, Sign in and the category bar. */
-export default function Navbar({ menu }: NavbarProps) {
+   Tablets and computers keep the full bar with search, Contact, Sign in and the category bar.
+   The category panels stay hidden while the search drop-down is open, so the two never overlap.
+   Its buttons ignore that first click too, or it would shut the panel that hovering just opened. */
+export default function Navbar({ menu, searchStarters }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md has-data-search-panel:[&_:is(#category-panel,#category-more)]:invisible has-data-search-panel:[&_button[aria-controls^=category-]]:pointer-events-none">
       <div className="mx-auto flex max-w-360 items-center gap-2 px-4 py-2 sm:gap-6 md:py-4 sm:px-5 lg:gap-10 lg:px-10">
         <MobileMenu items={menu} />
 
@@ -97,7 +71,7 @@ export default function Navbar({ menu }: NavbarProps) {
           />
         </Link>
 
-        <SearchForm className="hidden flex-1 md:block" />
+        <SearchForm className="hidden flex-1 md:block" starters={searchStarters} />
 
         <nav aria-label="Account" className="ml-auto flex items-center gap-0.5 sm:gap-2 md:ml-0">
           <Link
@@ -132,7 +106,7 @@ export default function Navbar({ menu }: NavbarProps) {
       </div>
 
       <div className="px-4 pb-3 md:hidden">
-        <SearchForm id="site-search-phone" />
+        <SearchForm id="site-search-phone" starters={searchStarters} />
       </div>
 
       <CategoryMenu items={menu} />

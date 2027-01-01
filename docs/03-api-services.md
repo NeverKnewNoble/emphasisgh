@@ -1021,7 +1021,7 @@ function sleep(ms: number, signal?: AbortSignal) {
 
 This follows the Vercel Blob flow from doc 02's status note: **start → `upload()` → complete**.
 - Design files can be uploaded by anyone. Every other kind needs a staff account.
-- Staff pictures go through `utils/imageFit.ts` before `uploadFile`. Most use `fitImage`, which crops or pads to a fixed size. Home page banners and the promotions pictures use `shrinkImage`: the picture keeps its shape, is at most 2560px on its long side (1440px for the phone and home block pictures) and is never enlarged.
+- Staff pictures go through `utils/imageFit.ts` before `uploadFile`. Most use `fitImage`, which crops or pads to a fixed size. Home page banners and the promotions pictures use `shrinkImage`: the picture keeps its shape, is at most 2560px on its long side (1440px for the phone and home block pictures) and is never enlarged. Profile photos use `cropImage`: the person lines up a square in `PhotoCropDialog`, saved at 512 × 512.
 
 ```ts
 import { upload } from "@vercel/blob/client";
@@ -1239,7 +1239,7 @@ export class AdminOrdersService {
 
 ### `AdminProductsService.ts`
 
-Photos are sent as `{ uploadId }` from `uploadService.uploadFile("product_image", file)`, or as `{ url }` for pictures already saved.
+Photos are sent as `{ uploadId }` from `uploadService.uploadFile("product_image", file)`, or as `{ url }` for pictures already saved. The optional product video works the same way with `"product_video"`: one MP4 or WebM, up to 50 MB. A replaced or removed video is deleted from storage once no product uses it.
 
 ```ts
 export class AdminProductsService {

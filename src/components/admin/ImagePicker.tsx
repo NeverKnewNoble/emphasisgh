@@ -30,6 +30,8 @@ export default function ImagePicker({
   position,
   onPositionChange,
   fillColor,
+  onPick,
+  onPickCancel,
 }: ImagePickerProps) {
   const id = useId();
   const original = useRef<File | null>(null);
@@ -89,7 +91,7 @@ export default function ImagePicker({
           style={{ aspectRatio: `${width} / ${height}` }}
         >
           {movable ? (
-            <PositionFrame src={value!} fit={fit} position={position} fillColor={fillColor} label={label} onChange={onPositionChange!} />
+            <PositionFrame src={value!} fit={fit} position={position} fillColor={fillColor} label={label} onChange={onPositionChange!} onPick={onPick} onPickCancel={onPickCancel} />
           ) : value ? (
             // eslint-disable-next-line @next/next/no-img-element -- uploaded picture or local preview
             <img src={value} alt="" className="h-full w-full object-cover" />
@@ -152,7 +154,15 @@ export default function ImagePicker({
               </div>
             </fieldset>
           )}
-          {movable && (
+          {movable && onPick && (
+            <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] font-semibold text-ink">
+              Click a colour in the picture to use it.
+              <button type="button" onClick={onPickCancel} className={`rounded-sm text-cyan-ink hover:underline ${focus}`}>
+                Cancel
+              </button>
+            </p>
+          )}
+          {movable && !onPick && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-graphite">
               Drag the picture to choose the part that shows.
               {position && (

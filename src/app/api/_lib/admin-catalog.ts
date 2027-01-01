@@ -22,7 +22,7 @@ import {
   moveGroupProducts,
 } from "@/db/queries/admin-catalog-routes";
 import type { ArtKind } from "@/types/art";
-import type { CategoryInput, ChoiceIn, PictureKind } from "@/types/api/admin-catalog";
+import type { CategoryInput, ChoiceIn, PictureKind, ProductInput } from "@/types/api/admin-catalog";
 import type { QuantityTier } from "@/types/product";
 import { defaultAllLabel, toAdminCategory, toAdminProductDetail, toVariationSet } from "@/utils/api/admin-catalog";
 import { slugify } from "@/utils/format";
@@ -104,6 +104,8 @@ export const productInput = z.object({
   variationIds: z.array(z.uuid()).max(20),
   status: z.enum(["published", "draft"]),
   photos: z.array(picture).max(10, "Up to 10 photos"),
+  /* null = no video; left out = unchanged on PATCH (none on create) */
+  video: picture.nullable().optional(),
   art: artKind,
   color: hex.nullable().optional(),
   badges: z.array(z.string().trim().min(1).max(30)).max(4).optional(),
@@ -179,7 +181,7 @@ export function slugOrFromName(slug: string | undefined, name: string, field = "
 /* ---------- pictures ---------- */
 
 /*
-  Every picture must be a confirmed upload of the right kind (looked up by id, or by URL),
+  Every picture (or product video) must be a confirmed upload of the right kind (looked up by id, or by URL),
   unless its URL is already in use on this record (seeded or saved earlier).
 */
 export async function resolvePictures(
@@ -192,20 +194,28 @@ export async function resolvePictures(
   const ids = pics.flatMap((p) => (p.uploadId ? [p.uploadId] : []));
   const urls = pics.flatMap((p) => (!p.uploadId && p.url && !keep.includes(p.url) ? [p.url] : []));
   const [byId, byUrl] = await Promise.all([findUploads(ids, tx), findConfirmedUploadsByUrl(urls, tx)]);
+  const what = kind === "product_video" ? "The video" : "A picture";
   const ok = (u: { confirmed: boolean; kind: string }) => u.confirmed && u.kind === kind;
 
   return pics.map((p, i) => {
     const key = pics.length === 1 && field !== "photos" ? field : `${field}.${i}`;
     if (p.uploadId) {
       const up = byId.find((u) => u.id === p.uploadId);
-      if (!up || !ok(up)) throw unprocessable("A picture hasn't finished uploading. Try adding it again.", { [key]: "Upload not found" });
+      if (!up || !ok(up)) throw unprocessable(`${what} hasn't finished uploading. Try adding it again.`, { [key]: "Upload not found" });
       return { url: up.url, alt: p.alt ?? "" };
     }
     const url = p.url!;
     if (!keep.includes(url) && !byUrl.some((u) => u.url === url && ok(u)))
-      throw unprocessable("A picture hasn't been uploaded to the shop. Try adding it again.", { [key]: "Upload not found" });
+      throw unprocessable(`${what} hasn't been uploaded to the shop. Try adding it again.`, { [key]: "Upload not found" });
     return { url, alt: p.alt ?? "" };
   });
+}
+
+/* product video: undefined = unchanged, null = none, else the address of a checked upload */
+export async function resolveProductVideo(video: ProductInput["video"], current: string | null, tx: Tx) {
+  if (!video) return video;
+  const [out] = await resolvePictures([video], "product_video", current ? [current] : [], "video", tx);
+  return out.url;
 }
 
 /* ---------- products ---------- */
