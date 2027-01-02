@@ -37,7 +37,7 @@ export const deleteUpload = async (id: string, tx: Tx = db) => {
 };
 
 /*
-  True while anything still shows this picture: a banner, deal, category, ready-made item
+  True while anything still shows this picture: a banner, deal, category (its picture or page banner), ready-made item
   (its photos or a colour's photo), Shop page section, product photo or video, the sale or Shop page banner, the home page Promotions block, someone's profile photo, or a past order's line (orders keep their pictures forever).
 */
 export const isPictureInUse = async (url: string, tx: Tx = db) => {
@@ -45,7 +45,7 @@ export const isPictureInUse = async (url: string, tx: Tx = db) => {
     select (
       exists (select 1 from ${heroSlides} where ${heroSlides.image} = ${url} or ${heroSlides.mobileImage} = ${url})
       or exists (select 1 from ${promoDeals} where ${promoDeals.image} = ${url})
-      or exists (select 1 from ${categories} where ${categories.image} = ${url})
+      or exists (select 1 from ${categories} where ${categories.image} = ${url} or ${categories.bannerImage} = ${url})
       or exists (select 1 from ${readyItems} where ${readyItems.images} @> ${JSON.stringify([url])}::jsonb)
       or exists (select 1 from ${readyItems} where ${readyItems.colors} @> ${JSON.stringify([{ image: url }])}::jsonb)
       or exists (select 1 from ${readySections} where ${readySections.picture} = ${url})

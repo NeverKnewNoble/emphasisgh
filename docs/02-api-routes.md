@@ -501,7 +501,7 @@ type ProductInput = {
   art: ArtKind;
   color?: string;
   badges?: string[];
-  highlights?: string[];
+  highlights?: string[];                     // the Features list, up to 20 lines of 200 characters
   storyTitle?: string;
   story?: { title: string; body: string }[];
   specs?: { label: string; value: string }[];
@@ -524,6 +524,7 @@ type ProductInput = {
 type CategoryInput = {
   name: string; slug: string; title?: string; intro: string;
   art: ArtKind; color?: string; tone: string; image?: string; visible: boolean;
+  bannerImage?: string | { uploadId: string } | null; bannerColor?: string | null;   // page banner; null removes it
   /* sections; an existing one keeps its slug as the key, so renaming doesn't lose its products */
   groups: { slug: string; name: string; allLabel?: string; moveProductsTo?: string }[];
 };

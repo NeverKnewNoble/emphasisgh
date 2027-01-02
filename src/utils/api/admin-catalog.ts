@@ -61,6 +61,8 @@ export function toAdminCategory(
     visible: c.visible,
     image: c.image ?? undefined,
     imagePosition: c.imagePosition ?? undefined,
+    bannerImage: c.bannerImage ?? undefined,
+    bannerColor: c.bannerColor ?? undefined,
     highlights: c.highlights,
     productCount: mine.reduce((sum, r) => sum + r.n, 0),
     groups: c.groups.map((g) => ({

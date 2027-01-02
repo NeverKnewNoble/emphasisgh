@@ -1239,7 +1239,7 @@ export class AdminOrdersService {
 
 ### `AdminProductsService.ts`
 
-Photos are sent as `{ uploadId }` from `uploadService.uploadFile("product_image", file)`, or as `{ url }` for pictures already saved. The optional product video works the same way with `"product_video"`: one MP4 or WebM, up to 50 MB. A replaced or removed video is deleted from storage once no product uses it.
+Photos are sent as `{ uploadId }` from `uploadService.uploadFile("product_image", file)`, or as `{ url }` for pictures already saved. The optional product video works the same way with `"product_video"`: one MP4 or WebM, up to 50 MB. A replaced or removed video is deleted from storage once no product uses it. The Features box is split into `highlights` by `toFeatures` in `utils/admin.ts`, which drops pasted numbers and bullets.
 
 ```ts
 export class AdminProductsService {

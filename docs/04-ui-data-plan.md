@@ -315,7 +315,7 @@ These keep their names and return shapes, so most components change only their i
 - **The hook:** a `useMutation` around `uploadService.uploadFile(kind, file, { onProgress, signal })`. It keeps `progress` in state and an `AbortController` in a ref, so `cancel()` aborts the upload. An `ABORTED` error is not shown as a failure.
 - **Upload kinds:**
   - `DesignUpload` (`kind: "design"`) supports several files with a progress bar for each.
-  - `ImagePicker` and the `ProductEditor` photos use the admin image kinds. The `ProductEditor` video uses `product_video`; it uploads on save and plays in `ProductConfigurator` after the photos.
+  - `ImagePicker` and the `ProductEditor` photos use the admin image kinds. The `ProductEditor` video uses `product_video`; it uploads on save and plays in `ProductConfigurator` after the photos. `CategoryForm` uses `category_image` for both the category picture and the page banner (1920 × 400).
 - **Nothing is cached.** The returned `{ id, url }` is stored in the form state of the line or editor that owns it.
 
 ### 5.6 Sign-in and sign-out sequences

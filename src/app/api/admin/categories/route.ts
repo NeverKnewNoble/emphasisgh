@@ -19,6 +19,7 @@ export const POST = handle("staff", async (req) => {
     const slug = slugOrFromName(input.slug, input.name);
     await assertCategoryFree(input.name, slug, undefined, tx);
     const image = await resolveCategoryImage(input.image, null, tx);
+    const bannerImage = await resolveCategoryImage(input.bannerImage, null, tx, "bannerImage");
     const position = (await listCategorySlugs(tx)).length;
     const row = await insertCategory(
       {
@@ -31,6 +32,8 @@ export const POST = handle("staff", async (req) => {
         tone: input.tone,
         image: image ?? null,
         imagePosition: input.imagePosition ?? null,
+        bannerImage: bannerImage ?? null,
+        bannerColor: input.bannerColor ?? null,
         highlights: input.highlights ?? [{ art: input.art, tone: input.tone, ...(input.color && { color: input.color }) }],
         visible: input.visible,
         position,

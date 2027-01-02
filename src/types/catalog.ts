@@ -34,6 +34,9 @@ export interface Category {
   title: string;
   intro: string;
   highlights: CategoryHighlight[];
+  /* page banner set in the admin: picture address and "#rrggbb" */
+  bannerImage?: string;
+  bannerColor?: string;
   groups: CatalogGroup[];
 }
 

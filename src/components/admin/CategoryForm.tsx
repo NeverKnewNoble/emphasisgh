@@ -8,23 +8,32 @@ import type { CategoryFormProps, SectionDraft } from "@/types/admin";
 import { canTakeProducts, newSection, toGroups } from "@/utils/adminCategories";
 import { pluralise, slugify } from "@/utils/format";
 import { isPendingPicture } from "@/utils/pictures";
+import { HEADER_PHOTOS } from "@/utils/sampleData";
 import { notify } from "@/utils/toast";
 import { focus, ghostButton, primaryButton } from "@/utils/ui";
 import ImagePicker from "./ImagePicker";
+import ColorChip from "./slides/ColorChip";
 
 const input =
   "h-11 w-full rounded-md border border-line bg-white px-3 text-[16px] outline-none transition-colors hover:border-graphite/50 focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]";
 
 const smallButton = `rounded-md px-3 py-1.5 text-[15px] font-semibold disabled:opacity-50 ${focus}`;
 
-/* Name, introduction and sections in one place, for both "Add a category" and "Edit" */
+/* ink, the page banner's own colour */
+const BANNER_COLOR = "#111111";
+
+/* Name, introduction, pictures and sections in one place, for both "Add a category" and "Edit" */
 export default function CategoryForm({ category, others, onSave, onCancel }: CategoryFormProps) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const isNew = !category;
+  const standardPhoto = !!category && !!HEADER_PHOTOS.categories[category.slug];
   const [name, setName] = useState(category?.name ?? "");
   const [intro, setIntro] = useState(category?.intro ?? "");
   const [image, setImage] = useState(category?.image);
+  const [bannerImage, setBannerImage] = useState(category?.bannerImage);
+  const [bannerColor, setBannerColor] = useState(category?.bannerColor);
+  const [colorOpen, setColorOpen] = useState(false);
   const [sections, setSections] = useState<SectionDraft[]>(() =>
     category?.groups.length ? category.groups.map((g) => ({ ...g, key: g.slug })) : [newSection()],
   );
@@ -32,7 +41,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
   const [focusKey, setFocusKey] = useState<string | null>(null);
   // the section asking where its products go before it is removed, and the row picked so far
   const [asking, setAsking] = useState<{ key: string; target: string } | null>(null);
-  const [errors, setErrors] = useState<{ name?: string; sections?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; sections?: string; bannerColor?: string }>({});
   const [saving, setSaving] = useState(false);
   // a newly chosen picture stays in the page until Save, then goes to Blob
   const pictures = usePendingPictures("category_image");
@@ -108,14 +117,20 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
         picture = await pictures.upload(picture, slugify(trimmed) || "category");
         setImage(picture); // so "Try again" doesn't upload it twice
       }
-      await save(slug, trimmed, picture);
+      let banner = bannerImage;
+      if (isPendingPicture(banner)) {
+        notify.loading("Uploading banner picture…", { id: `${id}-save` });
+        banner = await pictures.upload(banner, `${slugify(trimmed) || "category"}-banner`);
+        setBannerImage(banner);
+      }
+      await save(slug, trimmed, picture, banner);
     } catch (err) {
       /* the server's field errors: name/slug clash → the name, groups.* → the sections */
       const f = isApiError(err) ? err.fields : {};
       const sectionError = Object.entries(f).find(([k]) => k.startsWith("groups"))?.[1];
-      setErrors({ name: f.name ?? f.slug, sections: sectionError });
-      if (f.name || f.slug || sectionError)
-        notify.warning("Check the highlighted fields", { id: `${id}-save`, description: f.name ?? f.slug ?? sectionError });
+      setErrors({ name: f.name ?? f.slug, sections: sectionError, bannerColor: f.bannerColor });
+      if (f.name || f.slug || sectionError || f.bannerColor)
+        notify.warning("Check the highlighted fields", { id: `${id}-save`, description: f.name ?? f.slug ?? sectionError ?? f.bannerColor });
       else
         notify.error(err, {
           id: `${id}-save`,
@@ -127,7 +142,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
     }
   };
 
-  const save = (slug: string, trimmed: string, picture: string | undefined) =>
+  const save = (slug: string, trimmed: string, picture: string | undefined, banner: string | undefined) =>
     onSave(
       {
         slug,
@@ -138,6 +153,8 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
         tone: category?.tone ?? "bg-paper",
         visible: category?.visible ?? false,
         image: picture,
+        bannerImage: banner,
+        bannerColor,
         groups: toGroups(sections),
       },
       `${id}-save`,
@@ -187,7 +204,7 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
 
       <ImagePicker
         label="Category picture"
-        hint="Shown on the category tile and page header. Any size works:"
+        hint="Shown in the shop's menus. Any size works:"
         value={image}
         onChange={setImage}
         width={800}
@@ -199,6 +216,36 @@ export default function CategoryForm({ category, others, onSave, onCancel }: Cat
           </div>
         }
       />
+
+      <div>
+        <ImagePicker
+          kind="category_image"
+          label="Banner picture (optional)"
+          hint={`Shown across the top of the category page. Best at 1920 × 400. The heading sits on the left, so keep the subject and any words on the right, away from the top and bottom edges. ${standardPhoto ? "Without one, the standard photo shows. " : ""}Any size works:`}
+          value={bannerImage}
+          onChange={(value) => setBannerImage(value || undefined)}
+          width={1920}
+          height={400}
+          placeholder={
+            <div className="grid h-full w-full place-items-center bg-paper p-3 text-center text-[14px] text-graphite">
+              {standardPhoto ? "Uses the standard photo" : "No picture"}
+            </div>
+          }
+        />
+        <p className="mt-4 mb-1.5 text-[14px] text-graphite">Behind the heading, over the left of the picture, or the whole banner without one. The words turn black or white to stay readable.</p>
+        <div className="flex">
+          <ColorChip
+            id={`${id}-bannerColor`}
+            label="Background colour"
+            value={bannerColor}
+            defaultColor={BANNER_COLOR}
+            error={errors.bannerColor}
+            open={colorOpen}
+            onOpenChange={setColorOpen}
+            onChange={setBannerColor}
+          />
+        </div>
+      </div>
 
       <fieldset className="min-w-0" aria-describedby={`${id}-sections-hint`}>
         <legend className="text-[15px] font-semibold">Sections</legend>

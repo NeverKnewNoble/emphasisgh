@@ -43,6 +43,8 @@ async function ProductContent({ params }: ProductContentProps) {
   if (!product) notFound();
   const cat = await getShopCategory(product.categorySlug);
   const related = relatedItems(cat, product.groupName, product.slug);
+  /* products added in the admin have a features list but no heading of their own */
+  const featuresTitle = product.storyTitle || (product.highlights.length ? "Features" : "");
 
   return (
     <div className="bg-white">
@@ -74,30 +76,36 @@ async function ProductContent({ params }: ProductContentProps) {
       {/* Details */}
       <section id="details" aria-labelledby="details-title" className="scroll-mt-40 border-t border-line">
         <div className="mx-auto grid max-w-360 gap-14 px-5 py-20 lg:grid-cols-2 lg:gap-20 lg:px-10">
-          <div>
-            <h2 id="details-title" className="max-w-[24ch] font-display text-[clamp(1.27rem,2.21vw,1.78rem)] font-semibold leading-[1.15] tracking-[-0.02em]">
-              {product.storyTitle}
-            </h2>
-            <ul className="mt-6 flex flex-col gap-2.5 text-[16px]">
-              {product.highlights.map((h) => (
-                <li key={h} className="flex gap-3">
-                  <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-orange" />
-                  {h}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-10 flex flex-col gap-7">
-              {product.story.map((s) => (
-                <div key={s.title}>
-                  <h3 className="text-[17px] font-bold">{s.title}</h3>
-                  <p className="mt-1.5 max-w-[62ch] text-[16px] leading-relaxed text-ink/80">{s.body}</p>
-                </div>
-              ))}
+          {(featuresTitle || product.story.length > 0) && (
+            <div>
+              {featuresTitle && (
+                <h2 className="max-w-[24ch] font-display text-[clamp(1.27rem,2.21vw,1.78rem)] font-semibold leading-[1.15] tracking-[-0.02em]">{featuresTitle}</h2>
+              )}
+              {product.highlights.length > 0 && (
+                <ul className="mt-6 flex flex-col gap-2.5 text-[16px]">
+                  {product.highlights.map((h, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-orange" />
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-10 flex flex-col gap-7">
+                {product.story.map((s) => (
+                  <div key={s.title}>
+                    <h3 className="text-[17px] font-bold">{s.title}</h3>
+                    <p className="mt-1.5 max-w-[62ch] text-[16px] leading-relaxed text-ink/80">{s.body}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div>
-            <h2 className="font-display text-[clamp(1.27rem,2.21vw,1.78rem)] font-semibold tracking-[-0.02em]">Product details</h2>
+            <h2 id="details-title" className="font-display text-[clamp(1.27rem,2.21vw,1.78rem)] font-semibold tracking-[-0.02em]">
+              Product details
+            </h2>
             <dl className="mt-6 divide-y divide-line border-y border-line text-[15px]">
               {product.specs.map((s) => (
                 <div key={s.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 py-3.5">

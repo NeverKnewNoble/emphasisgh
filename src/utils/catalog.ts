@@ -12,6 +12,8 @@ export function toShopCategory(row: CategoryWithProducts): ShopCategory {
     title: row.title,
     intro: row.intro,
     highlights: row.highlights.length ? row.highlights : [{ art: row.art, color, tone: row.tone }],
+    bannerImage: row.bannerImage ?? undefined,
+    bannerColor: row.bannerColor ?? undefined,
     groups: row.groups
       .filter((g) => g.products.length > 0)
       .map((g) => ({
