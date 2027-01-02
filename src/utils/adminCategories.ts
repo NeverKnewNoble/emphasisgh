@@ -47,6 +47,8 @@ export const toCategoryInput = (c: AdminCategory, isNew: boolean): CategoryInput
   tone: c.tone,
   visible: c.visible,
   image: c.image ?? null,
+  bannerImage: c.bannerImage ?? null,
+  bannerColor: c.bannerColor ?? null, // null, not left out: "Default" has to clear the saved colour
   groups: c.groups.map((g) => ({ slug: g.slug, name: g.name, ...(g.moveProductsTo && { moveProductsTo: g.moveProductsTo }) })),
 });
 

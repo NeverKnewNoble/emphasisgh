@@ -56,11 +56,17 @@ export const PATCH = handle<Ctx>("staff", async (req, ctx) => {
     if (patch.tone !== undefined) values.tone = patch.tone;
     if (patch.visible !== undefined) values.visible = patch.visible;
     if (patch.imagePosition !== undefined) values.imagePosition = patch.imagePosition;
+    if (patch.bannerColor !== undefined) values.bannerColor = patch.bannerColor;
     if (patch.highlights !== undefined) values.highlights = patch.highlights;
     const image = await resolveCategoryImage(patch.image, current.image, tx);
     if (image !== undefined) {
       values.image = image;
       dropped = droppedPictures([current.image], [image]);
+    }
+    const bannerImage = await resolveCategoryImage(patch.bannerImage, current.bannerImage, tx, "bannerImage");
+    if (bannerImage !== undefined) {
+      values.bannerImage = bannerImage;
+      dropped = [...dropped, ...droppedPictures([current.bannerImage], [bannerImage])];
     }
 
     await updateCategory(current.id, values, tx);
@@ -71,7 +77,7 @@ export const PATCH = handle<Ctx>("staff", async (req, ctx) => {
   });
 
   invalidate(TAGS.catalog);
-  await releasePictures(dropped); // the picture it replaced or removed
+  await releasePictures(dropped); // the pictures it replaced or removed
   return category;
 });
 
@@ -82,7 +88,7 @@ export const DELETE = handle<Ctx>("staff", async (req, ctx) => {
   const { slug } = await ctx.params;
   const { moveProductsTo } = await body(req, removeInput);
 
-  const image = await db.transaction(async (tx) => {
+  const pictures = await db.transaction(async (tx) => {
     const current = await findCategoryBySlug(slug, tx);
     if (!current) throw notFound("That category");
     const n = await countProductsInCategory(current.id, tx);
@@ -102,10 +108,10 @@ export const DELETE = handle<Ctx>("staff", async (req, ctx) => {
       await moveCategoryProducts(current.id, target.id, tx);
     }
     await deleteCategory(current.id, tx);
-    return current.image;
+    return [current.image, current.bannerImage];
   });
 
   invalidate(TAGS.catalog);
-  await releasePictures([image]);
+  await releasePictures(pictures);
   return noContent();
 });

@@ -173,6 +173,8 @@ export interface IconBadgeProps {
   kind: ArtKind;
   label?: string;
   size?: "md" | "sm";
+  /* ink words, for a light header colour */
+  ink?: boolean;
 }
 
 /* A photo behind a dark page header band */
@@ -190,6 +192,8 @@ export interface HeaderPhotoProps {
   photo: BandPhoto;
   /* "side" darkens the left, where the text is; "even" darkens the whole band */
   shade?: "side" | "even";
+  /* with a fill: how far into the page's column the words reach, in rem (40 when missing) */
+  wordsEnd?: number;
   priority?: boolean;
 }
 

@@ -218,6 +218,9 @@ export interface AdminCategory {
   groups: AdminCategoryGroup[];
   /* uploaded category picture, fitted to the category tile size; the drawing is shown when empty */
   image?: string;
+  /* the category page's banner: a wide picture, and the "#rrggbb" behind its words (black when empty) */
+  bannerImage?: string;
+  bannerColor?: string;
 }
 
 /* category plus its groups, for the product editor's selects */

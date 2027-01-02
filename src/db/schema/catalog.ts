@@ -23,6 +23,9 @@ export const categories = pgTable("categories", {
   image: text("image"),
   /* CSS object-position for the picture in the menus */
   imagePosition: text("image_position"),
+  /* the wide picture and "#rrggbb" colour behind the category page's heading; black when both are empty */
+  bannerImage: text("banner_image"),
+  bannerColor: text("banner_color"),
   /* the large tiles in the category page header */
   highlights: jsonb("highlights").$type<CategoryHighlight[]>().notNull().default([]),
   visible: boolean("visible").default(true).notNull(),

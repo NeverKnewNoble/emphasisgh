@@ -12,6 +12,7 @@ import { PRODUCT_ICON_LABELS } from "@/components/ui/ProductIcon";
 import type { CategoryContentProps, CategoryNavProps } from "@/types/catalog";
 import { getShopCategory, listShopCategories } from "@/app/api/_lib/catalog";
 import { toFavourite } from "@/utils/product";
+import { wordsOn } from "@/utils/color";
 import { HEADER_PHOTOS } from "@/utils/sampleData";
 import { atLeastOne } from "@/utils/staticParams";
 
@@ -81,6 +82,14 @@ async function CategoryContent({ params }: CategoryContentProps) {
   const cat = await getShopCategory(category);
   if (!cat) notFound();
 
+  /* Banner: the admin's picture, else the standard photo. An uploaded picture is always shaded,
+     in black unless a colour is picked; the words turn ink on a light colour. */
+  const standard = HEADER_PHOTOS.categories[cat.slug];
+  const fill = cat.bannerColor ?? (cat.bannerImage ? "#111111" : undefined);
+  const photo = cat.bannerImage ? { src: cat.bannerImage, fill } : standard && { ...standard, fill };
+  const inkWords = !!fill && !wordsOn(fill).light;
+  const badges = [...new Set(cat.highlights.map((h) => h.art))].filter((kind) => PRODUCT_ICON_LABELS[kind]);
+
   return (
     <div className="overflow-x-clip bg-white">
       {/* Breadcrumb */}
@@ -105,13 +114,13 @@ async function CategoryContent({ params }: CategoryContentProps) {
       <div className="mx-auto grid max-w-360 grid-cols-1 px-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-x-12 lg:px-10 xl:grid-cols-[21rem_minmax(0,1fr)]">
         {/* Header band: an ink strip behind the first grid row, stretched past the
             viewport on both sides; the page wrapper's overflow-x-clip trims it */}
-        <div aria-hidden className="col-span-full row-start-1 mx-[-100vw] bg-ink" />
+        <div aria-hidden className="col-span-full row-start-1 mx-[-100vw] bg-ink" style={fill ? { backgroundColor: fill } : undefined} />
         {/* The category photo over the strip: the grid row is centred on the page,
             so a screen-wide layer centred on it lines up with the viewport */}
-        {HEADER_PHOTOS.categories[cat.slug] && (
+        {photo && (
           <div aria-hidden className="relative col-span-full row-start-1">
             <div className="absolute inset-y-0 left-1/2 isolate w-screen -translate-x-1/2 overflow-hidden">
-              <HeaderPhoto photo={HEADER_PHOTOS.categories[cat.slug]} />
+              <HeaderPhoto photo={photo} wordsEnd={63} />
             </div>
           </div>
         )}
@@ -153,30 +162,36 @@ async function CategoryContent({ params }: CategoryContentProps) {
         </aside>
 
         {/* Header copy with the category's main products as icons; the photo shows on the right */}
-        <header className="relative col-start-1 row-start-1 py-12 text-white lg:col-start-2 lg:py-16">
+        <header className={`relative col-start-1 row-start-1 py-12 lg:col-start-2 lg:py-16 ${inkWords ? "text-ink" : "text-white"}`}>
           <div className="max-w-xl">
             <h1 className="font-display text-[clamp(1.7rem,3.06vw,2.55rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-balance">
               {cat.title}
             </h1>
-            <p className="mt-5 text-[clamp(0.85rem,1.1vw,0.96rem)] leading-relaxed text-white/80">{cat.intro}</p>
-            <ul aria-label={`Popular ${cat.name.toLowerCase()}`} className="mt-6 flex flex-wrap gap-2.5">
-              {[...new Set(cat.highlights.map((h) => h.art))].map((kind) => (
-                <li key={kind}>
-                  <IconBadge kind={kind} label={PRODUCT_ICON_LABELS[kind]} size="sm" />
-                </li>
-              ))}
-            </ul>
+            {cat.intro && <p className={`mt-5 text-[clamp(0.85rem,1.1vw,0.96rem)] leading-relaxed ${fill ? "" : "text-white/80"}`}>{cat.intro}</p>}
+            {badges.length > 0 && (
+              <ul aria-label={`Popular ${cat.name.toLowerCase()}`} className="mt-6 flex flex-wrap gap-2.5">
+                {badges.map((kind) => (
+                  <li key={kind}>
+                    <IconBadge kind={kind} label={PRODUCT_ICON_LABELS[kind]} size="sm" ink={inkWords} />
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/sale"
-                className="rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-ink transition-colors hover:bg-cyan hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+                className={`rounded-full px-6 py-3 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-3 ${
+                  inkWords ? "bg-ink text-white hover:bg-ink-soft focus-visible:outline-ink" : "bg-white text-ink hover:bg-cyan hover:text-white focus-visible:outline-white"
+                }`}
               >
                 Shop the sale
               </Link>
               {cat.slug !== "stickers" && (
                 <Link
                   href="/quote"
-                  className="rounded-full border border-white/35 px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:border-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan"
+                  className={`rounded-full border px-6 py-3 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-3 ${
+                    inkWords ? "border-ink/40 hover:border-ink focus-visible:outline-ink" : `border-white/35 hover:border-white ${fill ? "focus-visible:outline-white" : "focus-visible:outline-cyan"}`
+                  }`}
                 >
                   Get a bulk quote
                 </Link>

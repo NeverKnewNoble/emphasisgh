@@ -14,13 +14,13 @@ const SHADES = {
 };
 
 /* The shade in a picked colour, for words on the left: as strong as they need up to where they end
-   (40rem into the page's column, so all of a phone), then fading to show the photo on the right */
-const fillShade = (fill: string) => {
+   (`end` rem into the page's column, so all of a phone), then fading to show the photo on the right */
+const fillShade = (fill: string, end: number) => {
   const tint = (percent: number) => `color-mix(in srgb, ${fill} ${percent}%, transparent)`;
-  return `linear-gradient(to right, ${tint(wordsOn(fill).strength)} calc(max(0px, (100% - 90rem) / 2) + 40rem), ${tint(10)})`;
+  return `linear-gradient(to right, ${tint(wordsOn(fill).strength)} calc(max(0px, (100% - 90rem) / 2) + ${end}rem), ${tint(10)})`;
 };
 
-export default function HeaderPhoto({ photo, shade = "side", priority = true }: HeaderPhotoProps) {
+export default function HeaderPhoto({ photo, shade = "side", wordsEnd = 40, priority = true }: HeaderPhotoProps) {
   return (
     <>
       <Image
@@ -37,7 +37,7 @@ export default function HeaderPhoto({ photo, shade = "side", priority = true }: 
       <div
         aria-hidden
         className={`absolute inset-0 -z-10 ${photo.fill ? "" : SHADES[shade]}`}
-        style={photo.fill ? { backgroundImage: fillShade(photo.fill) } : undefined}
+        style={photo.fill ? { backgroundImage: fillShade(photo.fill, wordsEnd) } : undefined}
       />
     </>
   );

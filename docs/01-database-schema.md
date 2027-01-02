@@ -100,6 +100,7 @@ Migrations so far:
 | `drizzle/0010_avatar_uploads.sql` | `avatar_image` upload kind. |
 | `drizzle/0011_shop_sections.sql` | `ready_sections` for the Shop page. |
 | `drizzle/0013_product_video.sql` | `products.video_url` and the `product_video` upload kind. 0012 is the product types migration, on its own branch. |
+| `drizzle/0014_category_banner.sql` | `categories.banner_image` and `categories.banner_color`. |
 
 ### `src/db/index.ts`: the client
 
@@ -373,6 +374,8 @@ export const categories = pgTable("categories", {
   image: text("image"),
   /* CSS object-position for the picture in the menus */
   imagePosition: text("image_position"),
+  bannerImage: text("banner_image"), // wide picture behind the category page heading
+  bannerColor: text("banner_color"), // "#rrggbb" behind it; black when both are empty
   /* the large tiles in the category page header */
   highlights: jsonb("highlights").$type<CategoryHighlight[]>().notNull().default([]),
   visible: boolean("visible").default(true).notNull(),
@@ -1853,4 +1856,4 @@ Sample data quirks: `ADMIN_DRAFT_IDS` lists EMF-3203 and EMF-5203, which no prod
 
 ## 8. What stays in code (not in the database)
 
-Product drawings (`ArtKind`, `components/products/ProductArt.tsx`, shown only for products without an uploaded photo), the shirt showcase slide content (`HERO`), business-card finishes (`FINISHES`), the home page category tiles and promo tiles, page header photos, search synonyms and popular searches. None of these are edited in the admin today. If staff later need to edit one, it gets a `site_settings` key, following the pattern above.
+Product drawings (`ArtKind`, `components/products/ProductArt.tsx`, shown only for products without an uploaded photo), the shirt showcase slide content (`HERO`), business-card finishes (`FINISHES`), the home page category tiles and promo tiles, page header photos (a category's own banner replaces its standard one), search synonyms and popular searches. None of these are edited in the admin today. If staff later need to edit one, it gets a `site_settings` key, following the pattern above.

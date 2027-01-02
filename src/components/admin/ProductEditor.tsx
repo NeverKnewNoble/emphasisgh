@@ -12,7 +12,7 @@ import { isApiError, type ProductInput } from "@/services";
 import type { CustomSizeDraft, EditorPhoto, EditorVideo, ProductEditorProps, ProductFormProps, PublishState } from "@/types/admin";
 import type { QuantityTier } from "@/types/product";
 import type { PhotoDefaults, PhotoFit, PhotoShape } from "@/types/site";
-import { dataUrlToFile, toCategoryOptions, toEditorPhotos, toPhotoInput, usableVariations } from "@/utils/admin";
+import { dataUrlToFile, toCategoryOptions, toEditorPhotos, toFeatures, toPhotoInput, usableVariations } from "@/utils/admin";
 import { FIT_LABELS, PHOTO_SIZES, fitImage, isPicture } from "@/utils/imageFit";
 import { SITE_DEFAULTS } from "@/utils/siteContent";
 import { formatCedi, slugify } from "@/utils/format";
@@ -31,11 +31,14 @@ const legend = "text-[17px] font-bold";
 /* Same rules as checkFile for "product_video" in src/app/api/_lib/uploads.ts */
 const VIDEO_TYPES = ["video/mp4", "video/webm"];
 const MAX_VIDEO_MB = 50;
+/* Same limits as productInput.highlights in src/app/api/_lib/admin-catalog.ts */
+const MAX_FEATURES = 20;
+const MAX_FEATURE_LENGTH = 200;
 
 let photoKey = 0;
 
 /* API field names → this form's field ids */
-const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group", customSize: "customSize", video: "video" };
+const FIELD_IDS: Record<string, string> = { name: "name", slug: "slug", price: "price", unitLabel: "unit", categorySlug: "category", groupSlug: "group", customSize: "customSize", video: "video", highlights: "highlights" };
 
 /* Edit: GET /api/admin/products/[code] brings the product and both select lists in one call.
    New: the category and variation lists. */
@@ -87,6 +90,8 @@ function ProductForm({ product, categories, variations: allVariations }: Product
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [description, setDescription] = useState(product?.description ?? "");
+  /* as typed; split into the list on save, so new lines aren't lost while typing */
+  const [features, setFeatures] = useState(product?.highlights.join("\n") ?? "");
   const [categorySlug, setCategorySlug] = useState(product?.categorySlug ?? categories[0]?.slug ?? "");
   const [group, setGroup] = useState(product?.groupName ?? categories[0]?.groups[0] ?? "");
   const [price, setPrice] = useState(product ? String(product.price) : "");
@@ -196,6 +201,10 @@ function ProductForm({ product, categories, variations: allVariations }: Product
     if (!slug.trim()) next.slug = "Enter a web address for the product.";
     if (!(priceNumber > 0)) next.price = "Enter a price above zero.";
     if (!unitLabel.trim()) next.unit = "Enter what one unit is called, such as piece or card.";
+    const highlights = toFeatures(features);
+    const tooLong = highlights.find((h) => h.length > MAX_FEATURE_LENGTH);
+    if (tooLong) next.highlights = `Keep each feature under ${MAX_FEATURE_LENGTH} characters. Shorten "${tooLong.slice(0, 40)}…".`;
+    else if (highlights.length > MAX_FEATURES) next.highlights = `Up to ${MAX_FEATURES} features. This list has ${highlights.length}.`;
     /* sizes typed the other way round are turned landscape (width the long side) */
     const sized = customSize.on ? readCustomSize(customSize) : null;
     if (sized) {
@@ -227,6 +236,7 @@ function ProductForm({ product, categories, variations: allVariations }: Product
         categorySlug,
         groupSlug: group || null,
         description: description.trim(),
+        highlights,
         price: priceNumber,
         unitLabel: unitLabel.trim(),
         tiers,
@@ -368,6 +378,26 @@ function ProductForm({ product, categories, variations: allVariations }: Product
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full rounded-md border border-line px-3 py-2.5 text-[16px] leading-relaxed outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30"
                 />
+              </div>
+              <div>
+                <label htmlFor={`${id}-highlights`} className="mb-1.5 block text-[15px] font-semibold">
+                  Features <span className="font-normal text-graphite">(optional)</span>
+                </label>
+                <textarea
+                  id={`${id}-highlights`}
+                  rows={5}
+                  value={features}
+                  onChange={(e) => setFeatures(e.target.value)}
+                  placeholder={"High-quality, full-colour printing\nDurable materials for indoor and outdoor use"}
+                  aria-invalid={!!errors.highlights || undefined}
+                  aria-describedby={errors.highlights ? `${id}-highlights-error` : `${id}-highlights-hint`}
+                  className="w-full rounded-md border border-line px-3 py-2.5 text-[16px] leading-relaxed outline-none focus:border-ink focus:ring-2 focus:ring-cyan/30 aria-invalid:border-[#c8102e]"
+                />
+                {fieldError("highlights") ?? (
+                  <p id={`${id}-highlights-hint`} className="mt-1.5 text-[14px] text-graphite">
+                    One per line, up to {MAX_FEATURES}. Shown as a bullet list lower on the product page.
+                  </p>
+                )}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>

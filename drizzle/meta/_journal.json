@@ -92,6 +92,13 @@
       "when": 1798838591828,
       "tag": "0013_product_video",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798876635446,
+      "tag": "0014_category_banner",
+      "breakpoints": true
     }
   ]
 }

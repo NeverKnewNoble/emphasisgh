@@ -138,6 +138,9 @@ export const categoryInput = z.object({
   /* picture URL (or { uploadId }); null removes it */
   image: z.union([pictureUrl, z.object({ uploadId: z.uuid() })]).nullable().optional(),
   imagePosition: z.string().trim().max(40).nullable().optional(),
+  /* category page banner: picture like `image`, and its background colour; null = none */
+  bannerImage: z.union([pictureUrl, z.object({ uploadId: z.uuid() })]).nullable().optional(),
+  bannerColor: hex.nullable().optional(),
   highlights: z
     .array(z.object({ art: artKind, color: hex.optional(), tone: z.string().trim().min(1).max(80) }))
     .max(6)
@@ -404,10 +407,10 @@ export async function syncGroups(
   await deleteGroups(removed.map((g) => g.id), tx);
 }
 
-/* category picture: undefined = unchanged, null = removed, else a checked URL */
-export async function resolveCategoryImage(image: CategoryInput["image"], current: string | null, tx: Tx) {
+/* category or banner picture: undefined = unchanged, null = removed, else a checked URL */
+export async function resolveCategoryImage(image: CategoryInput["image"], current: string | null, tx: Tx, field: "image" | "bannerImage" = "image") {
   if (image === undefined || image === null) return image;
   const pic = typeof image === "string" ? { url: image } : { uploadId: image.uploadId };
-  const [out] = await resolvePictures([pic], "category_image", current ? [current] : [], "image", tx);
+  const [out] = await resolvePictures([pic], "category_image", current ? [current] : [], field, tx);
   return out.url;
 }

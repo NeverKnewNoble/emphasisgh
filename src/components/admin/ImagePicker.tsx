@@ -87,7 +87,7 @@ export default function ImagePicker({
       <p className="mb-1.5 text-[15px] font-semibold">{label}</p>
       <div className="flex flex-wrap items-start gap-4">
         <div
-          className={`relative shrink-0 overflow-hidden rounded-md bg-paper ring-1 ring-line ${keepShape && width > height ? "w-full max-w-md" : "w-40"}`}
+          className={`relative shrink-0 overflow-hidden rounded-md bg-paper ring-1 ring-line ${width > height * (keepShape ? 1 : 2) ? "w-full max-w-md" : "w-40"}`}
           style={{ aspectRatio: `${width} / ${height}` }}
         >
           {movable ? (

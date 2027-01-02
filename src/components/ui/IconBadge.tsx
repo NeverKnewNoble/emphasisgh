@@ -2,14 +2,15 @@ import type { IconBadgeProps } from "@/types/site";
 import ProductIcon from "./ProductIcon";
 
 const glass = "bg-ink/40 text-white ring-1 ring-white/30 backdrop-blur-md";
+const light = "bg-white/60 text-ink ring-1 ring-ink/30";
 
 /* A product icon on frosted glass, for use over a header photo.
    md: a square tile with the label underneath; sm: a pill with the label beside the icon */
-export default function IconBadge({ kind, label, size = "md" }: IconBadgeProps) {
+export default function IconBadge({ kind, label, size = "md", ink = false }: IconBadgeProps) {
   if (size === "sm") {
     return (
-      <span className={`inline-flex items-center gap-2 rounded-full py-1.5 pr-4 pl-2 text-[14px] font-medium ${glass}`}>
-        <span className="grid size-8 place-items-center rounded-full bg-white/15">
+      <span className={`inline-flex items-center gap-2 rounded-full py-1.5 pr-4 pl-2 text-[14px] font-medium ${ink ? light : glass}`}>
+        <span className={`grid size-8 place-items-center rounded-full ${ink ? "bg-ink/10" : "bg-white/15"}`}>
           <ProductIcon kind={kind} size={18} strokeWidth={1.8} />
         </span>
         {label}
